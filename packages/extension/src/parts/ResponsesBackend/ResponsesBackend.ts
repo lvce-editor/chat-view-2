@@ -147,9 +147,11 @@ const usesImageGeneration = (options: AgentStepOptions): boolean =>
   supportsImageGenerationTool(options.modelId) &&
   requestsImageGeneration(options.input)
 
+type LocalHistoryProvider = 'OpenRouter' | 'Claude'
+
 const getProviderWithLocalHistory = (
   modelId: string,
-): 'OpenRouter' | 'Claude' | undefined => {
+): LocalHistoryProvider | undefined => {
   if (modelId.startsWith('openrouter/')) return 'OpenRouter'
   if (isConnectedClaudeModel(modelId)) return 'Claude'
   return undefined
@@ -854,20 +856,49 @@ const getResponseToolCalls = (
   return toolCalls
 }
 
-const readResponse = async (response: Response): Promise<AgentStepResult> => {
+const readResponse = async (
+  response: Response,
+  provider?: LocalHistoryProvider,
+  conversationInput: readonly Readonly<Record<string, unknown>>[] = [],
+): Promise<AgentStepResult> => {
   const value = getRecord(await response.json())
-  if (!value) {
-    throw new Error('The model returned an invalid response')
+  if (!value || (provider && !Array.isArray(value.output))) {
+    throw new Error(`${provider || 'The model'} returned an invalid response`)
+  }
+  if (
+    provider === 'Claude' &&
+    getRecord(value.incomplete_details)?.reason === 'max_output_tokens'
+  ) {
+    throw new ResponsesBackendError(
+      'Claude reached its output limit before finishing. Try breaking the task into smaller steps.',
+      'E_CLAUDE_MAX_OUTPUT_TOKENS',
+    )
   }
   const images = getResponseImages(value)
+  const text = getResponseText(value)
+  const toolCalls = getResponseToolCalls(value)
+  if (
+    provider === 'Claude' &&
+    !text.trim() &&
+    toolCalls.length === 0 &&
+    images.length === 0
+  ) {
+    throw new ResponsesBackendError(
+      'Claude returned no answer or tool calls. Try breaking the task into smaller steps.',
+      'E_CLAUDE_EMPTY_RESPONSE',
+    )
+  }
+  const usage = parseTokenUsage(value.usage)
   return {
     ...(images.length > 0 && { images }),
-    ...(parseTokenUsage(value.usage) && {
-      usage: parseTokenUsage(value.usage),
-    }),
+    ...(provider &&
+      Array.isArray(value.output) && {
+        responseHistory: [...conversationInput, ...value.output],
+      }),
+    ...(usage && { usage }),
     responseId: typeof value.id === 'string' ? value.id : '',
-    text: getResponseText(value),
-    toolCalls: getResponseToolCalls(value),
+    text,
+    toolCalls,
   }
 }
 
@@ -1111,24 +1142,7 @@ export const createResponsesBackend = ({
           ),
         )
       }
-      if (provider) {
-        const value = getRecord(await response.json())
-        if (!value || !Array.isArray(value.output)) {
-          throw new Error(`${provider} returned an invalid response`)
-        }
-        const images = getResponseImages(value)
-        return {
-          ...(images.length > 0 && { images }),
-          responseHistory: [...conversationInput, ...value.output],
-          ...(parseTokenUsage(value.usage) && {
-            usage: parseTokenUsage(value.usage),
-          }),
-          responseId: typeof value.id === 'string' ? value.id : '',
-          text: getResponseText(value),
-          toolCalls: getResponseToolCalls(value),
-        }
-      }
-      return readResponse(response)
+      return readResponse(response, provider, conversationInput)
     },
   }
 }

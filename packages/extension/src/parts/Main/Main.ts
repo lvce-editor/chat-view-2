@@ -4,6 +4,7 @@ import {
   registerCommand,
   registerView,
 } from '@lvce-editor/api'
+import type { ChatTraceMessage } from '../ChatApi/ChatApi.ts'
 import { showChatLayout } from '../ChatLayout/ChatLayout.ts'
 import {
   getUrl,
@@ -60,12 +61,24 @@ const activateMain = async (): Promise<void> => {
       modelId?: unknown,
       fileSystemAccess?: unknown,
       accessToken?: unknown,
+      traceId?: unknown,
     ) {
+      const onTrace =
+        typeof traceId === 'string' && traceId
+          ? async (message: ChatTraceMessage): Promise<void> => {
+              await executeCommand(
+                'PromptMode.appendSessionEvent',
+                traceId,
+                message,
+              )
+            }
+          : undefined
       return headlessChatCommands.runPrompt(
         message,
         modelId,
         fileSystemAccess,
         accessToken,
+        onTrace,
       )
     },
     id: 'chat2.runPrompt',

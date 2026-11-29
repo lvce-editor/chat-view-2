@@ -331,6 +331,7 @@ export const createAgentChatApi = ({
               responseId: result.responseId,
               role: 'assistant',
               timestamp: Date.now(),
+              ...(result.usage && { usage: result.usage }),
             },
             options,
           )
@@ -576,6 +577,9 @@ export const createAgentChatApi = ({
           task = appendEvent(
             task,
             createEvent({
+              ...(error instanceof Error &&
+                'code' in error &&
+                typeof error.code === 'string' && { code: error.code }),
               message: error instanceof Error ? error.message : String(error),
               type: 'error',
             }),

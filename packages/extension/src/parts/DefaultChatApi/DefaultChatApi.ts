@@ -14,6 +14,7 @@ import { createIndexedDbTaskStore } from '../TaskStore/TaskStore.ts'
 
 export interface DefaultChatApiOptions {
   readonly accessToken?: string
+  readonly computerUseEnabled?: boolean
   readonly configuration?: BackendConfiguration
   readonly fileSystemAccess?: AgentFileSystemAccess
   readonly onLoginRequired?: () => void
@@ -21,6 +22,7 @@ export interface DefaultChatApiOptions {
 
 export const createDefaultChatApi = async ({
   accessToken: providedAccessToken,
+  computerUseEnabled,
   configuration: providedConfiguration,
   fileSystemAccess,
   onLoginRequired,
@@ -49,7 +51,11 @@ export const createDefaultChatApi = async ({
       responseMethod,
     }),
     createToolHost: (task) =>
-      createRemoteAgentToolHost(fileSystemAccess, task.workspaceUri || ''),
+      createRemoteAgentToolHost(
+        fileSystemAccess,
+        task.workspaceUri || '',
+        computerUseEnabled,
+      ),
     store: accountStorage
       ? await createAccountTaskStore({
           accessToken,

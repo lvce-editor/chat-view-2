@@ -1,5 +1,9 @@
 import { expect, jest, test } from '@jest/globals'
-import type { ChatApi, ChatTask } from '../src/parts/ChatApi/ChatApi.ts'
+import type {
+  ChatApi,
+  ChatTask,
+  ChatTraceMessage,
+} from '../src/parts/ChatApi/ChatApi.ts'
 import { createHeadlessChatCommands } from '../src/parts/HeadlessChat/HeadlessChat.ts'
 
 const sessionIdRegex = /^session-/
@@ -170,6 +174,7 @@ test('forwards prompt authentication and a normalized file system sandbox to the
   expect(result.status).toBe('completed')
   expect(createChatApi).toHaveBeenCalledWith({
     accessToken: 'startup-access-token',
+    computerUseEnabled: false,
     fileSystemAccess: {
       allowRead: true,
       allowWrite: true,
@@ -258,5 +263,64 @@ test('returns machine-readable backend error codes', async () => {
     sessionId: '',
     status: 'failed',
     trace: [],
+  })
+})
+
+test('delivers trace messages before the headless task finishes', async () => {
+  const traceMessage = {
+    content: 'Inspect the control curve',
+    role: 'user' as const,
+    timestamp: 1,
+  }
+  const onTrace = jest.fn<(message: ChatTraceMessage) => void>()
+  const api = {
+    async createTask(
+      _message: string,
+      _modelId: string,
+      options?: {
+        readonly onTrace?: (message: unknown) => void | Promise<void>
+      },
+    ) {
+      await options?.onTrace?.(traceMessage)
+      expect(onTrace).toHaveBeenCalledWith(traceMessage)
+      return completedTask('task-1')
+    },
+    async listModels() {
+      return [
+        {
+          available: true,
+          id: 'test-model',
+          label: 'Test model',
+          planEligible: true,
+        },
+      ]
+    },
+  } as unknown as ChatApi
+  const commands = createHeadlessChatCommands(async () => api)
+
+  const result = await commands.runPrompt(
+    'Inspect the control curve',
+    'test-model',
+    undefined,
+    undefined,
+    onTrace,
+  )
+
+  expect(result.status).toBe('completed')
+  expect(result.trace).toEqual([traceMessage])
+})
+
+test('identifies an unavailable connected Claude model', async () => {
+  const api = {
+    listModels: jest.fn(async () => []),
+  } as unknown as ChatApi
+  const commands = createHeadlessChatCommands(async () => api)
+
+  const result = await commands.runPrompt('Inspect the curve', 'claude/opus')
+
+  expect(result).toMatchObject({
+    error: expect.stringContaining('Settings → Connected Accounts'),
+    errorCode: 'E_CLAUDE_MODEL_UNAVAILABLE',
+    status: 'failed',
   })
 })

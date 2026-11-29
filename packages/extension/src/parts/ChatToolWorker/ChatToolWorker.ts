@@ -171,12 +171,14 @@ export interface RemoteAgentToolHost extends AgentToolHost {
 export const createRemoteAgentToolHost = async (
   fileSystemAccess?: AgentFileSystemAccess,
   workspaceUri?: string,
+  computerUseEnabled?: boolean,
 ): Promise<RemoteAgentToolHost> => {
   const sessionId = `session-${crypto.randomUUID()}`
   const capabilities = await invoke<{ readonly verification: boolean }>(
     'ChatToolWorker.createSession',
     sessionId,
     {
+      ...(computerUseEnabled !== undefined && { computerUseEnabled }),
       ...(fileSystemAccess && { fileSystemAccess }),
       ...(workspaceUri !== undefined && { workspaceUri }),
     },
