@@ -14,6 +14,7 @@ import type {
   ChatTraceMessage,
 } from '../ChatApi/ChatApi.ts'
 import type { TaskStore } from '../TaskStore/TaskStore.ts'
+import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 import {
   isTaskExecuting,
@@ -665,7 +666,11 @@ export const createAgentChatApi = ({
       await notify(task, options, store)
       void (async () => {
         try {
-          if (!titleModelId || !backend.generateTitle) {
+          if (
+            !titleModelId ||
+            !backend.generateTitle ||
+            isConnectedClaudeModel(modelId)
+          ) {
             return
           }
           const generatedResponse = await backend.generateTitle(

@@ -11,6 +11,7 @@ import type {
   ChatTaskEvent,
 } from '../ChatApi/ChatApi.ts'
 import type { ChatViewState } from './ChatViewState.ts'
+import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { summarizeTask } from '../ChatTask/ChatTask.ts'
 import * as Dom from '../VirtualDom/VirtualDom.ts'
 import { applyLayoutClasses } from './ApplyLayoutClasses.ts'
@@ -1180,7 +1181,9 @@ const renderStatusPopup = (
         ? 'Could not load usage allowance. Run /status to retry.'
         : selectedModelId.startsWith('openrouter/')
           ? 'Unavailable — managed by your OpenRouter account'
-          : 'Unavailable — this backend does not report an allowance'
+          : isConnectedClaudeModel(selectedModelId)
+            ? 'View your credits in Claude Console'
+            : 'Unavailable — this backend does not report an allowance'
   return [
     Dom.node(
       VirtualDomElements.Div,
