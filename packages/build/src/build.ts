@@ -141,31 +141,35 @@ await workerBundle.write({
 
 await workerBundle.close()
 
-const chatToolWorkerBundle = await rollup({
-  input: chatToolWorkerEntryPoint,
-  external: ['electron', 'node:*'],
-  plugins: [
-    json(),
-    nodeResolve({
-      browser: true,
-    }),
-    commonjs(),
-    esbuild({
-      target: 'esnext',
-    }),
-  ],
-  treeshake: {
-    moduleSideEffects: false,
-  },
-})
+for (const [input, file] of [
+  [chatToolWorkerEntryPoint, 'chatToolWorkerMain.js'],
+  [join(extension, 'src', 'chatAgentWorkerMain.ts'), 'chatAgentWorkerMain.js'],
+]) {
+  const bundle = await rollup({
+    external: ['electron', 'node:*'],
+    input,
+    plugins: [
+      json(),
+      nodeResolve({
+        browser: true,
+      }),
+      commonjs(),
+      esbuild({
+        target: 'esnext',
+      }),
+    ],
+    treeshake: {
+      moduleSideEffects: false,
+    },
+  })
 
-await chatToolWorkerBundle.write({
-  file: join(root, 'dist', 'dist', 'chatToolWorkerMain.js'),
-  format: 'esm',
-  inlineDynamicImports: true,
-})
-
-await chatToolWorkerBundle.close()
+  await bundle.write({
+    file: join(root, 'dist', 'dist', file),
+    format: 'esm',
+    inlineDynamicImports: true,
+  })
+  await bundle.close()
+}
 
 const chatMathWorkerBundle = await rollup({
   input: chatMathWorkerEntryPoint,

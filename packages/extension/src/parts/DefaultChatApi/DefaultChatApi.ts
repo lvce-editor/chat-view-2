@@ -10,6 +10,8 @@ import { createRemoteAgentToolHost } from '../ChatToolWorker/ChatToolWorker.ts'
 import { createMockChatApi } from '../MockChatApi/MockChatApi.ts'
 import { createAccountTaskStore } from '../RemoteTaskStore/RemoteTaskStore.ts'
 import { createResponsesBackend } from '../ResponsesBackend/ResponsesBackend.ts'
+import { withSubagentTool } from '../Subagents/SubagentToolHost.ts'
+import { runSubagentWorker } from '../Subagents/SubagentWorker.ts'
 import { createIndexedDbTaskStore } from '../TaskStore/TaskStore.ts'
 
 export interface DefaultChatApiOptions {
@@ -18,6 +20,7 @@ export interface DefaultChatApiOptions {
   readonly configuration?: BackendConfiguration
   readonly fileSystemAccess?: AgentFileSystemAccess
   readonly onLoginRequired?: () => void
+  readonly subagentLimit?: number
 }
 
 export const createDefaultChatApi = async ({
@@ -26,6 +29,7 @@ export const createDefaultChatApi = async ({
   configuration: providedConfiguration,
   fileSystemAccess,
   onLoginRequired,
+  subagentLimit,
 }: DefaultChatApiOptions = {}): Promise<ChatApi> => {
   const {
     accessToken,
@@ -41,21 +45,54 @@ export const createDefaultChatApi = async ({
   if (useMockBackend) {
     return createMockChatApi(120)
   }
+  const backend = createResponsesBackend({
+    accessToken,
+    baseUrl,
+    openAiWebSearch,
+    ...(onLoginRequired && { onLoginRequired }),
+    ...(refreshAccessToken && { refreshAccessToken }),
+    responseMethod,
+  })
   return createAgentChatApi({
-    backend: createResponsesBackend({
-      accessToken,
-      baseUrl,
-      openAiWebSearch,
-      ...(onLoginRequired && { onLoginRequired }),
-      ...(refreshAccessToken && { refreshAccessToken }),
-      responseMethod,
-    }),
-    createToolHost: (task) =>
-      createRemoteAgentToolHost(
+    backend,
+    // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
+    async createToolHost(task, options) {
+      const workspaceUri = task.workspaceUri || ''
+      const host = await createRemoteAgentToolHost(
         fileSystemAccess,
-        task.workspaceUri || '',
+        workspaceUri,
         computerUseEnabled,
-      ),
+      )
+      if (!subagentLimit) {
+        return host
+      }
+      const readWorkspace = fileSystemAccess?.allowRead ?? true
+      return withSubagentTool(host, {
+        limit: subagentLimit,
+        onTrace: options?.onTrace,
+        // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
+        async run(prompt, onTrace, signal) {
+          const readOnlyHost = await createRemoteAgentToolHost(
+            { allowRead: readWorkspace, allowWrite: false, root: '.' },
+            workspaceUri,
+            false,
+          )
+          try {
+            return await runSubagentWorker({
+              backend,
+              modelId: task.modelId,
+              onTrace,
+              prompt,
+              readWorkspace,
+              ...(signal && { signal }),
+              toolHost: readOnlyHost,
+            })
+          } finally {
+            await readOnlyHost.dispose()
+          }
+        },
+      })
+    },
     store: accountStorage
       ? await createAccountTaskStore({
           accessToken,

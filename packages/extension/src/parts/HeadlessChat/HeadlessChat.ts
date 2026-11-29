@@ -39,6 +39,7 @@ export interface HeadlessChatCommands {
     fileSystemAccess?: unknown,
     accessToken?: unknown,
     onTrace?: OnTrace,
+    subagentLimit?: unknown,
   ) => Promise<HeadlessChatRunResult>
   readonly sendMessage: (
     sessionIdOrMessage: unknown,
@@ -110,6 +111,7 @@ export const createHeadlessChatCommands = (
     requestedModelId?: unknown,
     fileSystemAccessValue?: unknown,
     accessTokenValue?: unknown,
+    subagentLimit?: number,
   ): Promise<string> => {
     const fileSystemAccess = getFileSystemAccess(fileSystemAccessValue)
     const accessToken = getOptionalString(accessTokenValue, 'accessToken')
@@ -117,6 +119,7 @@ export const createHeadlessChatCommands = (
       ...(accessToken && { accessToken }),
       computerUseEnabled: false,
       ...(fileSystemAccess && { fileSystemAccess }),
+      ...(subagentLimit && { subagentLimit }),
     })
     const models = await api.listModels()
     const modelId =
@@ -192,14 +195,25 @@ export const createHeadlessChatCommands = (
     fileSystemAccess?: unknown,
     accessToken?: unknown,
     onTrace?: OnTrace,
+    subagentLimit?: unknown,
   ): Promise<HeadlessChatRunResult> => {
     let sessionId = ''
     try {
+      if (
+        subagentLimit !== undefined &&
+        (typeof subagentLimit !== 'number' ||
+          !Number.isSafeInteger(subagentLimit) ||
+          subagentLimit < 1 ||
+          subagentLimit > 8)
+      ) {
+        throw new TypeError('--subagents must be an integer from 1 to 8')
+      }
       const message = getString(messageValue, 'message')
       sessionId = await createSession(
         requestedModelId,
         fileSystemAccess,
         accessToken,
+        subagentLimit,
       )
       const task = await sendMessage(sessionId, message, onTrace)
       const session = sessions.get(sessionId)

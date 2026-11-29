@@ -24,7 +24,10 @@ import {
 
 export interface AgentChatApiOptions {
   readonly backend: AgentBackend
-  readonly createToolHost?: (task: ChatTask) => Promise<AgentToolHost>
+  readonly createToolHost?: (
+    task: ChatTask,
+    options?: ChatRunOptions,
+  ) => Promise<AgentToolHost>
   readonly maxSteps?: number
   readonly store: TaskStore
   readonly titleModelId?: string
@@ -109,6 +112,8 @@ const getActivityLabel = (call: AgentToolCall): string => {
   switch (call.name) {
     case 'apply_patch':
       return 'Editing workspace'
+    case 'delegate_tasks':
+      return 'Running delegated tasks'
     case 'execute_typescript':
       return 'Executing TypeScript'
     case 'get_diagnostics':
@@ -218,7 +223,7 @@ export const createAgentChatApi = ({
       let streamedText = ''
       try {
         const toolHost = createToolHost
-          ? await createToolHost(task)
+          ? await createToolHost(task, options)
           : providedToolHost
         if (!toolHost) {
           throw new Error('Chat workspace tools are unavailable')

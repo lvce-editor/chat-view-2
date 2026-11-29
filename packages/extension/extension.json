@@ -138,6 +138,13 @@
       "url": "dist/chatToolWorkerMain.js"
     },
     {
+      "contentSecurityPolicy": ["default-src 'none'", "script-src 'self'"],
+      "id": "builtin.chat-view-2.chat-agent-worker",
+      "name": "Chat 2 Agent Worker",
+      "type": "web-worker",
+      "url": "dist/chatAgentWorkerMain.js"
+    },
+    {
       "contentSecurityPolicy": [
         "default-src 'none'",
         "script-src 'self' 'unsafe-eval'"

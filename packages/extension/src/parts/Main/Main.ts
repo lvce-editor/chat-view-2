@@ -62,6 +62,7 @@ const activateMain = async (): Promise<void> => {
       fileSystemAccess?: unknown,
       accessToken?: unknown,
       traceId?: unknown,
+      subagentLimit?: unknown,
     ) {
       const onTrace =
         typeof traceId === 'string' && traceId
@@ -79,6 +80,7 @@ const activateMain = async (): Promise<void> => {
         fileSystemAccess,
         accessToken,
         onTrace,
+        subagentLimit,
       )
     },
     id: 'chat2.runPrompt',
