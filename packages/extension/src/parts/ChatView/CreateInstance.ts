@@ -628,6 +628,7 @@ export const createInstance = async (
   }
   let api: ChatApi
   let backendConfiguration: BackendConfiguration | undefined
+  let modelRefresh: Promise<void> | undefined
   if (providedApi) {
     api = providedApi
   } else {
@@ -1685,6 +1686,32 @@ export const createInstance = async (
         state.statusPopup = undefined
         state.modelPickerOpen = !state.modelPickerOpen
         state.thinkingModePickerOpen = false
+        if (
+          state.modelPickerOpen &&
+          backendConfiguration &&
+          !state.loginRequired &&
+          !modelRefresh
+        ) {
+          const currentApi = api
+          modelRefresh = currentApi
+            .listModels()
+            .then(
+              (latestModels) => {
+                if (disposed || api !== currentApi) {
+                  return
+                }
+
+                state.models = latestModels
+                void context?.requestRerender()
+              },
+              () => {
+                // Keep the current model catalog when refreshing it fails.
+              },
+            )
+            .finally(() => {
+              modelRefresh = undefined
+            })
+        }
         return
       }
       if (event.name === 'thinking-mode-picker') {

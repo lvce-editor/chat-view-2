@@ -54,3 +54,6 @@ export interface AgentBackend {
   readonly listModels: () => Promise<readonly ChatModel[]>
   readonly runStep: (options: AgentStepOptions) => Promise<AgentStepResult>
 }
+
+export const isConnectedClaudeModel = (id: string): boolean =>
+  id.startsWith('claude/')

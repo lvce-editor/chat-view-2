@@ -12,6 +12,7 @@ import type {
   ChatModel,
   ChatTokenUsage,
 } from '../ChatApi/ChatApi.ts'
+import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 
 export interface ResponsesBackendOptions {
   readonly accessToken?: string
@@ -66,6 +67,7 @@ const webSocketConnecting = 0
 const webSocketOpen = 1
 const loginRequiredMessage = 'You must log in to continue.'
 const noAccessTokenProvidedCode = 'E_NO_ACCESS_TOKEN_PROVIDED'
+
 const openRouterTooManyRequestsCode = 'E_OPENROUTER_TOO_MANY_REQUESTS'
 const openRouterModelNotFoundCode = 'E_OPENROUTER_MODEL_NOT_FOUND'
 const openRouterApiBadResponseCode = 'E_OPENROUTER_API_BAD_RESPONSE'
@@ -145,6 +147,17 @@ const usesImageGeneration = (options: AgentStepOptions): boolean =>
   supportsImageGenerationTool(options.modelId) &&
   requestsImageGeneration(options.input)
 
+const getProviderWithLocalHistory = (
+  modelId: string,
+): 'OpenRouter' | 'Claude' | undefined => {
+  if (modelId.startsWith('openrouter/')) return 'OpenRouter'
+  if (isConnectedClaudeModel(modelId)) return 'Claude'
+  return undefined
+}
+
+const supportsOpenAiWebSearch = (modelId: string): boolean =>
+  !getProviderWithLocalHistory(modelId.toLowerCase())
+
 const createResponseRequest = (
   options: AgentStepOptions,
   openAiWebSearch: boolean,
@@ -152,7 +165,7 @@ const createResponseRequest = (
   input: options.input.map(mapInput),
   instructions: getAgentInstructions(options),
   ...(openAiWebSearch &&
-    !options.modelId.toLowerCase().startsWith('openrouter/') && {
+    supportsOpenAiWebSearch(options.modelId) && {
       include: ['web_search_call.action.sources'],
     }),
   model: options.modelId,
@@ -171,8 +184,7 @@ const createResponseRequest = (
       parameters: tool.inputSchema,
       type: 'function',
     })),
-    ...(openAiWebSearch &&
-    !options.modelId.toLowerCase().startsWith('openrouter/')
+    ...(openAiWebSearch && supportsOpenAiWebSearch(options.modelId)
       ? [{ type: 'web_search' }]
       : []),
     ...(usesImageGeneration(options)
@@ -289,7 +301,13 @@ const parseModels = (value: unknown): readonly ChatModel[] => {
     }
     const provider =
       typeof model.provider === 'string' ? model.provider : 'openai'
-    if (!['openai', 'openrouter'].includes(provider.toLowerCase())) {
+    if (
+      !['openai', 'openrouter'].includes(provider.toLowerCase()) &&
+      !(
+        provider.toLowerCase() === 'anthropic' &&
+        isConnectedClaudeModel(model.id)
+      )
+    ) {
       return []
     }
     return [
@@ -1007,8 +1025,10 @@ export const createResponsesBackend = ({
       return result.text
     },
     async getAllowance(modelId) {
-      // OpenRouter uses the connected account's credits, not LVCE's allowance.
-      if (modelId.startsWith('openrouter/')) {
+      if (
+        modelId.startsWith('openrouter/') ||
+        isConnectedClaudeModel(modelId)
+      ) {
         return undefined
       }
       const response = await authenticatedFetch(getApiUrl(root, '/v1/status'), {
@@ -1051,21 +1071,17 @@ export const createResponsesBackend = ({
       return models
     },
     async runStep(options) {
-      const isOpenRouter = options.modelId.startsWith('openrouter/')
-      if (
-        isOpenRouter &&
-        options.previousResponseId &&
-        !options.responseHistory
-      ) {
+      const provider = getProviderWithLocalHistory(options.modelId)
+      if (provider && options.previousResponseId && !options.responseHistory) {
         throw new Error(
-          'OpenRouter conversation history is unavailable. Start a new chat.',
+          `${provider} conversation history is unavailable. Start a new chat.`,
         )
       }
       const request = createResponseRequest(options, openAiWebSearch)
-      const openRouterInput = isOpenRouter
+      const conversationInput = provider
         ? [...(options.responseHistory || []), ...options.input.map(mapInput)]
         : []
-      if (responseMethod === 'websocket' && !isOpenRouter) {
+      if (responseMethod === 'websocket' && !provider) {
         return runAuthenticatedWebSocket(options)
       }
       await notifyImageGenerationStart(options)
@@ -1074,8 +1090,8 @@ export const createResponsesBackend = ({
         {
           body: JSON.stringify({
             ...request,
-            ...(isOpenRouter && {
-              input: openRouterInput,
+            ...(provider && {
+              input: conversationInput,
               previous_response_id: undefined,
               store: false,
             }),
@@ -1089,18 +1105,21 @@ export const createResponsesBackend = ({
       )
       if (!response.ok) {
         throw new Error(
-          await getModelRequestErrorMessage(response, isOpenRouter),
+          await getModelRequestErrorMessage(
+            response,
+            provider === 'OpenRouter',
+          ),
         )
       }
-      if (isOpenRouter) {
+      if (provider) {
         const value = getRecord(await response.json())
         if (!value || !Array.isArray(value.output)) {
-          throw new Error('OpenRouter returned an invalid response')
+          throw new Error(`${provider} returned an invalid response`)
         }
         const images = getResponseImages(value)
         return {
           ...(images.length > 0 && { images }),
-          responseHistory: [...openRouterInput, ...value.output],
+          responseHistory: [...conversationInput, ...value.output],
           ...(parseTokenUsage(value.usage) && {
             usage: parseTokenUsage(value.usage),
           }),
