@@ -25,6 +25,7 @@ interface RequestState {
 }
 
 interface SessionOptions {
+  readonly computerUseEnabled?: boolean
   readonly fileSystemAccess?: AgentFileSystemAccess
   readonly workspaceUri?: string
 }
@@ -151,7 +152,9 @@ const createSession = async (
     throw new Error(`Chat tool session already exists: ${sessionId}`)
   }
   const [externalToolHost, capabilities] = await Promise.all([
-    createRemoteExternalToolHost(),
+    options.computerUseEnabled === false
+      ? undefined
+      : createRemoteExternalToolHost(),
     getParentRpc().invoke(
       'ChatToolWorkerHost.getCapabilities',
       options.workspaceUri,

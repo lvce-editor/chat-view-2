@@ -62,6 +62,7 @@ export interface ChatChangesEvent extends ChatTaskEventBase {
 }
 
 export interface ChatErrorEvent extends ChatTaskEventBase {
+  readonly code?: string
   readonly message: string
   readonly type: 'error'
 }
@@ -103,6 +104,7 @@ export interface ChatTraceAssistantMessage {
   readonly responseId: string
   readonly role: 'assistant'
   readonly timestamp: number
+  readonly usage?: ChatTokenUsage
 }
 
 export interface ChatTraceToolResultMessage {

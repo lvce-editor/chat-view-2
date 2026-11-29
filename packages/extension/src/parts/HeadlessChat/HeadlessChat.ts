@@ -5,6 +5,8 @@ import {
   type DefaultChatApiOptions,
 } from '../DefaultChatApi/DefaultChatApi.ts'
 
+type OnTrace = (message: ChatTraceMessage) => void | Promise<void>
+
 interface HeadlessChatSession {
   readonly api: ChatApi
   readonly modelId: string
@@ -36,6 +38,7 @@ export interface HeadlessChatCommands {
     requestedModelId?: unknown,
     fileSystemAccess?: unknown,
     accessToken?: unknown,
+    onTrace?: OnTrace,
   ) => Promise<HeadlessChatRunResult>
   readonly sendMessage: (
     sessionIdOrMessage: unknown,
@@ -112,6 +115,7 @@ export const createHeadlessChatCommands = (
     const accessToken = getOptionalString(accessTokenValue, 'accessToken')
     const api = await createChatApi({
       ...(accessToken && { accessToken }),
+      computerUseEnabled: false,
       ...(fileSystemAccess && { fileSystemAccess }),
     })
     const models = await api.listModels()
@@ -123,6 +127,14 @@ export const createHeadlessChatCommands = (
         )
       : models.find((item) => item.available && item.planEligible)
     if (!model) {
+      if (modelId.startsWith('claude/')) {
+        throw Object.assign(
+          new Error(
+            `Connected Claude model ${modelId} is unavailable. Check the Claude connection in LVCE Settings → Connected Accounts and confirm the model is available to that API key.`,
+          ),
+          { code: 'E_CLAUDE_MODEL_UNAVAILABLE' },
+        )
+      }
       throw new Error(
         modelId
           ? `Chat model is not available: ${modelId}`
@@ -138,6 +150,7 @@ export const createHeadlessChatCommands = (
   const sendMessage = async (
     sessionIdOrMessage: unknown,
     messageValue?: unknown,
+    onTrace?: OnTrace,
   ): Promise<ChatTask> => {
     const hasExplicitSession = messageValue !== undefined
     const sessionId = hasExplicitSession
@@ -152,8 +165,9 @@ export const createHeadlessChatCommands = (
       throw new Error(`Headless chat session was not found: ${sessionId}`)
     }
     const options = {
-      onTrace(traceMessage: ChatTraceMessage): void {
+      onTrace(traceMessage: ChatTraceMessage): void | Promise<void> {
         session.trace.push(traceMessage)
+        return onTrace?.(traceMessage)
       },
     }
     const task = session.task
@@ -162,8 +176,11 @@ export const createHeadlessChatCommands = (
     session.task = task
     if (task.status !== 'completed') {
       const error = task.events.find((event) => event.type === 'error')
-      throw new Error(
-        error?.message || `Chat task ended with status ${task.status}`,
+      throw Object.assign(
+        new Error(
+          error?.message || `Chat task ended with status ${task.status}`,
+        ),
+        error?.code && { code: error.code },
       )
     }
     return task
@@ -174,6 +191,7 @@ export const createHeadlessChatCommands = (
     requestedModelId?: unknown,
     fileSystemAccess?: unknown,
     accessToken?: unknown,
+    onTrace?: OnTrace,
   ): Promise<HeadlessChatRunResult> => {
     let sessionId = ''
     try {
@@ -183,7 +201,7 @@ export const createHeadlessChatCommands = (
         fileSystemAccess,
         accessToken,
       )
-      const task = await sendMessage(sessionId, message)
+      const task = await sendMessage(sessionId, message, onTrace)
       const session = sessions.get(sessionId)
       return {
         sessionId,

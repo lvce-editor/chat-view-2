@@ -949,6 +949,44 @@ test('does not silently lose an OpenRouter conversation whose history is unavail
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
+test.each([
+  {
+    code: 'E_CLAUDE_MAX_OUTPUT_TOKENS',
+    incomplete_details: { reason: 'max_output_tokens' },
+    output: [
+      {
+        arguments: '{}',
+        call_id: 'partial',
+        name: 'apply_patch',
+        type: 'function_call',
+      },
+    ],
+    status: 'incomplete',
+  },
+  {
+    code: 'E_CLAUDE_EMPTY_RESPONSE',
+    output: [{ block: { type: 'redacted_thinking' }, type: 'claude_thinking' }],
+  },
+])(
+  'reports $code instead of completing an unfinished Claude step',
+  async ({ code, ...response }) => {
+    const backend = createResponsesBackend({
+      accessToken: 'token',
+      baseUrl: 'https://backend.example.com',
+      fetch: jest.fn<typeof fetch>().mockResolvedValue(Response.json(response)),
+    })
+
+    await expect(
+      backend.runStep({
+        input: [{ content: 'Research', role: 'user' }],
+        modelId: 'claude/claude-test',
+        onTextDelta: () => {},
+        tools: [],
+      }),
+    ).rejects.toMatchObject({ code })
+  },
+)
+
 test.each(['missing', 'rejected', 'invalid'])(
   'requires Login after %s refresh without looping',
   async (failure) => {
