@@ -87,6 +87,50 @@ class ResponsesBackendError extends Error {
   }
 }
 
+const waitForClaudeRetry = (signal?: AbortSignal): Promise<void> => {
+  signal?.throwIfAborted()
+  return new Promise((resolve) => {
+    const finish = () => {
+      signal?.removeEventListener('abort', finish)
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(finish, 500 + Math.random() * 250)
+    signal?.addEventListener('abort', finish, { once: true })
+  })
+}
+
+const retryClaudeFetch = async (
+  send: () => Promise<Response>,
+  signal?: AbortSignal,
+): Promise<Response> => {
+  try {
+    return await send()
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (!(error instanceof TypeError)) {
+      throw error
+    }
+  }
+
+  // A connection can drop after the backend accepts the request. Retry only
+  // this model step once, with the same tool results and conversation history.
+  await waitForClaudeRetry(signal)
+  signal?.throwIfAborted()
+  try {
+    return await send()
+  } catch (error) {
+    signal?.throwIfAborted()
+    if (error instanceof TypeError) {
+      throw new ResponsesBackendError(
+        'LVCE could not get a response from its backend for this Claude request after one retry.',
+        'E_CLAUDE_CONNECTION',
+      )
+    }
+    throw error
+  }
+}
+
 class WebSocketUpgradeError extends Error {
   constructor(message: string) {
     super(message)
@@ -1116,24 +1160,26 @@ export const createResponsesBackend = ({
         return runAuthenticatedWebSocket(options)
       }
       await notifyImageGenerationStart(options)
-      const response = await authenticatedFetch(
-        getApiUrl(root, '/v1/responses'),
-        {
-          body: JSON.stringify({
-            ...request,
-            ...(provider && {
-              input: conversationInput,
-              previous_response_id: undefined,
-              store: false,
-            }),
-            stream: false,
+      const url = getApiUrl(root, '/v1/responses')
+      const init: RequestInit = {
+        body: JSON.stringify({
+          ...request,
+          ...(provider && {
+            input: conversationInput,
+            previous_response_id: undefined,
+            store: false,
           }),
-          credentials: 'include',
-          headers: getHeaders(accessToken),
-          method: 'POST',
-          ...(options.signal && { signal: options.signal }),
-        },
-      )
+          stream: false,
+        }),
+        credentials: 'include',
+        method: 'POST',
+        ...(options.signal && { signal: options.signal }),
+      }
+      const send = () => authenticatedFetch(url, init)
+      const response =
+        provider === 'Claude'
+          ? await retryClaudeFetch(send, options.signal)
+          : await send()
       if (!response.ok) {
         throw new Error(
           await getModelRequestErrorMessage(

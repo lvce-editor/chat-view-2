@@ -949,6 +949,106 @@ test('does not silently lose an OpenRouter conversation whose history is unavail
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
+const claudeToolResultStep = {
+  input: [
+    {
+      callId: 'call-1',
+      output: 'file content',
+      type: 'function-call-output',
+    },
+  ],
+  modelId: 'claude/claude-test',
+  onTextDelta: () => {},
+  previousResponseId: 'response-1',
+  responseHistory: [
+    {
+      arguments: '{}',
+      call_id: 'call-1',
+      name: 'read_file',
+      type: 'function_call',
+    },
+  ],
+  tools: [],
+} as const
+
+test('retries the same Claude step once after a dropped connection', async () => {
+  const fetchMock = jest
+    .fn<typeof fetch>()
+    .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    .mockResolvedValueOnce(
+      Response.json({
+        id: 'response-2',
+        output: [
+          {
+            content: [{ text: 'Recovered', type: 'output_text' }],
+            role: 'assistant',
+            type: 'message',
+          },
+        ],
+      }),
+    )
+  const backend = createResponsesBackend({
+    baseUrl: 'https://backend.example.com',
+    fetch: fetchMock,
+  })
+
+  await expect(backend.runStep(claudeToolResultStep)).resolves.toMatchObject({
+    text: 'Recovered',
+  })
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(fetchMock.mock.calls[1]).toEqual(fetchMock.mock.calls[0])
+})
+
+test('reports a coded Claude connection error when the retry also fails', async () => {
+  const fetchMock = jest
+    .fn<typeof fetch>()
+    .mockRejectedValue(new TypeError('Failed to fetch'))
+  const backend = createResponsesBackend({
+    baseUrl: 'https://backend.example.com',
+    fetch: fetchMock,
+  })
+
+  await expect(backend.runStep(claudeToolResultStep)).rejects.toMatchObject({
+    code: 'E_CLAUDE_CONNECTION',
+  })
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+test('does not retry a failed Claude step after cancellation during backoff', async () => {
+  const controller = new AbortController()
+  const cancelled = new DOMException('Stopped by the user', 'AbortError')
+  const fetchMock = jest.fn<typeof fetch>().mockImplementation(async () => {
+    setTimeout(() => controller.abort(cancelled), 0)
+    throw new TypeError('Failed to fetch')
+  })
+  const backend = createResponsesBackend({
+    baseUrl: 'https://backend.example.com',
+    fetch: fetchMock,
+  })
+
+  await expect(
+    backend.runStep({ ...claudeToolResultStep, signal: controller.signal }),
+  ).rejects.toBe(cancelled)
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+test('does not retry a Claude step that receives an HTTP error', async () => {
+  const fetchMock = jest
+    .fn<typeof fetch>()
+    .mockResolvedValue(
+      Response.json({ error: 'Invalid API key' }, { status: 403 }),
+    )
+  const backend = createResponsesBackend({
+    baseUrl: 'https://backend.example.com',
+    fetch: fetchMock,
+  })
+
+  await expect(backend.runStep(claudeToolResultStep)).rejects.toThrow(
+    'Invalid API key',
+  )
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
 test.each([
   {
     code: 'E_CLAUDE_MAX_OUTPUT_TOKENS',
