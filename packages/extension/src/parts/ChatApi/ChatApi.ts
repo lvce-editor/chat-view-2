@@ -124,11 +124,12 @@ export interface ChatTraceCustomMessage {
   readonly timestamp: number
 }
 
-export type ChatTraceMessage =
+export type ChatTraceMessage = (
   | ChatTraceAssistantMessage
   | ChatTraceCustomMessage
   | ChatTraceToolResultMessage
   | ChatTraceUserMessage
+) & { readonly agent?: { readonly id: string; readonly name: string } }
 
 export interface ChatTokenUsage {
   readonly inputTokens: number

@@ -8,6 +8,7 @@ const bundleBudgets = new Map([
   // Main measures 415,113 bytes; board favicons add 5,127 bytes.
   // Retain roughly 2 KiB of headroom above the measured 420,240-byte bundle.
   ['chatMain.js', 422_300],
+  ['chatAgentWorkerMain.js', 55_000],
   ['chatMathCssWorkerMain.js', 80_000],
   ['chatMathWorkerMain.js', 750_000],
   ['chatToolWorkerMain.js', 100_000],

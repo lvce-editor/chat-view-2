@@ -68,6 +68,16 @@ await esbuild.build({
 
 await esbuild.build({
   bundle: true,
+  entryPoints: [path.join(extension, 'src', 'chatAgentWorkerMain.ts')],
+  external: ['electron', 'node:*'],
+  format: 'esm',
+  outfile: path.join(outdir, 'chatAgentWorkerMain.js'),
+  platform: 'browser',
+  target: 'esnext',
+})
+
+await esbuild.build({
+  bundle: true,
   entryPoints: [workerEntryPoint],
   external: ['electron', 'node:*'],
   format: 'esm',
