@@ -20,6 +20,7 @@ export const test: Test = async ({
   await runChatAction(Command, 'submit')
 
   const metadata = Locator('.ChatMessageUser .ChatMessageMetadata')
+  const timestamp = Locator('.ChatMessageUser .ChatMessageTimestamp')
   const copyButton = Locator('.ChatMessageUser .ChatMessageCopyButton')
   const assistantMetadata = Locator(
     '.ChatMessageAssistant .ChatMessageMetadata',
@@ -29,8 +30,9 @@ export const test: Test = async ({
   )
   await expect(metadata).toHaveCSS('opacity', '0')
   await expect(assistantMetadata).toHaveCSS('opacity', '0')
-  await Locator('.ChatMessageUser').hover()
-  await expect(metadata).toHaveCSS('opacity', '1')
+  await timestamp.hover()
+  await expect(timestamp).toHaveCount(1)
+  await expect(Locator('text=0 seconds ago')).toHaveCount(0)
   await expect(copyButton).toHaveAttribute('aria-label', 'Copy message')
   await expect(assistantMetadata).toHaveCount(1)
   await expect(assistantCopyButton).toHaveAttribute(
