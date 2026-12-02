@@ -24,6 +24,9 @@ export const formatMessageDate = (
     return timestamp
   }
   const seconds = Math.floor(Math.abs(now - time) / 1000)
+  if (seconds === 0) {
+    return 'just now'
+  }
   const relative = formatDuration(seconds)
   return now >= time ? `${relative} ago` : `in ${relative}`
 }
