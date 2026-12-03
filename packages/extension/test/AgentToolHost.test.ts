@@ -98,6 +98,34 @@ test('get_workspace_uri returns the current workspace uri', async () => {
   expect(workspaceUriProvider).toHaveBeenCalledTimes(1)
 })
 
+test.each(['read_file', 'apply_patch'])(
+  '%s gives a workspace URI example when passed a bare file path',
+  async (name) => {
+    const host = createAgentToolHost({
+      workspaceUriProvider: async () => 'file:///home/user/my%20project',
+    })
+
+    await expect(
+      host.execute({
+        arguments: JSON.stringify({
+          uri: '/home/user/my project/src/example.ts',
+          ...(name === 'apply_patch' && {
+            newText: 'after',
+            oldText: 'before',
+          }),
+        }),
+        callId: 'call-1',
+        name,
+      }),
+    ).resolves.toEqual({
+      content: expect.stringContaining(
+        'in the "uri" argument, for example "file:///home/user/my%20project/src/example.ts"',
+      ),
+      isError: true,
+    })
+  },
+)
+
 test('provides useful context when workspace access is unavailable', async () => {
   const readDirWithFileTypes = jest.fn(async () => [])
   const host = createAgentToolHost({

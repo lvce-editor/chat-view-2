@@ -244,15 +244,18 @@ export const getWorkspaceRelativePath = (
   uri: string,
 ): string => {
   const base = new URL(workspaceUri)
-  const target = new URL(uri)
+  const target = URL.parse(uri)
   if (
+    !target ||
     target.search ||
     target.hash ||
     target.protocol !== base.protocol ||
     target.host !== base.host ||
     !target.href.startsWith(base.href)
   ) {
-    throw new Error(`URI must stay inside the workspace: ${uri}`)
+    throw new Error(
+      `URI must stay inside the workspace: ${uri}. Pass the target file's absolute URI in the "uri" argument, for example "${base.href}src/example.ts". Replace src/example.ts with the file's path relative to the workspace.`,
+    )
   }
   const encodedPath = target.href.slice(base.href.length)
   const segments = encodedPath.split('/').filter(Boolean)
@@ -320,10 +323,17 @@ export const getLineChanges = (
 const resolveWorkspaceUri = async (
   uri: string,
   workspaceUriProvider: () => Promise<string>,
-  fileSystem: AgentFileSystem,
-): Promise<Readonly<{ relativePath: string; uri: string }>> => {
+): Promise<Readonly<{ base: string; relativePath: string; uri: string }>> => {
   const base = await getWorkspaceBase(workspaceUriProvider)
   const relativePath = getWorkspaceRelativePath(base, uri)
+  return { base, relativePath, uri: new URL(uri).href }
+}
+
+const assertNoWorkspaceSymlinks = async (
+  target: Readonly<{ base: string; relativePath: string; uri: string }>,
+  fileSystem: AgentFileSystem,
+): Promise<void> => {
+  const { base, relativePath, uri } = target
   const segments = relativePath.split('/')
   let parent = base
   for (const segment of segments) {
@@ -337,7 +347,6 @@ const resolveWorkspaceUri = async (
     }
     parent = toWorkspaceUri(parent, `${segment}/`)
   }
-  return { relativePath, uri: new URL(uri).href }
 }
 
 const hashText = (value: string): string => {
@@ -486,11 +495,8 @@ export const createAgentToolHost = ({
     startLine = 1,
     endLine = startLine + 399,
   ): Promise<string> => {
-    const target = await resolveWorkspaceUri(
-      uri,
-      workspaceUriProvider,
-      fileSystem,
-    )
+    const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
+    await assertNoWorkspaceSymlinks(target, fileSystem)
     const content = await fileSystem.readFile(target.uri)
     observedContents.set(target.uri, content)
     const lines = content.split('\n')
@@ -509,15 +515,12 @@ export const createAgentToolHost = ({
     newText: string,
     expectedHash?: string,
     signal?: AbortSignal,
-  ): Promise<string> =>
-    withFileMutation(
-      uri,
+  ): Promise<string> => {
+    const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
+    return withFileMutation(
+      target.uri,
       async () => {
-        const target = await resolveWorkspaceUri(
-          uri,
-          workspaceUriProvider,
-          fileSystem,
-        )
+        await assertNoWorkspaceSymlinks(target, fileSystem)
         const existed = await fileSystem.exists(target.uri)
         const content = existed ? await fileSystem.readFile(target.uri) : ''
         const observed = observedContents.get(target.uri)
@@ -583,6 +586,7 @@ export const createAgentToolHost = ({
       },
       signal,
     )
+  }
 
   return {
     beginTurn() {
