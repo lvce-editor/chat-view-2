@@ -57,8 +57,13 @@ const getTitle = (message: string): string => {
 
 const notify = async (
   task: ChatTask,
-  options?: ChatRunOptions,
-  store?: TaskStore,
+  {
+    options,
+    store,
+  }: {
+    readonly options: ChatRunOptions | undefined
+    readonly store: TaskStore | undefined
+  },
 ): Promise<void> => {
   const current = store ? await store.get(task.id) : undefined
   const latestTask = current
@@ -104,7 +109,7 @@ const withEvent = async (
 ): Promise<ChatTask> => {
   const updated = appendEvent(task, event)
   await store.save(updated)
-  await notify(updated, options, store)
+  await notify(updated, { options, store })
   return updated
 }
 
@@ -181,7 +186,7 @@ export const createAgentChatApi = ({
       let task = stored
         ? { ...stored, modelId: initialTask.modelId }
         : initialTask
-      if (task.workspaceUri === undefined && workspaceUriProvider) {
+      if (workspaceUriProvider && task.workspaceUri === undefined) {
         task = { ...task, workspaceUri: await workspaceUriProvider() }
       }
       if (appendMessage) {
@@ -239,7 +244,7 @@ export const createAgentChatApi = ({
         )
         await toolHost.beginTurn(task.id)
         await store.save(task)
-        await notify(task, options, store)
+        await notify(task, { options, store })
         let input: readonly AgentInput[] = [
           {
             content: `${await toolHost.getWorkspaceContext()}\n\n${conversationContext}User task:\n${message}`,
@@ -294,17 +299,20 @@ export const createAgentChatApi = ({
               }
               task = { ...task, imageGenerationActive: true }
               await store.save(task)
-              await notify(task, options, store)
+              await notify(task, { options, store })
             },
             onTextDelta: async (delta) => {
               streamedText += delta
               const now = performance.now()
-              if (now - lastStreamRender >= 50) {
-                task = { ...task, streamingText: streamedText }
-                await store.save(task)
-                lastStreamRender = now
-                await notify(task, options, store)
+              const shouldRender = now - lastStreamRender >= 50
+              if (!shouldRender) {
+                return
               }
+
+              task = { ...task, streamingText: streamedText }
+              await store.save(task)
+              lastStreamRender = now
+              await notify(task, { options, store })
             },
             ...(previousResponseId && { previousResponseId }),
             ...(options?.signal && { signal: options.signal }),
@@ -317,7 +325,7 @@ export const createAgentChatApi = ({
             } = task
             task = withoutImageGeneration
             await store.save(task)
-            await notify(task, options, store)
+            await notify(task, { options, store })
           }
           await trace(
             {
@@ -452,7 +460,7 @@ export const createAgentChatApi = ({
               )
             }
             await store.save(task)
-            await notify(task, options, store)
+            await notify(task, { options, store })
             if (steering.get(task.id)?.length) {
               task = setStatus(task, 'running')
               input = []
@@ -484,7 +492,7 @@ export const createAgentChatApi = ({
             task = appendEvent(task, activity)
           }
           await store.save(task)
-          await notify(task, options, store)
+          await notify(task, { options, store })
           const outputs = await executeCalls(
             result.toolCalls,
             toolHost,
@@ -539,7 +547,7 @@ export const createAgentChatApi = ({
             type: 'function-call-output' as const,
           }))
           await store.save(task)
-          await notify(task, options, store)
+          await notify(task, { options, store })
         }
         throw new Error(`Agent stopped after ${maxSteps} steps`)
       } catch (error) {
@@ -561,7 +569,9 @@ export const createAgentChatApi = ({
           try {
             files = await turnHost.getChangedFiles()
           } catch {
-            /* Keep previously persisted changes. */
+            /*
+            Keep previously persisted changes.
+            */
           }
           if (files.length > 0) {
             task = appendEvent(
@@ -592,7 +602,7 @@ export const createAgentChatApi = ({
           task = setStatus(task, 'failed')
         }
         await store.save(task)
-        await notify(task, options, store)
+        await notify(task, { options, store })
         return task
       } finally {
         steering.delete(task.id)
@@ -672,7 +682,7 @@ export const createAgentChatApi = ({
         updatedAt: now,
       }
       await store.save(task)
-      await notify(task, options, store)
+      await notify(task, { options, store })
       void (async () => {
         try {
           if (
@@ -699,7 +709,10 @@ export const createAgentChatApi = ({
             true,
           )
           if (updated) {
-            await notify((await store.get(task.id)) || updated, options, store)
+            await notify((await store.get(task.id)) || updated, {
+              options,
+              store,
+            })
           }
         } catch {
           // Keep the first-message title when title generation is unavailable.

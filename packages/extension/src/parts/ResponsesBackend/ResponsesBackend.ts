@@ -264,13 +264,14 @@ const getResponseImages = (response: {
   if (!Array.isArray(response.output)) {
     return []
   }
-  return response.output.flatMap((value, index) => {
+  const images: ChatImageAttachment[] = []
+  for (const [index, value] of response.output.entries()) {
     const item = getRecord(value)
     if (
       item?.type !== 'image_generation_call' ||
       typeof item.result !== 'string'
     ) {
-      return []
+      continue
     }
     const format =
       typeof item.output_format === 'string' ? item.output_format : 'png'
@@ -280,14 +281,13 @@ const getResponseImages = (response: {
         : format === 'webp'
           ? 'image/webp'
           : 'image/png'
-    return [
-      {
-        dataUrl: `data:${mimeType};base64,${item.result}`,
-        mimeType,
-        name: `Generated image ${index + 1}.${format === 'jpeg' ? 'jpg' : format}`,
-      },
-    ]
-  })
+    images.push({
+      dataUrl: `data:${mimeType};base64,${item.result}`,
+      mimeType,
+      name: `Generated image ${index + 1}.${format === 'jpeg' ? 'jpg' : format}`,
+    })
+  }
+  return images
 }
 
 const getResponseImageGenerationError = (response: {
@@ -524,10 +524,7 @@ const runWebSocketRequest = (
     const failure = error instanceof Error ? error : new Error(String(error))
     // A cancelled turn still owns its queued delta writes until they drain.
     // Rejecting sooner lets those writes race the stop state or the next turn.
-    void processing.then(
-      () => reject(failure),
-      () => reject(failure),
-    )
+    void processing.catch(() => undefined).then(() => reject(failure))
   }
 
   const complete = (): void => {
@@ -770,14 +767,15 @@ const collectSearchSources = (
   }
   for (const entry of action.sources) {
     const source = getRecord(entry)
-    if (source) {
-      const label =
-        feedLabels.get(String(source.name)) ||
-        feedLabels.get(String(source.type)) ||
-        feedLabels.get(String(source.url))
-      if (label) {
-        feeds.add(label)
-      }
+    if (!source) {
+      continue
+    }
+    const label =
+      feedLabels.get(String(source.name)) ||
+      feedLabels.get(String(source.type)) ||
+      feedLabels.get(String(source.url))
+    if (label) {
+      feeds.add(label)
     }
   }
 }
@@ -795,10 +793,8 @@ const getMessagePartText = (
   const citations: { end: number; markdown: string }[] = []
   for (const annotation of annotations) {
     const citation = getRecord(annotation)
-    if (citation?.type !== 'url_citation') {
-      continue
-    }
     if (
+      citation?.type !== 'url_citation' ||
       typeof citation.url !== 'string' ||
       !Number.isSafeInteger(citation.end_index) ||
       (citation.end_index as number) < 0 ||
@@ -998,7 +994,7 @@ export const createResponsesBackend = ({
       ...init,
       headers: getHeaders(currentAccessToken),
     })
-    if (response.status === 401 && refreshAccessToken) {
+    if (refreshAccessToken && response.status === 401) {
       await recoverAccessToken(rejectedToken)
       init.signal?.throwIfAborted()
       response = await fetchImplementation(url, {
@@ -1026,7 +1022,7 @@ export const createResponsesBackend = ({
     } catch (error) {
       // Browser WebSocket errors hide the upgrade status. Confirm an auth
       // rejection with a read-only request before refreshing or retrying.
-      if (!(error instanceof WebSocketUpgradeError) || !refreshAccessToken) {
+      if (!refreshAccessToken || !(error instanceof WebSocketUpgradeError)) {
         throw error
       }
       const probe = await fetchImplementation(getApiUrl(root, '/v1/models'), {
@@ -1126,7 +1122,7 @@ export const createResponsesBackend = ({
         const fallback =
           response.status === 401 ? loginRequiredMessage : response.statusText
         const message =
-          response.status === 401 && !accessToken
+          !accessToken && response.status === 401
             ? loginRequiredMessage
             : await getErrorMessage(response, fallback)
         if (response.status === 401) {

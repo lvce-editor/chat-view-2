@@ -32,23 +32,24 @@ export const getToolCalls = (body: string): readonly RecordedToolCall[] => {
     }
     const { item } = event
     if (
-      event.type === 'response.output_item.done' &&
-      item?.type === 'function_call' &&
-      typeof item.name === 'string'
+      event.type !== 'response.output_item.done' ||
+      item?.type !== 'function_call' ||
+      typeof item.name !== 'string'
     ) {
-      let callId = `call-${calls.length + 1}`
-      if (typeof item.id === 'string') {
-        callId = item.id
-      }
-      if (typeof item.call_id === 'string') {
-        callId = item.call_id
-      }
-      calls.push({
-        arguments: typeof item.arguments === 'string' ? item.arguments : '{}',
-        callId,
-        name: item.name,
-      })
+      continue
     }
+    let callId = `call-${calls.length + 1}`
+    if (typeof item.id === 'string') {
+      callId = item.id
+    }
+    if (typeof item.call_id === 'string') {
+      callId = item.call_id
+    }
+    calls.push({
+      arguments: typeof item.arguments === 'string' ? item.arguments : '{}',
+      callId,
+      name: item.name,
+    })
   }
   return calls
 }
@@ -99,7 +100,9 @@ export const createTranscriptWriter = (
         try {
           await previous
         } catch {
-          /* Keep later transcript writes serialized after a failure. */
+          /*
+          Keep later transcript writes serialized after a failure.
+          */
         }
         exchanges.push(exchange)
         const transcript: EvaluationTranscript = {

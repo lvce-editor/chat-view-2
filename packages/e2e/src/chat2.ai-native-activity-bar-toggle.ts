@@ -2,8 +2,8 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'chat2.ai-native-activity-bar-toggle'
 
-export const test: Test = async ({ Command, expect, Locator }) => {
-  await Command.execute('Preferences.update', {
+export const test: Test = async ({ Command, expect, Locator, Settings }) => {
+  await Settings.update({
     'chat2.experimentalFocusMode': true,
     'chat2.useMockBackend': true,
   })

@@ -3,8 +3,14 @@ import { openChatTask, runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.focus-mode'
 
-export const test: Test = async ({ Command, expect, Locator, QuickPick }) => {
-  await Command.execute('Preferences.update', {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  QuickPick,
+  Settings,
+}) => {
+  await Settings.update({
     'chat2.experimentalFocusMode': true,
     'chat2.useMockBackend': true,
   })

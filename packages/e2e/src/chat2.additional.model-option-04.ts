@@ -1,9 +1,11 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 import { runChatAction } from './_ChatCommands.ts'
 
-const prepareChat = async (api: TestApi): Promise<void> => {
+const prepareChat = async (
+  api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>,
+): Promise<void> => {
   await api.Main.closeAllEditors()
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
     'chat2.useMockBackend': true,
   })
@@ -12,12 +14,20 @@ const prepareChat = async (api: TestApi): Promise<void> => {
 
 export const name = 'chat2.additional.model-option-04'
 
-export const test: Test = async (api) => {
-  await prepareChat(api)
-  await runChatAction(api.Command, 'model-picker')
-  const option = api.Locator(
-    'button[name="model:openrouter/test/model-not-found"]',
-  )
-  await api.expect(option).toBeVisible()
-  await api.expect(option).toContainText('OpenRouter test: model not found')
+export const test: Test = async ({
+  Command: testCommand,
+  expect,
+  Locator,
+  Main: testMain,
+  Settings: testSettings,
+}) => {
+  await prepareChat({
+    Command: testCommand,
+    Main: testMain,
+    Settings: testSettings,
+  })
+  await runChatAction(testCommand, 'model-picker')
+  const option = Locator('button[name="model:openrouter/test/model-not-found"]')
+  await expect(option).toBeVisible()
+  await expect(option).toContainText('OpenRouter test: model not found')
 }

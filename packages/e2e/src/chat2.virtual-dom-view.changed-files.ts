@@ -3,9 +3,15 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.changed-files'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   await Locator('textarea[name="composer"]').type('Make a scoped change')
@@ -16,7 +22,7 @@ export const test: Test = async ({ Command, expect, Locator, Main }) => {
   await expect(changes).toContainText('+51')
   await expect(changes).toContainText('-10')
   await expect(changes).toContainText('Show 2 more files')
-  const review = Locator('button[name="toggle-changes"]').first()
+  const review = Locator('button[name="toggle-changes"]').nth(0)
   await runChatAction(Command, review)
   const changedFiles = Locator('.ChatChangedFile')
   await expect(changedFiles).toHaveCount(5)

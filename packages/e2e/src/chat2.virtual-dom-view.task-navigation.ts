@@ -3,12 +3,18 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.task-navigation'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
-  const task = Locator('.ChatTaskButton').first()
+  const task = Locator('.ChatTaskButton').nth(0)
   const detail = Locator('.ChatDetailView')
   const detailTitle = Locator('.ChatDetailTitle')
   const messages = Locator('.ChatMessage')

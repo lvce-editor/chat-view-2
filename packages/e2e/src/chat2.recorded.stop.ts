@@ -1,11 +1,13 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
-import { runChatAction } from './_ChatCommands.ts'
+import { runChatAction, waitForTasks } from './_ChatCommands.ts'
 
 const workspace = 'memfs:///recorded-workspace/'
 
 const replayUrl = 'http://127.0.0.1:8787'
 
-const openChat = async (api: TestApi): Promise<void> => {
+const openChat = async (
+  api: Pick<TestApi, 'Locator' | 'QuickPick' | 'expect'>,
+): Promise<void> => {
   await api.QuickPick.open()
   await api.QuickPick.setValue('>toggle ai')
   await api.QuickPick.selectItem('View: Toggle AI-Native / IDE Layout')
@@ -13,7 +15,7 @@ const openChat = async (api: TestApi): Promise<void> => {
 }
 
 const prepareChat = async (
-  api: TestApi,
+  api: Pick<TestApi, 'FileSystem' | 'Main' | 'Settings' | 'Workspace'>,
   files: Readonly<Record<string, string>> = {},
 ): Promise<void> => {
   await api.Main.closeAllEditors()
@@ -29,7 +31,9 @@ const prepareChat = async (
     try {
       await api.FileSystem.remove(workspace)
     } catch {
-      /* The test workspace may not exist yet. */
+      /*
+      The test workspace may not exist yet.
+      */
     }
     await api.FileSystem.mkdir(workspace)
     for (const [path, content] of Object.entries(files)) {
@@ -43,7 +47,7 @@ const prepareChat = async (
     }
     await api.Workspace.setPath(workspace)
   }
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.backendUrl': replayUrl,
     'chat2.computerUseEnabled': false,
     'chat2.responseMethod': 'websocket',
@@ -53,12 +57,12 @@ const prepareChat = async (
 }
 
 const controlReplay = async (
-  api: TestApi,
+  api: Pick<TestApi, 'Command' | 'Settings'>,
   action: 'pause' | 'resume',
 ): Promise<void> => {
   // The test worker has no external fetch capability. Use a catalog-only
   // session to control the local replay server without generating a response.
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.backendUrl': `${replayUrl}/__replay/${action}`,
     'chat2.computerUseEnabled': false,
   })
@@ -68,7 +72,7 @@ const controlReplay = async (
       'gpt-5.4-mini',
     )
   } finally {
-    await api.Command.execute('Preferences.update', {
+    await api.Settings.update({
       'chat2.backendUrl': replayUrl,
       'chat2.computerUseEnabled': false,
     })
@@ -76,80 +80,77 @@ const controlReplay = async (
 }
 
 const startMessage = async (
-  api: TestApi,
-  message: string,
-  userIndex = 0,
+  api: Pick<TestApi, 'KeyBoard' | 'Locator' | 'expect'>,
 ): Promise<void> => {
+  const message =
+    'What is the weather forecast for Berlin, Germany on November 4, 2026? Use web search and cite your sources.'
   await api.Locator('textarea[name="composer"]').type(message)
   await api
     .expect(api.Locator('button[name="submit"]'))
     .toHaveAttribute('disabled', null)
   await api.KeyBoard.press('Enter')
   await api
-    .expect(api.Locator('.ChatMessageUser').nth(userIndex))
+    .expect(api.Locator('.ChatMessageUser').nth(0))
     .toContainText(message)
-}
-
-const waitForTasks = async (api: TestApi, count = 1): Promise<void> => {
-  const deadline = Date.now() + 120_000
-  while (true) {
-    try {
-      await api
-        .expect(
-          api.Locator('.ChatTaskStatus-completed, .ChatTaskStatus-failed'),
-        )
-        .toHaveCount(count)
-      break
-    } catch (error) {
-      if (Date.now() >= deadline) {
-        throw error
-      }
-    }
-  }
-  await api
-    .expect(api.Locator('.ChatTaskStatus-running, .ChatTaskStatus-stopping'))
-    .toHaveCount(0)
-  await api.expect(api.Locator('.ChatTaskStatus-failed')).toHaveCount(0)
-  await api.expect(api.Locator('.ChatError, .ChatErrorBanner')).toHaveCount(0)
 }
 
 export const name = 'chat2.recorded.stop'
 
-export const test: Test = async (api) => {
-  await prepareChat(api)
-  await openChat(api)
-  await controlReplay(api, 'pause')
+export const test: Test = async ({
+  Command,
+  expect,
+  FileSystem,
+  KeyBoard,
+  Locator,
+  Main,
+  QuickPick,
+  Settings,
+  Workspace,
+}) => {
+  await prepareChat({
+    FileSystem,
+    Main,
+    Settings,
+    Workspace,
+  })
+  await openChat({
+    expect,
+    Locator,
+    QuickPick,
+  })
+  await controlReplay({ Command, Settings }, 'pause')
   try {
-    await startMessage(
-      api,
-      'What is the weather forecast for Berlin, Germany on November 4, 2026? Use web search and cite your sources.',
+    await startMessage({ expect, KeyBoard, Locator })
+    const composer = Locator('textarea[name="composer"]')
+    await expect(composer).toHaveAttribute(
+      'placeholder',
+      'Queue a follow-up message',
     )
-    const composer = api.Locator('textarea[name="composer"]')
-    await api
-      .expect(composer)
-      .toHaveAttribute('placeholder', 'Queue a follow-up message')
     await composer.type('Update the image for year 2200')
-    await api
-      .expect(api.Locator('button[name="submit"]'))
-      .toHaveAttribute('disabled', null)
-    await runChatAction(api.Command, 'submit')
-    await api.expect(api.Locator('.ChatQueuedMessage')).toHaveCount(1)
-    await api.expect(api.Locator('.ChatTaskStatus-running')).toHaveCount(1)
-    await runChatAction(api.Command, 'stop')
-    await api.expect(api.Locator('.ChatTaskStatus-stopped')).toHaveCount(1)
-    await api
-      .expect(api.Locator('.ChatTaskStatus-running, .ChatTaskStatus-stopping'))
-      .toHaveCount(0)
-    await api.expect(api.Locator('.ChatQueuedMessage')).toHaveCount(0)
+    const targetLocator = Locator('button[name="submit"]')
+    await expect(targetLocator).toHaveAttribute('disabled', null)
+    await runChatAction(Command, 'submit')
+    const chatQueuedMessage = Locator('.ChatQueuedMessage')
+    await expect(chatQueuedMessage).toHaveCount(1)
+    const chatTaskStatusRunning = Locator('.ChatTaskStatus-running')
+    await expect(chatTaskStatusRunning).toHaveCount(1)
+    await runChatAction(Command, 'stop')
+    const chatTaskStatusStopped = Locator('.ChatTaskStatus-stopped')
+    await expect(chatTaskStatusStopped).toHaveCount(1)
+    const chatTaskStatusStopping = Locator(
+      '.ChatTaskStatus-running, .ChatTaskStatus-stopping',
+    )
+    await expect(chatTaskStatusStopping).toHaveCount(0)
+    const chatQueuedMessage2 = Locator('.ChatQueuedMessage')
+    await expect(chatQueuedMessage2).toHaveCount(0)
   } finally {
-    await controlReplay(api, 'resume')
+    await controlReplay({ Command, Settings }, 'resume')
   }
-  await runChatAction(api.Command, 'new-task')
-  await startMessage(
-    api,
-    'What is the weather forecast for Berlin, Germany on November 4, 2026? Use web search and cite your sources.',
-  )
-  await waitForTasks(api)
-  await api.expect(api.Locator('.ChatTaskStatus-stopped')).toHaveCount(1)
-  await api.expect(api.Locator('.ChatMessageAssistant')).toContainText('Berlin')
+  await runChatAction(Command, 'new-task')
+  await startMessage({ expect, KeyBoard, Locator })
+  await waitForTasks({ expect, Locator })
+  const chatTaskStatusStopped2 = Locator('.ChatTaskStatus-stopped')
+  await expect(chatTaskStatusStopped2).toHaveCount(1)
+  const chatMessageAssistant = Locator('.ChatMessageAssistant')
+  await expect(chatMessageAssistant).toContainText('Berlin')
 }

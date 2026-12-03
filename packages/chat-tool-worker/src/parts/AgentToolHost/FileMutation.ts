@@ -19,7 +19,9 @@ export const withFileMutation = async <T>(
     try {
       await previous
     } catch {
-      /* A failed edit must not block later edits. */
+      /*
+      A failed edit must not block later edits.
+      */
     }
     signal?.throwIfAborted()
     return mutate()

@@ -67,12 +67,10 @@ export const parseChatTaskHash = (href: string): ChatTaskHash => {
   if (!hash) {
     return { type: 'none' }
   }
-  if (!isChatPath(pathname) && !legacy) {
+  if (!legacy && !isChatPath(pathname)) {
     return { type: 'none' }
   }
-  const encodedId = legacy
-    ? hash.slice(legacyChatTaskHashPrefix.length)
-    : hash.slice(1)
+  const encodedId = hash.slice(legacy ? legacyChatTaskHashPrefix.length : 1)
   try {
     const id = decodeURIComponent(encodedId)
     return id ? { id, type: 'task' } : { type: 'invalid' }
@@ -86,7 +84,7 @@ export const parseBoardHash = (href: string): BoardHash => {
     return { type: 'none' }
   }
   const { hash, pathname } = new URL(href)
-  if (!isBoardPath(pathname) || !hash) {
+  if (!hash || !isBoardPath(pathname)) {
     return { type: 'none' }
   }
   try {

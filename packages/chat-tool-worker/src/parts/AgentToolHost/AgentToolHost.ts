@@ -593,12 +593,12 @@ export const createAgentToolHost = ({
     async execute(call, signal) {
       try {
         signal?.throwIfAborted()
-        if (readToolNames.has(call.name) && !allowRead) {
+        if (!allowRead && readToolNames.has(call.name)) {
           throw new Error(
             `Tool ${call.name} is disabled by the file system sandbox`,
           )
         }
-        if (writeToolNames.has(call.name) && !allowWrite) {
+        if (!allowWrite && writeToolNames.has(call.name)) {
           throw new Error(
             `Tool ${call.name} is disabled by the file system sandbox`,
           )

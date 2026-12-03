@@ -3,7 +3,10 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import type { ViewContext, ViewEvent } from '@lvce-editor/api'
 import { expect, jest, test } from '@jest/globals'
-import { VirtualDomElements } from '@lvce-editor/virtual-dom-worker'
+import {
+  VirtualDomElements,
+  type VirtualDomNode,
+} from '@lvce-editor/virtual-dom-worker'
 import type { BackendConfiguration } from '../src/parts/BackendConfiguration/BackendConfiguration.ts'
 import type { ChatRunOptions, ChatTask } from '../src/parts/ChatApi/ChatApi.ts'
 import { createEvent } from '../src/parts/ChatTask/ChatTask.ts'
@@ -21,7 +24,7 @@ import {
 } from '../src/parts/MockChatApi/MockChatApi.ts'
 import { taskStoreChannelName } from '../src/parts/TaskStore/TaskStore.ts'
 
-const getText = (dom: readonly any[]): string => {
+const getText = (dom: readonly VirtualDomNode[]): string => {
   return dom
     .filter((node) => typeof node.text === 'string')
     .map((node) => node.text)
@@ -29,20 +32,19 @@ const getText = (dom: readonly any[]): string => {
 }
 
 const getNodesByClass = (
-  dom: readonly any[],
+  dom: readonly VirtualDomNode[],
   className: string,
-): readonly any[] => {
+): readonly VirtualDomNode[] => {
   return dom.filter((node) => node.className?.split(' ').includes(className))
 }
 
-const getPathByClass = (
-  dom: readonly any[],
-  className: string,
+const getComposerPath = (
+  dom: readonly VirtualDomNode[],
 ): readonly number[] | undefined => {
   let index = 0
   const visit = (path: readonly number[]): readonly number[] | undefined => {
     const node = dom[index++]
-    if (node.className?.split(' ').includes(className)) {
+    if (node.className?.split(' ').includes('ChatComposer')) {
       return path
     }
     for (let childIndex = 0; childIndex < node.childCount; childIndex++) {
@@ -585,7 +587,7 @@ test('refreshes changed tasks from another tab without replacing the draft', asy
 
 test('renders a focused task list, model control, and composer', async () => {
   const instance = await createTestInstance()
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
 
   expect(getNodesByClass(dom, 'ChatTaskButton')).toHaveLength(20)
   expect(getNodesByClass(dom, 'ChatTaskArchiveButton')).toHaveLength(20)
@@ -717,9 +719,9 @@ test('moves the active task through the task list with arrow keys', async () => 
 
 test('opens a task on primary mousedown by default', async () => {
   const instance = await createTestInstance()
-  const taskButton = (instance.render() as readonly any[]).find(
-    (node) => node.name === 'task:mock-task-1',
-  )
+  const taskButton = instance
+    .render()
+    .find((node) => node.name === 'task:mock-task-1')
 
   try {
     expect(taskButton).toEqual(
@@ -747,9 +749,9 @@ test('opens a task on primary mousedown by default', async () => {
       }),
     )
     await instance.toggleFocusMode()
-    const focusModeTaskButton = (instance.render() as readonly any[]).find(
-      (node) => node.name === 'task:mock-task-1',
-    )
+    const focusModeTaskButton = instance
+      .render()
+      .find((node) => node.name === 'task:mock-task-1')
     expect(focusModeTaskButton).toEqual(
       expect.objectContaining({ onMouseDown: 'handleTaskMouseDown' }),
     )
@@ -776,9 +778,9 @@ test('opens a task on click when configured', async () => {
   const instance = await createTestInstance(0, async (key) =>
     key === 'chat2.taskOpenMode' ? 'click' : undefined,
   )
-  const taskButton = (instance.render() as readonly any[]).find(
-    (node) => node.name === 'task:mock-task-1',
-  )
+  const taskButton = instance
+    .render()
+    .find((node) => node.name === 'task:mock-task-1')
 
   try {
     expect(taskButton).not.toHaveProperty('onMouseDown')
@@ -1884,7 +1886,7 @@ test('shows a clear error when chat models cannot be loaded', async () => {
   }
 
   const instance = await createInstance(undefined, api)
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
 
   expect(instance.getState().errorMessage).toBe(
     'Chat Models could not be loaded from server',
@@ -1902,7 +1904,7 @@ test('shows the model loading error provided by the backend', async () => {
   }
 
   const instance = await createInstance(undefined, api)
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
 
   expect(instance.getState().errorMessage).toBe('Log in to access the chat.')
   expect(getText(dom)).toContain('Log in to access the chat.')
@@ -2073,7 +2075,7 @@ test('keeps the AI-native composer in place after the first message', async () =
   const instance = await createTestInstance()
   const state = instance.getState() as { focusMode: boolean }
   state.focusMode = true
-  const emptyPath = getPathByClass(instance.render(), 'ChatComposer')
+  const emptyPath = getComposerPath(instance.render())
 
   await dispatch(instance, {
     name: 'composer',
@@ -2082,7 +2084,7 @@ test('keeps the AI-native composer in place after the first message', async () =
   })
   await instance.submit()
 
-  const submittedPath = getPathByClass(instance.render(), 'ChatComposer')
+  const submittedPath = getComposerPath(instance.render())
   expect(submittedPath).toEqual(emptyPath)
   expect(instance.getContext()['chat2.composerFocus']).toBe(true)
 })
@@ -2226,7 +2228,7 @@ test('submits a task and shows a Codex-style changed-files summary', async () =>
   })
   await instance.submit()
 
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
   expect(getNodesByClass(dom, 'ChatDetailView')).toHaveLength(1)
   expect(getNodesByClass(dom, 'ChatMessageUser')).toHaveLength(1)
   expect(getNodesByClass(dom, 'ChatMessageAssistant')).toHaveLength(1)
@@ -2258,7 +2260,7 @@ test('renders Markdown and bare urls as external links and preserves punctuation
   })
   await instance.submit()
 
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
   expect(dom).toContainEqual({
     childCount: 1,
     className: 'ChatMessageLink',
@@ -2291,7 +2293,7 @@ test('renders explicit native file citations as workspace links without activati
       'Evidence citefile:///workspace/src/auth.ts#L1-L2 and [README](memfs:///workspace/README.md#L1). Unsafe citejavascript:alert(1).\n```text\ncitefile:///workspace/literal.ts#L2\n```',
   })
   await instance.submit()
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
   const links = getNodesByClass(dom, 'ChatFileLink')
   expect(links.map((node) => node.name)).toEqual([
     `open-file:${encodeURIComponent('file:///workspace/src/auth.ts#L1-L2')}`,
@@ -2363,7 +2365,7 @@ test('renders Markdown tables in messages while keeping malformed streaming text
     },
   )
   try {
-    const dom = instance.render() as readonly any[]
+    const dom = instance.render()
     const tableNodes = getNodesByClass(dom, 'ChatMessageTable')
     expect(tableNodes).toHaveLength(2)
     expect(getNodesByClass(dom, 'ChatMessageTableContainer')).toHaveLength(2)
@@ -2444,7 +2446,7 @@ test('renders Markdown headings in saved and streaming messages', async () => {
     },
   )
   try {
-    const dom = instance.render() as readonly any[]
+    const dom = instance.render()
     const headings = dom.filter((node) =>
       node.className?.split(' ').includes('ChatMessageHeading'),
     )
@@ -2507,7 +2509,7 @@ test('renders fenced JSON as safe highlighted code in messages and streaming tex
     },
   )
   try {
-    const dom = instance.render() as readonly any[]
+    const dom = instance.render()
     expect(getNodesByClass(dom, 'ChatCodeBlock')).toHaveLength(4)
     expect(getNodesByClass(dom, 'ChatCodeTokenKey')).toHaveLength(5)
     expect(getNodesByClass(dom, 'ChatCodeTokenString')).toHaveLength(2)
@@ -2562,7 +2564,7 @@ test('copies only the selected code block, including unfinished streaming code',
     writeClipboardText,
   )
   try {
-    const dom = instance.render() as readonly any[]
+    const dom = instance.render()
     const codeButtons = getNodesByClass(dom, 'ChatCodeCopyButton')
     expect(codeButtons).toHaveLength(3)
     expect(codeButtons[0]).toEqual(
@@ -2593,7 +2595,7 @@ test('expands the changed-file fixture for review', async () => {
   await instance.submit()
   await dispatch(instance, { name: 'toggle-changes', type: 'click' })
 
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
   expect(getNodesByClass(dom, 'ChatChangedFile')).toHaveLength(5)
   expect(getText(dom)).toContain(
     'packages/e2e/src/chat2.virtual-dom-view.changed-files.ts',
@@ -2637,7 +2639,7 @@ test('renders message actions for both roles and shows feedback after copying', 
   )
   await dispatch(instance, { name: 'task:mock-task-1', type: 'click' })
 
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
   expect(getNodesByClass(dom, 'ChatMessageMetadata')).toHaveLength(2)
   expect(getNodesByClass(dom, 'ChatMessageTimestamp')).toHaveLength(2)
   expect(getNodesByClass(dom, 'ChatMessageCopyButton')).toHaveLength(2)
@@ -2652,11 +2654,11 @@ test('renders message actions for both roles and shows feedback after copying', 
     }),
   )
 
-  await dispatch(instance, { name: copyButton.name, type: 'click' })
+  await dispatch(instance, { name: copyButton?.name, type: 'click' })
 
   expect(writeClipboardText).toHaveBeenCalledWith('Add worker memory usage')
   const copiedUserButton = getNodesByClass(
-    instance.render() as readonly any[],
+    instance.render(),
     'ChatMessageCopyButton',
   ).find((button) => button.name === `copy-message:${userMessage.id}`)
   expect(copiedUserButton).toEqual(
@@ -2668,16 +2670,16 @@ test('renders message actions for both roles and shows feedback after copying', 
   )
 
   const assistantCopyButton = getNodesByClass(
-    instance.render() as readonly any[],
+    instance.render(),
     'ChatMessageCopyButton',
   ).find((button) => button.name === `copy-message:${assistantMessage.id}`)
   expect(assistantCopyButton).toBeDefined()
-  await dispatch(instance, { name: assistantCopyButton.name, type: 'click' })
+  await dispatch(instance, { name: assistantCopyButton?.name, type: 'click' })
   expect(writeClipboardText).toHaveBeenLastCalledWith(
     'I inspected the files and completed the change.',
   )
   const copiedAssistantButton = getNodesByClass(
-    instance.render() as readonly any[],
+    instance.render(),
     'ChatMessageCopyButton',
   ).find((button) => button.name === `copy-message:${assistantMessage.id}`)
   expect(copiedAssistantButton).toEqual(
@@ -2706,11 +2708,11 @@ test('surfaces clipboard permission failures without showing copied feedback', a
   )
   await dispatch(instance, { name: 'task:mock-task-1', type: 'click' })
   const copyButton = getNodesByClass(
-    instance.render() as readonly any[],
+    instance.render(),
     'ChatMessageCopyButton',
   )[0]
   await expect(
-    dispatch(instance, { name: copyButton.name, type: 'click' }),
+    dispatch(instance, { name: copyButton?.name, type: 'click' }),
   ).resolves.toBeUndefined()
   expect(instance.getState().errorMessage).toBe(
     'Unable to copy message: Clipboard access denied',
@@ -2721,7 +2723,7 @@ test('surfaces clipboard permission failures without showing copied feedback', a
 
 test('opens the model picker without adding model controls to the header', async () => {
   const instance = await createTestInstance()
-  const closedDom = instance.render() as readonly any[]
+  const closedDom = instance.render()
   expect(getNodesByClass(closedDom, 'Chat2ModelPicker')).toHaveLength(0)
   expect(getNodesByClass(closedDom, 'ChatModelPickerHidden')).toHaveLength(0)
   expect(getNodesByClass(closedDom, 'ChatModelButton')[0]).toEqual(
@@ -2730,7 +2732,7 @@ test('opens the model picker without adding model controls to the header', async
 
   await dispatch(instance, { name: 'model-picker', type: 'click' })
 
-  const dom = instance.render() as readonly any[]
+  const dom = instance.render()
   expect(getNodesByClass(dom, 'Chat2ModelPicker')).toHaveLength(1)
   expect(getNodesByClass(dom, 'ChatModelPickerHidden')).toHaveLength(0)
   expect(getText(dom)).toContain('Models')
@@ -2746,12 +2748,12 @@ test('shows supported thinking modes and marks the selected mode', async () => {
     undefined,
     writePreference,
   )
-  const initialDom = instance.render() as readonly any[]
+  const initialDom = instance.render()
   expect(getNodesByClass(initialDom, 'ChatThinkingModeOption')).toHaveLength(0)
   expect(getNodesByClass(initialDom, 'ChatThinkingModeButton')).toHaveLength(1)
   await dispatch(instance, { name: 'thinking-mode-picker', type: 'click' })
   const initialOptions = getNodesByClass(
-    instance.render() as readonly any[],
+    instance.render(),
     'ChatThinkingModeOption',
   )
   expect(initialOptions).toHaveLength(3)
@@ -2767,7 +2769,7 @@ test('shows supported thinking modes and marks the selected mode', async () => {
   await dispatch(instance, { name: 'thinking-mode-picker', type: 'click' })
 
   const updatedOptions = getNodesByClass(
-    instance.render() as readonly any[],
+    instance.render(),
     'ChatThinkingModeOption',
   )
   expect(updatedOptions).toContainEqual(
@@ -2789,10 +2791,7 @@ test('hides thinking mode control when its setting is disabled', async () => {
     key === 'chat2.thinkingModeEnabled' ? false : undefined,
   )
   expect(
-    getNodesByClass(
-      instance.render() as readonly any[],
-      'ChatThinkingModeButton',
-    ),
+    getNodesByClass(instance.render(), 'ChatThinkingModeButton'),
   ).toHaveLength(0)
   expect(instance.getState().thinkingModePickerOpen).toBe(false)
   instance.dispose?.()
@@ -2930,15 +2929,11 @@ test('shows how many seconds an active task has been working', async () => {
   try {
     instance = await createInstance(context, api)
 
-    expect(getText(instance.render() as readonly any[])).toContain(
-      'Working for 0 seconds',
-    )
+    expect(getText(instance.render())).toContain('Working for 0 seconds')
 
     await jest.advanceTimersByTimeAsync(2000)
 
-    expect(getText(instance.render() as readonly any[])).toContain(
-      'Working for 2 seconds',
-    )
+    expect(getText(instance.render())).toContain('Working for 2 seconds')
     expect(requestRerender).toHaveBeenCalledTimes(2)
   } finally {
     instance?.dispose?.()
@@ -2994,7 +2989,7 @@ test('keeps the final working duration above the completed response', async () =
         },
       },
     )
-    const rendered = getText(instance.render() as readonly any[])
+    const rendered = getText(instance.render())
 
     expect(rendered).toContain('Worked for 2 seconds')
     expect(rendered.indexOf('Worked for 2 seconds')).toBeLessThan(
@@ -3017,7 +3012,7 @@ test('stops an active task', async () => {
   const { promise, resolve } = Promise.withResolvers<void>()
   setTimeout(resolve, 0)
   await promise
-  const runningDom = instance.render() as readonly any[]
+  const runningDom = instance.render()
   expect(runningDom).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Stop task',
@@ -3031,7 +3026,7 @@ test('stops an active task', async () => {
   await running
 
   expect(instance.getState().selectedTask?.status).toBe('completed')
-  expect(getText(instance.render() as readonly any[])).toContain('Stopped.')
+  expect(getText(instance.render())).toContain('Stopped.')
   expect(instance.render()).toContainEqual(
     expect.objectContaining({
       ariaLabel: 'Send message',
@@ -3193,7 +3188,7 @@ test('reopening a recovered task renders its answer without the previous error b
     },
   )
   try {
-    const dom = instance.render() as readonly any[]
+    const dom = instance.render()
     expect(getText(dom)).toContain(
       '2+2 is \n4\n. Also \n5\n! Visit \nhttps://example.com\n.',
     )
@@ -3670,10 +3665,8 @@ test('/status opens above the composer without creating a turn and closes with E
   expect(getText(dom)).toContain('No session yet')
   expect(getText(dom)).toContain('Unavailable')
   expect(
-    dom.findIndex((node: any) => node.className === 'ChatStatusPopup'),
-  ).toBeLessThan(
-    dom.findIndex((node: any) => node.className === 'ChatComposer'),
-  )
+    dom.findIndex((node) => node.className === 'ChatStatusPopup'),
+  ).toBeLessThan(dom.findIndex((node) => node.className === 'ChatComposer'))
   instance.handleKeyDown('Escape')
   expect(getNodesByClass(instance.render(), 'ChatStatusPopup')).toHaveLength(0)
   instance.dispose?.()

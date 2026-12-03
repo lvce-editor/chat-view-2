@@ -1,10 +1,13 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
+import { waitForTasks } from './_ChatCommands.ts'
 
 const workspace = 'memfs:///recorded-workspace/'
 
 const replayUrl = 'http://127.0.0.1:8787'
 
-const openChat = async (api: TestApi): Promise<void> => {
+const openChat = async (
+  api: Pick<TestApi, 'Locator' | 'QuickPick' | 'expect'>,
+): Promise<void> => {
   await api.QuickPick.open()
   await api.QuickPick.setValue('>toggle ai')
   await api.QuickPick.selectItem('View: Toggle AI-Native / IDE Layout')
@@ -12,7 +15,7 @@ const openChat = async (api: TestApi): Promise<void> => {
 }
 
 const prepareChat = async (
-  api: TestApi,
+  api: Pick<TestApi, 'FileSystem' | 'Main' | 'Settings' | 'Workspace'>,
   files: Readonly<Record<string, string>> = {},
 ): Promise<void> => {
   await api.Main.closeAllEditors()
@@ -28,7 +31,9 @@ const prepareChat = async (
     try {
       await api.FileSystem.remove(workspace)
     } catch {
-      /* The test workspace may not exist yet. */
+      /*
+      The test workspace may not exist yet.
+      */
     }
     await api.FileSystem.mkdir(workspace)
     for (const [path, content] of Object.entries(files)) {
@@ -42,7 +47,7 @@ const prepareChat = async (
     }
     await api.Workspace.setPath(workspace)
   }
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.backendUrl': replayUrl,
     'chat2.computerUseEnabled': false,
     'chat2.responseMethod': 'websocket',
@@ -52,7 +57,7 @@ const prepareChat = async (
 }
 
 const startMessage = async (
-  api: TestApi,
+  api: Pick<TestApi, 'KeyBoard' | 'Locator' | 'expect'>,
   message: string,
   userIndex = 0,
 ): Promise<void> => {
@@ -66,47 +71,45 @@ const startMessage = async (
     .toContainText(message)
 }
 
-const waitForTasks = async (api: TestApi, count = 1): Promise<void> => {
-  const deadline = Date.now() + 120_000
-  while (true) {
-    try {
-      await api
-        .expect(
-          api.Locator('.ChatTaskStatus-completed, .ChatTaskStatus-failed'),
-        )
-        .toHaveCount(count)
-      break
-    } catch (error) {
-      if (Date.now() >= deadline) {
-        throw error
-      }
-    }
-  }
-  await api
-    .expect(api.Locator('.ChatTaskStatus-running, .ChatTaskStatus-stopping'))
-    .toHaveCount(0)
-  await api.expect(api.Locator('.ChatTaskStatus-failed')).toHaveCount(0)
-  await api.expect(api.Locator('.ChatError, .ChatErrorBanner')).toHaveCount(0)
-}
-
 export const name = 'chat2.recorded.weather'
 
-export const test: Test = async (api) => {
-  await prepareChat(api)
-  await openChat(api)
+export const test: Test = async ({
+  expect,
+  FileSystem,
+  KeyBoard,
+  Locator,
+  Main,
+  QuickPick,
+  Settings,
+  Workspace,
+}) => {
+  await prepareChat({
+    FileSystem,
+    Main,
+    Settings,
+    Workspace,
+  })
+  await openChat({
+    expect,
+    Locator,
+    QuickPick,
+  })
   await startMessage(
-    api,
+    { expect, KeyBoard, Locator },
     'What is the weather forecast for Berlin, Germany on November 4, 2026? Use web search and cite your sources.',
   )
-  await waitForTasks(api)
-  await api.expect(api.Locator('.ChatMessageAssistant')).toContainText('Berlin')
-  await api
-    .expect(api.Locator('.ChatMessageAssistant'))
-    .toContainText('OpenAI weather feed')
-  await startMessage(api, 'Which city was that forecast for?', 1)
+  await waitForTasks({ expect, Locator })
+  const chatMessageAssistant = Locator('.ChatMessageAssistant')
+  await expect(chatMessageAssistant).toContainText('Berlin')
+  const chatMessageAssistant2 = Locator('.ChatMessageAssistant')
+  await expect(chatMessageAssistant2).toContainText('OpenAI weather feed')
+  await startMessage(
+    { expect, KeyBoard, Locator },
+    'Which city was that forecast for?',
+    1,
+  )
   // The same task remains completed after its follow-up finishes.
-  await waitForTasks(api)
-  await api
-    .expect(api.Locator('.ChatMessageAssistant').nth(1))
-    .toContainText('Berlin')
+  await waitForTasks({ expect, Locator })
+  const chatMessageAssistant3 = Locator('.ChatMessageAssistant').nth(1)
+  await expect(chatMessageAssistant3).toContainText('Berlin')
 }

@@ -364,7 +364,9 @@ export const test = async ({
         `Desktop layout: ${JSON.stringify(await page.locator('.Main, .MainArea, .Workbench, .Explorer').evaluateAll((elements) => elements.map((element) => ({ bounds: element.getBoundingClientRect().toJSON(), className: element.className }))))}\n`,
       )
     } catch {
-      /* The window may have closed. */
+      /*
+      The window may have closed.
+      */
     }
     process.stderr.write(`Desktop state: ${text}\n`)
     throw error
@@ -374,7 +376,9 @@ export const test = async ({
     try {
       await electronApp.evaluate(({ app }) => app.exit(0))
     } catch {
-      /* Exit closes the evaluation target. */
+      /*
+      Exit closes the evaluation target.
+      */
     }
   }
 }

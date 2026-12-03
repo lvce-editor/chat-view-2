@@ -14,10 +14,6 @@ interface HeadlessChatSession {
   readonly trace: ChatTraceMessage[]
 }
 
-type MutableHeadlessChatSession = {
-  -readonly [Key in keyof HeadlessChatSession]: HeadlessChatSession[Key]
-}
-
 export interface HeadlessChatRunResult {
   readonly error?: string
   readonly errorCode?: string
@@ -103,6 +99,9 @@ const getFileSystemAccess = (
 export const createHeadlessChatCommands = (
   createChatApi: CreateChatApi = createDefaultChatApi,
 ): HeadlessChatCommands => {
+  type MutableHeadlessChatSession = {
+    -readonly [Key in keyof HeadlessChatSession]: HeadlessChatSession[Key]
+  }
   const sessions = new Map<string, MutableHeadlessChatSession>()
   let activeSessionId = ''
   let nextSessionId = 1
@@ -124,11 +123,12 @@ export const createHeadlessChatCommands = (
     const models = await api.listModels()
     const modelId =
       typeof requestedModelId === 'string' ? requestedModelId.trim() : ''
-    const model = modelId
-      ? models.find(
-          (item) => item.id === modelId && item.available && item.planEligible,
-        )
-      : models.find((item) => item.available && item.planEligible)
+    const model = models.find(
+      (item) =>
+        (!modelId || item.id === modelId) &&
+        item.available &&
+        item.planEligible,
+    )
     if (!model) {
       if (modelId.startsWith('claude/')) {
         throw Object.assign(

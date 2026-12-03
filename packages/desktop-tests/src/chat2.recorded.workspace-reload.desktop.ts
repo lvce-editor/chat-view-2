@@ -75,7 +75,9 @@ export const test = async ({
     try {
       state = await page.locator('body').innerText()
     } catch {
-      /* The application may have exited. */
+      /*
+      The application may have exited.
+      */
     }
     process.stderr.write(`Workspace state: ${state}\n`)
     throw error
@@ -83,7 +85,9 @@ export const test = async ({
     try {
       await electronApp.evaluate(({ app }) => app.exit(0))
     } catch {
-      /* The application may already be closed. */
+      /*
+      The application may already be closed.
+      */
     }
   }
 }

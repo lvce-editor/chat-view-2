@@ -4,7 +4,9 @@ import { createNodeCommandExecutor } from './NodeCommandExecutor.ts'
 
 const processState: { rpcPromise?: ReturnType<typeof createNodeRpc> } = {}
 
-/* processState keeps a single command process per extension host. */
+/*
+processState keeps a single command process per extension host.
+*/
 
 export const hasCommandExecutor = async (
   workspaceUri?: string,

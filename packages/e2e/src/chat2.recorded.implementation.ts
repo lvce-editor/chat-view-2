@@ -1,11 +1,13 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
-import { runChatAction } from './_ChatCommands.ts'
+import { runChatAction, waitForTasks } from './_ChatCommands.ts'
 
 const workspace = 'memfs:///recorded-workspace/'
 
 const replayUrl = 'http://127.0.0.1:8787'
 
-const openChat = async (api: TestApi): Promise<void> => {
+const openChat = async (
+  api: Pick<TestApi, 'Locator' | 'QuickPick' | 'expect'>,
+): Promise<void> => {
   await api.QuickPick.open()
   await api.QuickPick.setValue('>toggle ai')
   await api.QuickPick.selectItem('View: Toggle AI-Native / IDE Layout')
@@ -13,7 +15,7 @@ const openChat = async (api: TestApi): Promise<void> => {
 }
 
 const prepareChat = async (
-  api: TestApi,
+  api: Pick<TestApi, 'FileSystem' | 'Main' | 'Settings' | 'Workspace'>,
   files: Readonly<Record<string, string>> = {},
 ): Promise<void> => {
   await api.Main.closeAllEditors()
@@ -29,7 +31,9 @@ const prepareChat = async (
     try {
       await api.FileSystem.remove(workspace)
     } catch {
-      /* The test workspace may not exist yet. */
+      /*
+      The test workspace may not exist yet.
+      */
     }
     await api.FileSystem.mkdir(workspace)
     for (const [path, content] of Object.entries(files)) {
@@ -43,7 +47,7 @@ const prepareChat = async (
     }
     await api.Workspace.setPath(workspace)
   }
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.backendUrl': replayUrl,
     'chat2.computerUseEnabled': false,
     'chat2.responseMethod': 'websocket',
@@ -53,7 +57,7 @@ const prepareChat = async (
 }
 
 const startMessage = async (
-  api: TestApi,
+  api: Pick<TestApi, 'KeyBoard' | 'Locator' | 'expect'>,
   message: string,
   userIndex = 0,
 ): Promise<void> => {
@@ -67,66 +71,65 @@ const startMessage = async (
     .toContainText(message)
 }
 
-const waitForTasks = async (api: TestApi, count = 1): Promise<void> => {
-  const deadline = Date.now() + 120_000
-  while (true) {
-    try {
-      await api
-        .expect(
-          api.Locator('.ChatTaskStatus-completed, .ChatTaskStatus-failed'),
-        )
-        .toHaveCount(count)
-      break
-    } catch (error) {
-      if (Date.now() >= deadline) {
-        throw error
-      }
-    }
-  }
-  await api
-    .expect(api.Locator('.ChatTaskStatus-running, .ChatTaskStatus-stopping'))
-    .toHaveCount(0)
-  await api.expect(api.Locator('.ChatTaskStatus-failed')).toHaveCount(0)
-  await api.expect(api.Locator('.ChatError, .ChatErrorBanner')).toHaveCount(0)
-}
-
 export const name = 'chat2.recorded.implementation'
 
-export const test: Test = async (api) => {
-  await prepareChat(api, {
-    'package.json':
-      JSON.stringify(
-        {
-          name: 'evaluation-fix-node-test',
-          private: true,
-          scripts: { test: 'node --test' },
-          type: 'module',
-          version: '1.0.0',
-        },
-        null,
-        2,
-      ) + '\n',
-    'src/add.js': 'export const add = (left, right) => left - right\n',
-    'test/add.test.js':
-      "import assert from 'node:assert/strict'\nimport test from 'node:test'\nimport { add } from '../src/add.js'\n\ntest('adds two numbers', () => {\n  assert.equal(add(2, 3), 5)\n})\n",
+export const test: Test = async ({
+  Command,
+  expect,
+  FileSystem,
+  KeyBoard,
+  Locator,
+  Main,
+  QuickPick,
+  Settings,
+  Workspace,
+}) => {
+  await prepareChat(
+    {
+      FileSystem,
+      Main,
+      Settings,
+      Workspace,
+    },
+    {
+      'package.json':
+        JSON.stringify(
+          {
+            name: 'evaluation-fix-node-test',
+            private: true,
+            scripts: { test: 'node --test' },
+            type: 'module',
+            version: '1.0.0',
+          },
+          null,
+          2,
+        ) + '\n',
+      'src/add.js': 'export const add = (left, right) => left - right\n',
+      'test/add.test.js':
+        "import assert from 'node:assert/strict'\nimport test from 'node:test'\nimport { add } from '../src/add.js'\n\ntest('adds two numbers', () => {\n  assert.equal(add(2, 3), 5)\n})\n",
+    },
+  )
+  await openChat({
+    expect,
+    Locator,
+    QuickPick,
   })
-  await openChat(api)
   await startMessage(
-    api,
+    { expect, KeyBoard, Locator },
     'Fix the obvious bug in this Node.js project so that npm test passes. Keep the change scoped to the bug.',
   )
-  await waitForTasks(api)
-  await runChatAction(api.Command, 'toggle-changes')
-  await api
-    .expect(api.Locator('.ChatFileDiff'))
-    .toContainText('--- a/src/add.js')
-  await api
-    .expect(api.Locator('.ChatFileDiff'))
-    .toContainText('+++ b/src/add.js')
-  const content = await api.FileSystem.readFile(`${workspace}src/add.js`)
+  await waitForTasks({ expect, Locator })
+  await runChatAction(Command, 'toggle-changes')
+  const chatFileDiff = Locator('.ChatFileDiff')
+  await expect(chatFileDiff).toContainText('--- a/src/add.js')
+  const chatFileDiff2 = Locator('.ChatFileDiff')
+  await expect(chatFileDiff2).toContainText('+++ b/src/add.js')
+  const content = await FileSystem.readFile(`${workspace}src/add.js`)
   if (!content.includes('left + right')) {
     throw new Error(`The real file was not fixed: ${content}`)
   }
-  await api.expect(api.Locator('.ChatChanges')).toContainText('src/add.js')
-  await api.expect(api.Locator('button[name="revert"]')).toHaveCount(0)
+  const chatChanges = Locator('.ChatChanges')
+  await expect(chatChanges).toContainText('src/add.js')
+  const targetLocator = Locator('button[name="revert"]')
+  await expect(targetLocator).toHaveCount(0)
 }

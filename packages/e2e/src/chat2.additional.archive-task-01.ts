@@ -1,9 +1,11 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 import { runChatAction } from './_ChatCommands.ts'
 
-const prepareChat = async (api: TestApi): Promise<void> => {
+const prepareChat = async (
+  api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>,
+): Promise<void> => {
   await api.Main.closeAllEditors()
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
     'chat2.useMockBackend': true,
   })
@@ -12,13 +14,23 @@ const prepareChat = async (api: TestApi): Promise<void> => {
 
 export const name = 'chat2.additional.archive-task-01'
 
-export const test: Test = async (api) => {
-  await prepareChat(api)
-  const task = api.Locator('.ChatTaskButton').nth(0)
-  await api.expect(task).toHaveText('Add worker memory usage')
-  await runChatAction(api.Command, api.Locator('.ChatTaskArchiveButton').nth(0))
-  await api.expect(api.Locator('.ChatTaskButton')).toHaveCount(19)
-  await api
-    .expect(api.Locator('.ChatTaskButton').nth(0))
-    .toHaveText('Fix quickpick beforeinput crash')
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
+  await prepareChat({
+    Command,
+    Main,
+    Settings,
+  })
+  const task = Locator('.ChatTaskButton').nth(0)
+  await expect(task).toHaveText('Add worker memory usage')
+  await runChatAction(Command, Locator('.ChatTaskArchiveButton').nth(0))
+  const chatTaskButton = Locator('.ChatTaskButton')
+  await expect(chatTaskButton).toHaveCount(19)
+  const chatTaskButton2 = Locator('.ChatTaskButton').nth(0)
+  await expect(chatTaskButton2).toHaveText('Fix quickpick beforeinput crash')
 }

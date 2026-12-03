@@ -82,3 +82,32 @@ export const scrollChatContentIntoView = async (
     selector,
   )
 }
+
+export const waitForTasks = async (
+  { expect, Locator }: Pick<TestApi, 'expect' | 'Locator'>,
+  count = 1,
+): Promise<void> => {
+  const completedOrFailed = Locator(
+    '.ChatTaskStatus-completed, .ChatTaskStatus-failed',
+  )
+  const deadline = Date.now() + 120_000
+  // The recorded backend may outlast one assertion's timeout, and the runner does not accept a per-assertion timeout here.
+  /* eslint-disable e2e/no-manual-retry */
+  while (true) {
+    try {
+      await expect(completedOrFailed).toHaveCount(count)
+      break
+    } catch (error) {
+      if (Date.now() >= deadline) {
+        throw error
+      }
+    }
+  }
+  /* eslint-enable e2e/no-manual-retry */
+  const active = Locator('.ChatTaskStatus-running, .ChatTaskStatus-stopping')
+  const failed = Locator('.ChatTaskStatus-failed')
+  const errors = Locator('.ChatError, .ChatErrorBanner')
+  await expect(active).toHaveCount(0)
+  await expect(failed).toHaveCount(0)
+  await expect(errors).toHaveCount(0)
+}

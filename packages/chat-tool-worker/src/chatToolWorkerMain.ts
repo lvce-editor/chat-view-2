@@ -100,7 +100,7 @@ const createRemoteExternalToolHost = async (): Promise<
     rpc.invoke('ChatToolWorkerHost.getExternalToolDefinitions'),
     rpc.invoke('ChatToolWorkerHost.getExternalToolInstructions'),
   ])
-  if (!Array.isArray(definitions) || typeof instructions !== 'string') {
+  if (typeof instructions !== 'string' || !Array.isArray(definitions)) {
     return undefined
   }
   return {

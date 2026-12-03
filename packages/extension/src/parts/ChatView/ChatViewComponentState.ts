@@ -147,13 +147,11 @@ const stringStateKeys = [
 ] as const
 
 export const isChatViewState = (value: unknown): value is ChatViewState => {
-  if (!isRecord(value)) {
-    return false
-  }
-  if (booleanStateKeys.some((key) => typeof value[key] !== 'boolean')) {
-    return false
-  }
-  if (stringStateKeys.some((key) => typeof value[key] !== 'string')) {
+  if (
+    !isRecord(value) ||
+    booleanStateKeys.some((key) => typeof value[key] !== 'boolean') ||
+    stringStateKeys.some((key) => typeof value[key] !== 'string')
+  ) {
     return false
   }
   if (

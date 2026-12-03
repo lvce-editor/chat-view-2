@@ -181,10 +181,10 @@ const findNextMarkdownLink = (
     const label = text.slice(labelStartIndex + 1, labelEndIndex)
     const destination = text.slice(destinationStartIndex, destinationEndIndex)
     if (
+      destinationEndIndex !== -1 &&
       labelStartIndex >= startIndex &&
       label.length > 0 &&
       !label.includes('[') &&
-      destinationEndIndex !== -1 &&
       (destination.startsWith('http://') ||
         destination.startsWith('https://') ||
         fileUriPattern.test(destination) ||
@@ -312,10 +312,10 @@ const parseMarkdownTableRow = (line: string): MarkdownTableRow | undefined => {
   if (cells.length < 2) {
     return undefined
   }
-  if (line.trim().startsWith('|') && cells[0] === '') {
+  if (line.trimStart().startsWith('|') && cells[0] === '') {
     cells.shift()
   }
-  if (line.trim().endsWith('|') && cells.at(-1) === '') {
+  if (line.trimEnd().endsWith('|') && cells.at(-1) === '') {
     cells.pop()
   }
   return cells.length > 1 ? { cells } : undefined
@@ -530,7 +530,7 @@ const findNextOpeningFence = (
     }
   | undefined => {
   const previousLineBreak = text.indexOf('\n', start - 1)
-  if (start > 0 && previousLineBreak === -1) {
+  if (previousLineBreak === -1 && start > 0) {
     return undefined
   }
   let lineStart = start === 0 ? 0 : previousLineBreak + 1
@@ -1262,26 +1262,22 @@ const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
               'ChatComposerImages',
               composerImages.map((image) =>
                 Dom.div(`ChatComposerImage ChatComposerImage-${image.status}`, [
-                  ...(image.status === 'ready' && image.attachment
-                    ? [
-                        Dom.node(VirtualDomElements.Img, {
-                          alt: image.name,
-                          className: 'ChatComposerImagePreview',
-                          src: image.attachment.objectUrl || '',
-                        }),
-                      ]
-                    : [
-                        Dom.div(
-                          `ChatComposerImageStatus${image.status === 'loading' ? ' ChatComposerImageStatusLoading' : ''}`,
-                          [
-                            Dom.textNode(
-                              image.status === 'loading'
-                                ? 'Loading image…'
-                                : 'Could not load image',
-                            ),
-                          ],
-                        ),
-                      ]),
+                  image.status === 'ready' && image.attachment
+                    ? Dom.node(VirtualDomElements.Img, {
+                        alt: image.name,
+                        className: 'ChatComposerImagePreview',
+                        src: image.attachment.objectUrl || '',
+                      })
+                    : Dom.div(
+                        `ChatComposerImageStatus${image.status === 'loading' ? ' ChatComposerImageStatusLoading' : ''}`,
+                        [
+                          Dom.textNode(
+                            image.status === 'loading'
+                              ? 'Loading image…'
+                              : 'Could not load image',
+                          ),
+                        ],
+                      ),
                   Dom.button(
                     `remove-image:${image.id}`,
                     '×',
@@ -1440,7 +1436,7 @@ const renderActivity = (state: Readonly<ChatViewState>): Dom.Node => {
   }
   const activities = getLatestActivities(summarizeTask(task).activities)
   const hasWorked = task.status !== 'idle'
-  if (activities.length === 0 && !isRunning(task) && !hasWorked) {
+  if (!hasWorked && activities.length === 0 && !isRunning(task)) {
     return Dom.div('ChatActivityHidden', [])
   }
   const duration = formatWorkDuration(workingSeconds)

@@ -11,16 +11,17 @@ export const test: Test = async ({
   Locator,
   Main,
   QuickPick,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', {
+  await Settings.update({
     'chat2.aiNativeTheme': 'default',
     'chat2.useMockBackend': true,
   })
   await Command.executeExtensionCommand('chat2.show')
   await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
 
-  const firstTask = Locator('.ChatTaskButton').first()
+  const firstTask = Locator('.ChatTaskButton').nth(0)
   await openChatTask(Command, firstTask)
   const title = Locator('.ChatDetailTitle')
   await expect(title).toContainText('Add worker memory usage')

@@ -3,14 +3,20 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.archive-task'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   const tasks = Locator('.ChatTaskButton')
   const archiveButtons = Locator('.ChatTaskArchiveButton')
-  const firstArchiveButton = archiveButtons.first()
+  const firstArchiveButton = archiveButtons.nth(0)
   await expect(tasks).toHaveCount(20)
   await expect(archiveButtons).toHaveCount(20)
   await expect(firstArchiveButton).toHaveAttribute(

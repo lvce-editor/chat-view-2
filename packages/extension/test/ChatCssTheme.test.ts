@@ -27,7 +27,7 @@ test('chat styles use single class selectors without structural nesting', async 
   const ruleParts = css.split('{').slice(0, -1)
   for (const part of ruleParts) {
     const selectorList = part.slice(part.lastIndexOf('}') + 1).trim()
-    if (selectorList.startsWith('@') || selectorList === 'to') {
+    if (selectorList === 'to' || selectorList.startsWith('@')) {
       continue
     }
     for (const selector of selectorList.split(',')) {

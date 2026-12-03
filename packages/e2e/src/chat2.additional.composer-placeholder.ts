@@ -1,8 +1,10 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 
-const prepareChat = async (api: TestApi): Promise<void> => {
+const prepareChat = async (
+  api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>,
+): Promise<void> => {
   await api.Main.closeAllEditors()
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
     'chat2.useMockBackend': true,
   })
@@ -11,9 +13,21 @@ const prepareChat = async (api: TestApi): Promise<void> => {
 
 export const name = 'chat2.additional.composer-placeholder'
 
-export const test: Test = async (api) => {
-  await prepareChat(api)
-  await api
-    .expect(api.Locator('textarea[name="composer"]'))
-    .toHaveAttribute('placeholder', 'Describe a programming task')
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
+  await prepareChat({
+    Command,
+    Main,
+    Settings,
+  })
+  const targetLocator = Locator('textarea[name="composer"]')
+  await expect(targetLocator).toHaveAttribute(
+    'placeholder',
+    'Describe a programming task',
+  )
 }
