@@ -25,13 +25,12 @@ export const test: Test = async ({
   const userMessage = Locator('.ChatMessageUser')
   const messages = Locator('.ChatMessage')
   const messageAuthors = Locator('.ChatMessageAuthor')
-  const assistantMessage = Locator('.ChatMessageAssistant', {
-    hasText:
-      'I inspected the relevant files, made the scoped change, and verified the result.',
-  })
+  const assistantMessage = Locator('.ChatMessageAssistant')
   await expect(composer).toHaveValue('')
   await expect(messages).toHaveCount(2)
   await expect(messageAuthors).toHaveCount(0)
   await expect(userMessage).toContainText('Build a smaller chat view')
-  await expect(assistantMessage).toBeVisible()
+  await expect(assistantMessage).toContainText(
+    'I inspected the relevant files, made the scoped change, and verified the result.',
+  )
 }
