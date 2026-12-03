@@ -34,7 +34,7 @@
     "name": "search_workspace"
   },
   {
-    "description": "Read a bounded line range from a UTF-8 file inside the workspace. Pass an absolute URI returned by get_workspace_uri or search_workspace.",
+    "description": "Read a bounded line range from a UTF-8 file inside the workspace. Pass the file's absolute URI from search_workspace, or append its URI-encoded relative path to the root URI returned by get_workspace_uri.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
