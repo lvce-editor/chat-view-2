@@ -12,10 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-14, windows-2022]
+        os: [ubuntu-24.04, macos-15, windows-2022]
     # Keep the required check context while using a supported macOS image.
-    # GitHub retired macos-14 on 2026-11-02.
-    runs-on: ${{ matrix.os == 'macos-14' && 'macos-15' || matrix.os }}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -32,7 +31,7 @@ jobs:
         id: npm-cache
         with:
           path: '**/node_modules'
-          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
       - name: npm ci
         run: npm ci
         if: steps.npm-cache.outputs.cache-hit != 'true'
@@ -71,7 +70,7 @@ jobs:
         with:
           name: replay-${{ matrix.os }}
           path: packages/evaluation/results/*.json
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   desktop:
     runs-on: ubuntu-24.04
@@ -93,7 +92,7 @@ jobs:
         id: npm-cache
         with:
           path: '**/node_modules'
-          key: ${{ runner.os }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
+          key: ${{ runner.os }}-${{ runner.arch }}-cacheNodeModules-${{ steps.nodeModulesCacheKey.outputs.value }}
       - name: npm ci
         run: npm ci
         if: steps.npm-cache.outputs.cache-hit != 'true'
@@ -108,7 +107,7 @@ jobs:
         with:
           name: replay-desktop
           path: packages/evaluation/results/*.json
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   firefox:
     runs-on: ubuntu-24.04

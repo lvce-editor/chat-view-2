@@ -24,8 +24,8 @@ const expectAiNativeLayout = async (
   await expect(sessions).toBeVisible()
 }
 
-export const test: Test = async ({ Command, expect, Locator }) => {
-  await Command.execute('Preferences.update', {
+export const test: Test = async ({ Command, expect, Locator, Settings }) => {
+  await Settings.update({
     'chat2.experimentalFocusMode': true,
     'chat2.useMockBackend': true,
   })
@@ -36,7 +36,7 @@ export const test: Test = async ({ Command, expect, Locator }) => {
   const titleBar = Locator('.Viewlet.TitleBar')
   const statusBar = Locator('.StatusBar')
   for (const theme of ['default', 'claude']) {
-    await Command.execute('Preferences.update', {
+    await Settings.update({
       'chat2.aiNativeTheme': theme,
     })
     await Command.executeExtensionCommand('chat2.show')

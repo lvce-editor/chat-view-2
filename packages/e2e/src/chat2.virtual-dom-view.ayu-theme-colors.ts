@@ -2,8 +2,14 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'chat2.virtual-dom-view.ayu-theme-colors'
 
-export const test: Test = async ({ ColorTheme, Command, expect, Locator }) => {
-  await Command.execute('Preferences.update', {
+export const test: Test = async ({
+  ColorTheme,
+  Command,
+  expect,
+  Locator,
+  Settings,
+}) => {
+  await Settings.update({
     'chat2.useMockBackend': true,
   })
   await ColorTheme.setColorTheme('ayu')

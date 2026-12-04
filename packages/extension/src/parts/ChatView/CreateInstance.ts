@@ -198,10 +198,6 @@ interface SavedState {
   readonly selectedTaskId?: string
 }
 
-type MutableChatViewState = {
-  -readonly [Key in keyof ChatViewState]: ChatViewState[Key]
-}
-
 type ExecuteCommand = (
   id: string,
   ...args: readonly unknown[]
@@ -608,6 +604,9 @@ export const createInstance = async (
   writeClipboardText: (text: string) => Promise<void> = writeClipboardTextApi,
   writePreference: typeof setPreference = setPreference,
 ): Promise<ActiveChatViewInstance> => {
+  type MutableChatViewState = {
+    -readonly [Key in keyof ChatViewState]: ChatViewState[Key]
+  }
   const imageCache = createChatImageCache()
   let pendingWorkbenchLayout: 'ide' | 'ai-native' | undefined
   let authenticationRejected = false
@@ -620,11 +619,13 @@ export const createInstance = async (
   let mathAssetDirPromise: Promise<unknown> | undefined
   const onLoginRequired = (): void => {
     authenticationRejected = true
-    if (currentState) {
-      currentState.loginRequired = true
-      currentState.errorMessage = ''
-      void context?.requestRerender()
+    if (!currentState) {
+      return
     }
+
+    currentState.loginRequired = true
+    currentState.errorMessage = ''
+    void context?.requestRerender()
   }
   let api: ChatApi
   let backendConfiguration: BackendConfiguration | undefined
@@ -934,11 +935,11 @@ export const createInstance = async (
     requestRerender = true,
   ): Promise<void> => {
     if (
-      !backendConfiguration ||
-      (state.loginRequired && !retryLogin) ||
+      disposed ||
       authStateSyncing ||
-      activeRuns.size > 0 ||
-      disposed
+      !backendConfiguration ||
+      (!retryLogin && state.loginRequired) ||
+      activeRuns.size > 0
     ) {
       return
     }
@@ -1053,7 +1054,7 @@ export const createInstance = async (
     id: string,
     requestRerender = false,
   ): Promise<void> => {
-    if (state.selectedTask?.id === id || openingTaskId === id) {
+    if (openingTaskId === id || state.selectedTask?.id === id) {
       return
     }
     openingTaskId = id
@@ -1218,7 +1219,7 @@ export const createInstance = async (
     const controller = new AbortController()
     const completion = Promise.withResolvers<void>()
     const previousCompletion = initialTask && runCompletions.get(initialTask.id)
-    if (initialTask && isWorking(initialTask) && !previousCompletion) {
+    if (!previousCompletion && initialTask && isWorking(initialTask)) {
       releaseReservation()
       throw new Error('This conversation is running in another window.')
     }
@@ -1260,8 +1261,9 @@ export const createInstance = async (
       if (
         disposed ||
         controller.signal.aborted ||
-        (initialTask && stoppedRuns.has(initialTask.id)) ||
-        (initialTask && archivedTaskIds.has(initialTask.id))
+        (initialTask &&
+          (stoppedRuns.has(initialTask.id) ||
+            archivedTaskIds.has(initialTask.id)))
       )
         return
       const latestTask =
@@ -1537,7 +1539,7 @@ export const createInstance = async (
         return
       }
       if (event.type === 'click' && event.name?.startsWith('open-image:')) {
-        const [, eventId, indexValue] = event.name.split(':')
+        const [, eventId, indexValue] = event.name.split(':', 3)
         const message = state.selectedTask?.events.find(
           (item) => item.id === eventId,
         )
@@ -1661,8 +1663,8 @@ export const createInstance = async (
         const taskId = state.selectedTask?.id
         const activeRun = taskId ? activeRuns.get(taskId) : undefined
         if (
-          state.selectedTask &&
           !activeRun &&
+          state.selectedTask &&
           !(taskId && runCompletions.has(taskId))
         ) {
           state.errorMessage =
@@ -1687,27 +1689,26 @@ export const createInstance = async (
         state.modelPickerOpen = !state.modelPickerOpen
         state.thinkingModePickerOpen = false
         if (
-          state.modelPickerOpen &&
+          !modelRefresh &&
           backendConfiguration &&
-          !state.loginRequired &&
-          !modelRefresh
+          state.modelPickerOpen &&
+          !state.loginRequired
         ) {
           const currentApi = api
           modelRefresh = currentApi
             .listModels()
-            .then(
-              (latestModels) => {
-                if (disposed || api !== currentApi) {
-                  return
-                }
-
-                state.models = latestModels
-                void context?.requestRerender()
-              },
-              () => {
-                // Keep the current model catalog when refreshing it fails.
-              },
-            )
+            .catch(() => undefined)
+            .then((latestModels) => {
+              if (
+                disposed ||
+                api !== currentApi ||
+                latestModels === undefined
+              ) {
+                return
+              }
+              state.models = latestModels
+              void context?.requestRerender()
+            })
             .finally(() => {
               modelRefresh = undefined
             })
@@ -1833,20 +1834,22 @@ export const createInstance = async (
           await writePreference('chat2.selectedModelId', id)
         }
       }
-      if (event.name?.startsWith('thinking-mode:')) {
-        const mode = event.name.slice('thinking-mode:'.length)
-        const selectedModel = state.models.find(
-          (item) => item.id === state.selectedModelId,
-        )
-        if (
-          isThinkingMode(mode) &&
-          selectedModel?.thinkingModes?.includes(mode)
-        ) {
-          state.selectedThinkingMode = mode
-          state.thinkingModePickerOpen = false
-          await writePreference('chat2.selectedThinkingMode', mode)
-        }
+      if (!event.name?.startsWith('thinking-mode:')) {
+        return
       }
+      const mode = event.name.slice('thinking-mode:'.length)
+      const selectedModel = state.models.find(
+        (item) => item.id === state.selectedModelId,
+      )
+      if (
+        !(isThinkingMode(mode) && selectedModel?.thinkingModes?.includes(mode))
+      ) {
+        return
+      }
+
+      state.selectedThinkingMode = mode
+      state.thinkingModePickerOpen = false
+      await writePreference('chat2.selectedThinkingMode', mode)
     },
     async handleImageDrop(dropId: unknown): Promise<void> {
       if (typeof dropId !== 'number') {
@@ -1919,9 +1922,9 @@ export const createInstance = async (
         return
       }
       if (
+        key === 'Tab' &&
         typeof targetName === 'string' &&
-        targetName.startsWith('archive-task:') &&
-        key === 'Tab'
+        targetName.startsWith('archive-task:')
       ) {
         if (shiftKey) {
           focusTaskListRequest = !focusTaskListRequest
@@ -1996,17 +1999,17 @@ export const createInstance = async (
         })
       }
       if (
-        state.modelPickerOpen &&
         name !== 'model-picker' &&
         name !== 'model-picker-popup' &&
+        state.modelPickerOpen &&
         !(typeof name === 'string' && name.startsWith('model:'))
       ) {
         state.modelPickerOpen = false
       }
       if (
-        state.thinkingModePickerOpen &&
         name !== 'thinking-mode-picker' &&
         name !== 'thinking-mode-popup' &&
+        state.thinkingModePickerOpen &&
         !(typeof name === 'string' && name.startsWith('thinking-mode:'))
       ) {
         state.thinkingModePickerOpen = false
@@ -2068,8 +2071,8 @@ export const createInstance = async (
       detail: unknown,
     ): Promise<void> {
       if (
-        state.loginRequired ||
         typeof name !== 'string' ||
+        state.loginRequired ||
         !name.startsWith('task:') ||
         (button !== 0 && detail !== 0)
       ) {
@@ -2079,10 +2082,10 @@ export const createInstance = async (
     },
     async handleTaskMouseDown(name: unknown, button: unknown): Promise<void> {
       if (
+        typeof name !== 'string' ||
+        (button !== 0 && button !== undefined) ||
         state.loginRequired ||
         state.taskOpenMode !== 'mousedown' ||
-        (button !== 0 && button !== undefined) ||
-        typeof name !== 'string' ||
         !name.startsWith('task:')
       ) {
         return
@@ -2097,11 +2100,13 @@ export const createInstance = async (
     render(): readonly VirtualDomNode[] {
       const { selectedTask } = state
       if (selectedTask) {
-        const messages = selectedTask.events.flatMap((event) =>
-          event.type === 'assistant-message' || event.type === 'user-message'
-            ? [event.text]
-            : [],
-        )
+        const messages = selectedTask.events
+          .filter(
+            (event) =>
+              event.type === 'assistant-message' ||
+              event.type === 'user-message',
+          )
+          .map((event) => event.text)
         if (selectedTask.streamingText) {
           messages.push(selectedTask.streamingText)
         }
@@ -2274,7 +2279,7 @@ export const createInstance = async (
         return
       }
       let message = 'Unable to refresh chat tasks'
-      if (error instanceof Error || typeof error === 'string') {
+      if (typeof error === 'string' || error instanceof Error) {
         message = error instanceof Error ? error.message : error
       }
       state.errorMessage = message
@@ -2284,14 +2289,12 @@ export const createInstance = async (
       event: Readonly<{ data: Readonly<Record<string, unknown>> }>,
     ): void => {
       if (
+        taskRefreshTimeout !== undefined ||
         !event.data ||
         typeof event.data !== 'object' ||
         !('type' in event.data) ||
         event.data.type !== 'tasks-changed'
       ) {
-        return
-      }
-      if (taskRefreshTimeout !== undefined) {
         return
       }
       taskRefreshTimeout = setTimeout(() => {

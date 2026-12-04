@@ -267,7 +267,7 @@ export const startEvaluationProxy = async (
         ? request.url?.replace(controlPrefix, '')
         : request.url
       const pathname = control ? '/v1/models' : route?.replace(apiPath, '/')
-      if (request.method === 'GET' && pathname === '/v1/models') {
+      if (pathname === '/v1/models' && request.method === 'GET') {
         sendJson(response, 200, {
           data: [
             {
@@ -281,7 +281,7 @@ export const startEvaluationProxy = async (
         })
         return
       }
-      if (request.method !== 'POST' || pathname !== '/v1/responses') {
+      if (pathname !== '/v1/responses' || request.method !== 'POST') {
         sendJson(response, 404, { error: { message: 'Not found' } })
         return
       }

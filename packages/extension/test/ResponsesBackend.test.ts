@@ -558,11 +558,15 @@ test('falls back to the realtime route when the responses upgrade fails', async 
   const modernSocket = new MockResponsesWebSocket()
   const fallbackSocket = new MockResponsesWebSocket()
   const sockets = [modernSocket, fallbackSocket]
+  const fallbackCreated = Promise.withResolvers<void>()
   const createWebSocket = jest.fn(
     (_url: string, _protocols: readonly string[]) => {
       const socket = sockets.shift()
       if (!socket) {
         throw new Error('Unexpected WebSocket connection')
+      }
+      if (socket === fallbackSocket) {
+        fallbackCreated.resolve()
       }
       return socket
     },
@@ -581,9 +585,7 @@ test('falls back to the realtime route when the responses upgrade fails', async 
     tools: [],
   })
   modernSocket.failConnection()
-  const { promise, resolve } = Promise.withResolvers<void>()
-  queueMicrotask(resolve)
-  await promise
+  await fallbackCreated.promise
   fallbackSocket.open()
   fallbackSocket.receive({
     response: {

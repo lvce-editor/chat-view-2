@@ -9,10 +9,11 @@ export const test: Test = async ({
   expect,
   Locator,
   Main,
+  Settings,
 }) => {
   await Main.closeAllEditors()
   await ClipBoard.enableMemoryClipBoard()
-  await Command.execute('Preferences.update', {
+  await Settings.update({
     'chat2.useMockBackend': true,
   })
   await Command.executeExtensionCommand('chat2.show')
@@ -21,7 +22,9 @@ export const test: Test = async ({
 
   const metadata = Locator('.ChatMessageUser .ChatMessageMetadata')
   const timestamp = Locator('.ChatMessageUser .ChatMessageTimestamp')
-  const zeroSecondsTimestamp = Locator('text=0 seconds ago')
+  const zeroSecondsTimestamp = Locator('.ChatMessageTimestamp', {
+    hasText: '0 seconds ago',
+  })
   const copyButton = Locator('.ChatMessageUser .ChatMessageCopyButton')
   const assistantMetadata = Locator(
     '.ChatMessageAssistant .ChatMessageMetadata',

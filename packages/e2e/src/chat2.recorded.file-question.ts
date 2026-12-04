@@ -1,11 +1,13 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
-import { runChatAction } from './_ChatCommands.ts'
+import { runChatAction, waitForTasks } from './_ChatCommands.ts'
 
 const workspace = 'memfs:///recorded-workspace/'
 
 const replayUrl = 'http://127.0.0.1:8787'
 
-const openChat = async (api: TestApi): Promise<void> => {
+const openChat = async (
+  api: Pick<TestApi, 'Locator' | 'QuickPick' | 'expect'>,
+): Promise<void> => {
   await api.QuickPick.open()
   await api.QuickPick.setValue('>toggle ai')
   await api.QuickPick.selectItem('View: Toggle AI-Native / IDE Layout')
@@ -13,7 +15,7 @@ const openChat = async (api: TestApi): Promise<void> => {
 }
 
 const prepareChat = async (
-  api: TestApi,
+  api: Pick<TestApi, 'FileSystem' | 'Main' | 'Settings' | 'Workspace'>,
   files: Readonly<Record<string, string>> = {},
 ): Promise<void> => {
   await api.Main.closeAllEditors()
@@ -29,7 +31,9 @@ const prepareChat = async (
     try {
       await api.FileSystem.remove(workspace)
     } catch {
-      /* The test workspace may not exist yet. */
+      /*
+      The test workspace may not exist yet.
+      */
     }
     await api.FileSystem.mkdir(workspace)
     for (const [path, content] of Object.entries(files)) {
@@ -43,7 +47,7 @@ const prepareChat = async (
     }
     await api.Workspace.setPath(workspace)
   }
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.backendUrl': replayUrl,
     'chat2.computerUseEnabled': false,
     'chat2.responseMethod': 'websocket',
@@ -54,7 +58,7 @@ const prepareChat = async (
 }
 
 const startMessage = async (
-  api: TestApi,
+  api: Pick<TestApi, 'KeyBoard' | 'Locator' | 'expect'>,
   message: string,
   userIndex = 0,
 ): Promise<void> => {
@@ -68,55 +72,51 @@ const startMessage = async (
     .toContainText(message)
 }
 
-const waitForTasks = async (api: TestApi, count = 1): Promise<void> => {
-  const deadline = Date.now() + 120_000
-  while (true) {
-    try {
-      await api
-        .expect(
-          api.Locator('.ChatTaskStatus-completed, .ChatTaskStatus-failed'),
-        )
-        .toHaveCount(count)
-      break
-    } catch (error) {
-      if (Date.now() >= deadline) {
-        throw error
-      }
-    }
-  }
-  await api
-    .expect(api.Locator('.ChatTaskStatus-running, .ChatTaskStatus-stopping'))
-    .toHaveCount(0)
-  await api.expect(api.Locator('.ChatTaskStatus-failed')).toHaveCount(0)
-  await api.expect(api.Locator('.ChatError, .ChatErrorBanner')).toHaveCount(0)
-}
-
 export const name = 'chat2.recorded.file-question'
 
-export const test: Test = async (api) => {
+export const test: Test = async ({
+  Command,
+  Editor,
+  expect,
+  FileSystem,
+  KeyBoard,
+  Locator,
+  Main,
+  QuickPick,
+  Settings,
+  Workspace,
+}) => {
   const original = "export const authentication = { strategy: 'disk-token' }\n"
   const unsaved =
     "export const authentication = { strategy: 'session-cookie' }\n"
-  await prepareChat(api, {
-    'README.md': 'Authentication is implemented in src/auth.ts.\n',
-    'src/auth.ts': original,
+  await prepareChat(
+    {
+      FileSystem,
+      Main,
+      Settings,
+      Workspace,
+    },
+    {
+      'README.md': 'Authentication is implemented in src/auth.ts.\n',
+      'src/auth.ts': original,
+    },
+  )
+  await Main.openUri(`${workspace}src/auth.ts`)
+  await Editor.setText(unsaved)
+  await Main.openUri(`${workspace}README.md`)
+  await openChat({
+    expect,
+    Locator,
+    QuickPick,
   })
-  await api.Main.openUri(`${workspace}src/auth.ts`)
-  await api.Editor.setText(unsaved)
-  await api.Main.openUri(`${workspace}README.md`)
-  await openChat(api)
   await startMessage(
-    api,
+    { expect, KeyBoard, Locator },
     'How does authentication work in this project? Find the relevant files and cite the lines you used.',
   )
-  await waitForTasks(api)
-  await api
-    .expect(api.Locator('.ChatMessageAssistant'))
-    .toContainText('session-cookie')
-  await api.FileSystem.shouldHaveFile(`${workspace}src/auth.ts`, original)
-  await runChatAction(
-    api.Command,
-    api.Locator('.ChatFileLink[name*="auth.ts"]').first(),
-  )
-  await api.Editor.shouldHaveText(unsaved)
+  await waitForTasks({ expect, Locator })
+  const chatMessageAssistant = Locator('.ChatMessageAssistant')
+  await expect(chatMessageAssistant).toContainText('session-cookie')
+  await FileSystem.shouldHaveFile(`${workspace}src/auth.ts`, original)
+  await runChatAction(Command, Locator('.ChatFileLink[name*="auth.ts"]').nth(0))
+  await Editor.shouldHaveText(unsaved)
 }

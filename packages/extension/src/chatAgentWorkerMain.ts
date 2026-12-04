@@ -57,7 +57,7 @@ const run = async (request: SubagentRequest): Promise<SubagentResult> => {
   const answer = task.events.findLast(
     (event) => event.type === 'assistant-message',
   )?.text
-  if (task.status === 'completed' && answer) {
+  if (answer && task.status === 'completed') {
     return { output: answer, status: 'completed' }
   }
   const error = task.events.findLast((event) => event.type === 'error')

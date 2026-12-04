@@ -3,9 +3,15 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.ai-native-composer-fade'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', {
+  await Settings.update({
     'chat2.aiNativeTheme': 'claude',
     'chat2.experimentalFocusMode': true,
     'chat2.useMockBackend': true,

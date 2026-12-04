@@ -24,8 +24,8 @@ const getScrollTop = async (
   return actual
 }
 
-export const test: Test = async ({ Command, expect, Locator }) => {
-  await Command.execute('Preferences.update', {
+export const test: Test = async ({ Command, expect, Locator, Settings }) => {
+  await Settings.update({
     'chat2.experimentalFocusMode': true,
     'chat2.useMockBackend': true,
   })

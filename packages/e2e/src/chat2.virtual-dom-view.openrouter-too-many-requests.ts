@@ -3,9 +3,15 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.openrouter-too-many-requests'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', {
+  await Settings.update({
     'chat2.selectedModelId': 'openrouter/test/too-many-requests',
     'chat2.useMockBackend': true,
   })

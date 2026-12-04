@@ -1,5 +1,7 @@
 {
   "compilerOptions": {
+    "noFallthroughCasesInSwitch": true,
+    "libReplacement": false,
     "allowSyntheticDefaultImports": true,
     "allowImportingTsExtensions": true,
     "assumeChangesOnlyAffectDirectDependencies": true,
@@ -9,8 +11,8 @@
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
     "lib": ["esnext"],
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
     "noEmit": true,
     "noImplicitAny": true,
     "noUncheckedSideEffectImports": true,

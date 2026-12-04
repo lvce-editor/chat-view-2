@@ -8,9 +8,10 @@ export const test: Test = async ({
   KeyBoard,
   Locator,
   Main,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   const composer = Locator('textarea[name="composer"]')
@@ -24,12 +25,12 @@ export const test: Test = async ({
   const userMessage = Locator('.ChatMessageUser')
   const messages = Locator('.ChatMessage')
   const messageAuthors = Locator('.ChatMessageAuthor')
-  const assistantMessage = Locator(
-    'text=I inspected the relevant files, made the scoped change, and verified the result.',
-  )
+  const assistantMessage = Locator('.ChatMessageAssistant')
   await expect(composer).toHaveValue('')
   await expect(messages).toHaveCount(2)
   await expect(messageAuthors).toHaveCount(0)
   await expect(userMessage).toContainText('Build a smaller chat view')
-  await expect(assistantMessage).toBeVisible()
+  await expect(assistantMessage).toContainText(
+    'I inspected the relevant files, made the scoped change, and verified the result.',
+  )
 }

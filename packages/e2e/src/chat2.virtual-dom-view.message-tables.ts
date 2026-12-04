@@ -3,9 +3,15 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.message-tables'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   const tableText = [
@@ -38,7 +44,8 @@ export const test: Test = async ({ Command, expect, Locator, Main }) => {
   await expect(bodyRows).toHaveCount(3)
   await expect(boldCountry).toHaveText('India')
   await expect(countryLink).toHaveAttribute('href', 'https://example.com')
-  await expect(rightAlignedCell.first()).toHaveCSS('text-align', 'right')
+  const firstRightAlignedCell = rightAlignedCell.nth(0)
+  await expect(firstRightAlignedCell).toHaveCSS('text-align', 'right')
   await expect(container).toHaveCSS('overflow-x', 'auto')
   await expect(injectedImage).toHaveCount(0)
   await expect(messageText).toContainText(

@@ -9,9 +9,10 @@ export const test: Test = async ({
   KeyBoard,
   Locator,
   Main,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   const toggle = Locator('button[name="model-picker"]')
@@ -23,7 +24,7 @@ export const test: Test = async ({
   await runChatAction(Command, 'model-picker')
 
   const options = Locator('.ChatModelOption')
-  const title = Locator('text=Models')
+  const title = Locator('.ChatModelPickerTitle', { hasText: 'Models' })
   await expect(picker).toBeVisible()
   await expect(picker).toHaveJSProperty('offsetTop', -199)
   await expect(picker).toHaveCSS('right', '16px')
@@ -31,10 +32,14 @@ export const test: Test = async ({
   await expect(picker).toHaveCSS('overflow-y', 'auto')
   await expect(picker).toHaveCSS('scrollbar-width', 'thin')
   await expect(options).toHaveCount(5)
-  await expect(options.first()).toHaveCSS('overflow', 'hidden')
-  await expect(options.first()).toHaveCSS('text-overflow', 'ellipsis')
-  await expect(options.first()).toHaveCSS('white-space', 'nowrap')
-  await expect(options.first()).toHaveAttribute('title', 'GPT-5.4')
+  const firstOption = options.nth(0)
+  await expect(firstOption).toHaveCSS('overflow', 'hidden')
+  const firstOption2 = options.nth(0)
+  await expect(firstOption2).toHaveCSS('text-overflow', 'ellipsis')
+  const firstOption3 = options.nth(0)
+  await expect(firstOption3).toHaveCSS('white-space', 'nowrap')
+  const firstOption4 = options.nth(0)
+  await expect(firstOption4).toHaveAttribute('title', 'GPT-5.4')
   await expect(title).toBeVisible()
   await expect(hiddenPicker).toHaveCount(0)
 

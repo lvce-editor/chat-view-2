@@ -9,16 +9,17 @@ export const test: Test = async ({
   KeyBoard,
   Locator,
   Main,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', {
+  await Settings.update({
     'chat2.useMockBackend': true,
   })
   await Command.executeExtensionCommand('chat2.show')
   await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
   await Command.executeExtensionCommand('chat2.newChat')
 
-  const firstTask = Locator('.ChatTaskButton').first()
+  const firstTask = Locator('.ChatTaskButton').nth(0)
   const detailView = Locator('.ChatDetailView')
   const detailTitle = Locator('.ChatDetailTitle')
   const selectedTask = Locator('.ChatTaskSelected')

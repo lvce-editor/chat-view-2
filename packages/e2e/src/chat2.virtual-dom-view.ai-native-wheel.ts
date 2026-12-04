@@ -2,8 +2,8 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'chat2.virtual-dom-view.ai-native-wheel'
 
-export const test: Test = async ({ Command, expect, Locator }) => {
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+export const test: Test = async ({ Command, expect, Locator, Settings }) => {
+  await Settings.update({ 'chat2.useMockBackend': true })
   const aiLayout = Locator('.ChatAiNativeLayout')
   await expect(aiLayout).toHaveCount(0)
   await Command.execute('Layout.handleActivityBarWheel', -100)

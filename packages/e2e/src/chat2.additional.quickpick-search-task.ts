@@ -2,9 +2,14 @@ import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 
 const workspace = 'memfs:///chat-quickpick-workspace/'
 
-const prepare = async (api: TestApi): Promise<void> => {
+const prepare = async (
+  api: Pick<
+    TestApi,
+    'Command' | 'FileSystem' | 'Main' | 'Settings' | 'Workspace'
+  >,
+): Promise<void> => {
   await api.Main.closeAllEditors()
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
     'chat2.useMockBackend': true,
   })
@@ -23,26 +28,40 @@ export const name = 'chat2.additional.quickpick-search-task'
 // producer package; enable it after the lvce-editor consumer update lands.
 export const skip = 1
 
-export const test: Test = async (api) => {
-  await prepare(api)
-  await api.Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
-  await api.expect(api.Locator('.Workbench.AiNativeLayout')).toBeVisible()
+export const test: Test = async ({
+  Command,
+  expect,
+  FileSystem,
+  Locator,
+  Main,
+  QuickPick,
+  Settings,
+  Workspace,
+}) => {
+  await prepare({
+    Command,
+    FileSystem,
+    Main,
+    Settings,
+    Workspace,
+  })
+  await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
+  const aiNativeLayout = Locator('.Workbench.AiNativeLayout')
+  await expect(aiNativeLayout).toBeVisible()
 
-  await api.QuickPick.open()
-  await api.QuickPick.setValue('Add worker memory usage')
-  await api
-    .expect(api.Locator('.QuickPickItem').first())
-    .toHaveText('Add worker memory usage')
-  await api.QuickPick.selectItem('Add worker memory usage')
-  await api
-    .expect(api.Locator('.ChatDetailTitle'))
-    .toHaveText('Add worker memory usage')
+  await QuickPick.open()
+  await QuickPick.setValue('Add worker memory usage')
+  const quickPickItem = Locator('.QuickPickItem').nth(0)
+  await expect(quickPickItem).toHaveText('Add worker memory usage')
+  await QuickPick.selectItem('Add worker memory usage')
+  const chatDetailTitle = Locator('.ChatDetailTitle')
+  await expect(chatDetailTitle).toHaveText('Add worker memory usage')
 
-  await api.Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
-  await api.expect(api.Locator('.Workbench.AiNativeLayout')).toHaveCount(0)
-  await api.QuickPick.open()
-  await api.QuickPick.setValue('README.md')
-  await api
-    .expect(api.Locator('.QuickPickItem').first())
-    .toContainText('README.md')
+  await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
+  const aiNativeLayout2 = Locator('.Workbench.AiNativeLayout')
+  await expect(aiNativeLayout2).toHaveCount(0)
+  await QuickPick.open()
+  await QuickPick.setValue('README.md')
+  const quickPickItem2 = Locator('.QuickPickItem').nth(0)
+  await expect(quickPickItem2).toContainText('README.md')
 }

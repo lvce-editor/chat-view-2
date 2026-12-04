@@ -4,9 +4,15 @@ import { runChatAction } from './_ChatCommands.ts'
 // cspell:ignore João Gonçalves Zarco
 export const name = 'chat2.virtual-dom-view.message-headings'
 
-export const test: Test = async ({ Command, expect, Locator, Main }) => {
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   await Locator('textarea[name="composer"]').type(

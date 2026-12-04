@@ -10,9 +10,10 @@ export const test: Test = async ({
   KeyBoard,
   Locator,
   Main,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', {
+  await Settings.update({
     'chat2.aiNativeTheme': 'default',
     'chat2.useMockBackend': true,
   })
@@ -79,7 +80,7 @@ export const test: Test = async ({
         clientX: 450,
         pointerId: 1,
       } as unknown as string)
-      const task = Locator('.ChatTaskButton').first()
+      const task = Locator('.ChatTaskButton').nth(0)
       await openChatTask(Command, task)
       await expect(taskTitle).toBeVisible()
       await KeyBoard.press('Control+B')

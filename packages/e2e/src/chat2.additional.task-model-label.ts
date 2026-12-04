@@ -1,9 +1,11 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 import { openChatTask } from './_ChatCommands.ts'
 
-const prepareChat = async (api: TestApi): Promise<void> => {
+const prepareChat = async (
+  api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>,
+): Promise<void> => {
   await api.Main.closeAllEditors()
-  await api.Command.execute('Preferences.update', {
+  await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
     'chat2.useMockBackend': true,
   })
@@ -12,11 +14,21 @@ const prepareChat = async (api: TestApi): Promise<void> => {
 
 export const name = 'chat2.additional.task-model-label'
 
-export const test: Test = async (api) => {
-  await prepareChat(api)
-  await openChatTask(api.Command, api.Locator('.ChatTaskButton').first())
-  await api.expect(api.Locator('.ChatDetailView')).toBeVisible()
-  await api
-    .expect(api.Locator('button[name="model-picker"]'))
-    .toContainText('GPT-5.4')
+export const test: Test = async ({
+  Command,
+  expect,
+  Locator,
+  Main,
+  Settings,
+}) => {
+  await prepareChat({
+    Command,
+    Main,
+    Settings,
+  })
+  await openChatTask(Command, Locator('.ChatTaskButton').nth(0))
+  const chatDetailView = Locator('.ChatDetailView')
+  await expect(chatDetailView).toBeVisible()
+  const targetLocator = Locator('button[name="model-picker"]')
+  await expect(targetLocator).toContainText('GPT-5.4')
 }

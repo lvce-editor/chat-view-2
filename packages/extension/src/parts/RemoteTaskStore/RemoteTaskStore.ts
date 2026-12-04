@@ -48,7 +48,7 @@ export const createAccountTaskStore = async ({
         },
       })
     let response = await send()
-    if (response.status === 401 && refreshAccessToken) {
+    if (refreshAccessToken && response.status === 401) {
       token = await refreshAccessToken()
       // Validate the refreshed identity before retrying any content-bearing request.
       if (identity.owner) {
@@ -169,7 +169,9 @@ export const createAccountTaskStore = async ({
       try {
         await result
       } catch {
-        /* Keep the queue usable after a failed sync. */
+        /*
+        Keep the queue usable after a failed sync.
+        */
       }
     })()
     return result
@@ -259,7 +261,7 @@ export const createAccountTaskStore = async ({
           method: 'POST',
         })
         if (typeof result.revision !== 'number')
-          throw new Error('Invalid chat storage acknowledgement')
+          throw new TypeError('Invalid chat storage acknowledgement')
         advance(task.id, revision, result.revision)
         await recovery.remove?.(copyId)
         recoveryIds.delete(task.id)

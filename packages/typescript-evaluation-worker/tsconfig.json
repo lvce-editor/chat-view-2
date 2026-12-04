@@ -1,13 +1,15 @@
 {
   "compilerOptions": {
+    "noFallthroughCasesInSwitch": true,
+    "libReplacement": false,
     "allowImportingTsExtensions": true,
     "assumeChangesOnlyAffectDirectDependencies": true,
     "composite": true,
     "exactOptionalPropertyTypes": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
-    "lib": ["esnext", "WebWorker"],
-    "module": "NodeNext",
+    "lib": ["esnext", "webworker"],
+    "module": "nodenext",
     "moduleResolution": "nodenext",
     "noEmit": true,
     "noImplicitAny": true,
@@ -15,7 +17,7 @@
     "noUnusedLocals": true,
     "skipLibCheck": false,
     "strict": true,
-    "target": "ESNext",
+    "target": "esnext",
     "types": ["node"],
     "rootDir": "."
   },

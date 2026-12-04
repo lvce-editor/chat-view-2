@@ -10,9 +10,10 @@ export const test: Test = async ({
   expect,
   Locator,
   Main,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   const composer = Locator('textarea[name="composer"]')

@@ -9,9 +9,10 @@ export const test: Test = async ({
   Locator,
   Main,
   QuickPick,
+  Settings,
 }) => {
   await Main.closeAllEditors()
-  await Command.execute('Preferences.update', { 'chat2.useMockBackend': true })
+  await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
   const composer = Locator('textarea[name="composer"]')
@@ -36,10 +37,9 @@ export const test: Test = async ({
   await QuickPick.setValue('>copy component state')
   await QuickPick.selectItem('Chat 2: Copy Component State')
 
-  const state = await ComponentState.getState<{ readonly draft: string }>(
+  const { draft } = await ComponentState.getState<{ readonly draft: string }>(
     component.uid,
   )
-  const { draft } = state
   if (draft !== 'Copy this live state') {
     throw new Error(`Expected the copied draft to remain live, got ${draft}`)
   }
