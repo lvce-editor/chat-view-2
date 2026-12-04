@@ -315,6 +315,8 @@ void test('coalesces concurrent identical recordings into one backend request', 
   sockets.on('connection', (socket) => {
     socket.once('message', () => {
       calls++
+      // Both requests use real HTTP and WebSocket connections in this integration test.
+      // eslint-disable-next-line unit-test/no-real-timers
       setTimeout(
         () =>
           socket.send(

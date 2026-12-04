@@ -93,17 +93,19 @@ test('stops a command after its timeout', async () => {
 test('stops a command when it is aborted', async () => {
   const executor = createExecutor(async () => process.cwd())
   const controller = new AbortController()
-  const resultPromise = executor.execute(`while true; do :; done`, {
-    onOutput() {},
+  const started = Promise.withResolvers<void>()
+  const resultPromise = executor.execute(`echo ready; while true; do :; done`, {
+    onOutput: () => started.resolve(),
     outputLimit: 1024,
     signal: controller.signal,
     timeoutMs: 1000,
   })
-  setTimeout(() => controller.abort(), 20)
+  await started.promise
+  controller.abort()
 
   await expect(resultPromise).resolves.toEqual({
     exitCode: 130,
-    output: '\nCommand was aborted',
+    output: 'ready\n\nCommand was aborted',
   })
 })
 
@@ -146,12 +148,17 @@ test('kills its running command when the command process exits', async () => {
   if (!executor) {
     throw new Error('Expected a Node command executor')
   }
-  const result = executor.execute(`trap '' TERM; while true; do :; done`, {
-    onOutput() {},
-    outputLimit: 1024,
-    timeoutMs: 5000,
-  })
-  setTimeout(() => exit?.(), 50)
+  const started = Promise.withResolvers<void>()
+  const result = executor.execute(
+    `trap '' TERM; echo ready; while true; do :; done`,
+    {
+      onOutput: () => started.resolve(),
+      outputLimit: 1024,
+      timeoutMs: 5000,
+    },
+  )
+  await started.promise
+  exit?.()
   expect((await result).exitCode).not.toBe(0)
   expect(exit).toBeUndefined()
 })

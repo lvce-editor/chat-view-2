@@ -3,6 +3,8 @@ import {
   VirtualDomElements,
   type VirtualDomNode,
 } from '@lvce-editor/virtual-dom-worker'
+import * as EventHandlers from '../EventHandlers/EventHandlers.ts'
+import * as UiStrings from '../UiStrings/UiStrings.ts'
 
 export type Node = readonly VirtualDomNode[]
 
@@ -17,22 +19,6 @@ const headingTypes = [
 
 export const textNode = (value: string): Node => [text(value)]
 
-export const node = (
-  type: number,
-  properties: Readonly<Record<string, unknown>> = {},
-  children: readonly Node[] = [],
-): Node => {
-  const childCount = children.length
-  return [
-    {
-      ...properties,
-      childCount,
-      type,
-    },
-    ...children.flat(),
-  ]
-}
-
 export const div = (
   className: string,
   children: readonly Node[],
@@ -44,8 +30,7 @@ export const div = (
     name?: string
   }> = {},
 ): Node => {
-  return node(
-    VirtualDomElements.Div,
+  return [
     {
       className,
       ...(options.onClick && { onClick: options.onClick }),
@@ -53,23 +38,26 @@ export const div = (
       ...(options.onDrop && { onDrop: options.onDrop }),
       ...(options.onKeyDown && { onKeyDown: options.onKeyDown }),
       ...(options.name && { name: options.name }),
+      childCount: children.length,
+      type: VirtualDomElements.Div,
     },
-    children,
-  )
+    ...children.flat(),
+  ]
 }
 
 export const link = (href: string, label: string, className: string): Node => {
-  return node(
-    VirtualDomElements.A,
+  return [
     {
+      childCount: 1,
       className,
       href,
       rel: 'noopener noreferrer',
       target: '_blank',
       title: href,
+      type: VirtualDomElements.A,
     },
-    [textNode(label)],
-  )
+    ...textNode(label),
+  ]
 }
 
 export const button = (
@@ -86,8 +74,7 @@ export const button = (
     title?: string
   }> = {},
 ): Node => {
-  return node(
-    VirtualDomElements.Button,
+  return [
     {
       buttonType: 'button',
       className,
@@ -103,9 +90,11 @@ export const button = (
       onClick: options.onClick || 'handleClick',
       ...(options.onMouseDown && { onMouseDown: options.onMouseDown }),
       ...(options.title && { title: options.title }),
+      childCount: 1,
+      type: VirtualDomElements.Button,
     },
-    [textNode(label)],
-  )
+    ...textNode(label),
+  ]
 }
 
 export const iconButton = (
@@ -115,18 +104,19 @@ export const iconButton = (
   ariaLabel: string,
   title = ariaLabel,
 ): Node => {
-  return node(
-    VirtualDomElements.Button,
+  return [
     {
       ariaLabel,
       buttonType: 'button',
+      childCount: 1,
       className,
       name,
-      onClick: 'handleClick',
+      onClick: EventHandlers.handleClick,
       title,
+      type: VirtualDomElements.Button,
     },
-    [div(iconClassName, [])],
-  )
+    ...div(iconClassName, []),
+  ]
 }
 
 export const form = (
@@ -134,15 +124,16 @@ export const form = (
   className: string,
   children: readonly Node[],
 ): Node => {
-  return node(
-    VirtualDomElements.Form,
+  return [
     {
+      childCount: children.length,
       className,
       name,
-      onSubmit: 'handleSubmit',
+      onSubmit: EventHandlers.handleSubmit,
+      type: VirtualDomElements.Form,
     },
-    children,
-  )
+    ...children.flat(),
+  ]
 }
 
 export const heading = (
@@ -152,15 +143,17 @@ export const heading = (
   options: Readonly<{ name?: string; onContextMenu?: string }> = {},
 ): Node => {
   const type = headingTypes[level - 1]
-  return node(
-    type,
+  const children = typeof value === 'string' ? [textNode(value)] : value
+  return [
     {
       className,
       ...(options.name && { name: options.name }),
       ...(options.onContextMenu && { onContextMenu: options.onContextMenu }),
+      childCount: children.length,
+      type,
     },
-    typeof value === 'string' ? [textNode(value)] : value,
-  )
+    ...children.flat(),
+  ]
 }
 
 export const textArea = (
@@ -169,21 +162,23 @@ export const textArea = (
   options: Readonly<{ onPaste?: string; preserveValue?: boolean }> = {},
 ): Node => {
   // Default text seeds recreated controls without replaying stale live values.
-  return node(
-    VirtualDomElements.TextArea,
+  const children = options.preserveValue ? textNode(value) : []
+  return [
     {
-      ariaLabel: 'Message',
+      ariaLabel: UiStrings.message,
       className: 'ChatComposerInput',
       name: 'composer',
-      onBlur: 'handleBlur',
-      onFocus: 'handleFocus',
-      onInput: 'handleInput',
+      onBlur: EventHandlers.handleBlur,
+      onFocus: EventHandlers.handleFocus,
+      onInput: EventHandlers.handleInput,
       ...(options.onPaste && { onPaste: options.onPaste }),
       placeholder,
       rows: 1,
       spellcheck: false,
       ...(!options.preserveValue && { value }),
+      childCount: children.length,
+      type: VirtualDomElements.TextArea,
     },
-    options.preserveValue ? [textNode(value)] : [],
-  )
+    ...children,
+  ]
 }
