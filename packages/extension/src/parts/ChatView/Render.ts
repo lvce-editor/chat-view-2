@@ -1,4 +1,4 @@
-/* eslint-disable sonarjs/no-nested-conditional, unicorn/max-nested-calls, unicorn/prefer-iterator-to-array */
+import { AriaRoles } from '@lvce-editor/virtual-dom-worker'
 import {
   mergeClassNames,
   VirtualDomElements,
@@ -10,13 +10,20 @@ import type {
   ChatTask,
   ChatTaskEvent,
 } from '../ChatApi/ChatApi.ts'
+/* eslint-disable sonarjs/no-nested-conditional, unicorn/max-nested-calls, unicorn/prefer-iterator-to-array */
 import type { ChatViewState } from './ChatViewState.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { summarizeTask } from '../ChatTask/ChatTask.ts'
+import * as EventHandlers from '../EventHandlers/EventHandlers.ts'
+import * as UiStrings from '../UiStrings/UiStrings.ts'
 import * as Dom from '../VirtualDom/VirtualDom.ts'
 import { applyLayoutClasses } from './ApplyLayoutClasses.ts'
 import { formatMessageDate, formatWorkDuration } from './FormatMessageDate.ts'
 import { getMathTokens } from './MathExpressions.ts'
+
+const sequentialTabIndex = 0
+const dialogRole = 'dialog'
+const regionRole = 'region'
 
 const fileUriPattern = /^(?:file|memfs|remote-ssh|html|opfs):\/\//u
 const fileCitationPattern =
@@ -68,50 +75,47 @@ const renderTask = (
   const status = getStatusLabel(task)
   const focused = task.id === focusedTaskId
   const selected = task.id === selectedTaskId
-  return Dom.node(
-    VirtualDomElements.Div,
+  return [
     {
+      childCount: 2,
       className: mergeClassNames(
         'ChatTaskItem',
         focused ? 'ChatTaskFocused' : '',
         selected ? 'ChatTaskSelected' : '',
       ),
-      role: 'treeitem',
+      role: AriaRoles.TreeItem,
+      type: VirtualDomElements.Div,
     },
-    [
-      Dom.node(
-        VirtualDomElements.Button,
-        {
-          buttonType: 'button',
-          className: mergeClassNames(
-            'ChatTaskButton',
-            `ChatTaskStatus-${task.status}`,
-          ),
-          id: `chat-task-${task.id}`,
-          name: `task:${task.id}`,
-          onClick: 'handleTaskClick',
-          ...(taskOpenMode === 'mousedown' && {
-            onMouseDown: 'handleTaskMouseDown',
-          }),
-          tabIndex: -1,
-        },
-        [Dom.textNode(status ? `${task.title} · ${status}` : task.title)],
+    {
+      buttonType: 'button',
+      className: mergeClassNames(
+        'ChatTaskButton',
+        `ChatTaskStatus-${task.status}`,
       ),
-      Dom.node(
-        VirtualDomElements.Button,
-        {
-          ariaLabel: `Archive ${task.title}`,
-          buttonType: 'button',
-          className: 'ChatTaskArchiveButton',
-          name: `archive-task:${task.id}`,
-          onClick: 'handleClick',
-          tabIndex: focused ? 0 : -1,
-          title: 'Archive',
-        },
-        [Dom.div('ChatTaskArchiveIcon', [])],
-      ),
-    ],
-  )
+      id: `chat-task-${task.id}`,
+      name: `task:${task.id}`,
+      onClick: EventHandlers.handleTaskClick,
+      ...(taskOpenMode === 'mousedown' && {
+        onMouseDown: 'handleTaskMouseDown',
+      }),
+      childCount: 1,
+      tabIndex: -1,
+      type: VirtualDomElements.Button,
+    },
+    ...Dom.textNode(status ? `${task.title} · ${status}` : task.title),
+    {
+      ariaLabel: UiStrings.archiveTask(task.title),
+      buttonType: 'button',
+      childCount: 1,
+      className: 'ChatTaskArchiveButton',
+      name: `archive-task:${task.id}`,
+      onClick: EventHandlers.handleClick,
+      tabIndex: focused ? 0 : -1,
+      title: UiStrings.archive,
+      type: VirtualDomElements.Button,
+    },
+    ...Dom.div('ChatTaskArchiveIcon', []),
+  ]
 }
 
 const renderTaskList = (
@@ -135,23 +139,25 @@ const renderTaskList = (
   }
   const activeTaskId =
     tasks.find((task) => task.id === focusedTaskId)?.id || tasks[0].id
-  return Dom.node(
-    VirtualDomElements.Div,
+  const children: readonly Dom.Node[] = tasks.map((task) =>
+    renderTask(task, taskOpenMode, activeTaskId, selectedTaskId),
+  )
+  return [
     {
       'aria-activedescendant': `chat-task-${activeTaskId}`,
       ariaLabel,
+      childCount: children.length,
       className: mergeClassNames(
         'ChatTaskList',
         getTaskListStyleClass(fontFamily, fontSize),
       ),
       name: 'task-list',
-      role: 'tree',
-      tabIndex: 0,
+      role: AriaRoles.Tree,
+      tabIndex: sequentialTabIndex,
+      type: VirtualDomElements.Div,
     },
-    tasks.map((task) =>
-      renderTask(task, taskOpenMode, activeTaskId, selectedTaskId),
-    ),
-  )
+    ...children.flat(),
+  ]
 }
 
 const urlPattern = /https?:\/\/[^\s<>"']+/gu
@@ -417,8 +423,11 @@ const renderTableCell = (
   alignment: string,
   renderedMath: RenderedMath,
 ): Dom.Node => {
-  return Dom.node(
-    type,
+  const children: readonly Dom.Node[] = renderMessageInlineText(
+    cell,
+    renderedMath,
+  )
+  return [
     {
       className: mergeClassNames(
         'ChatMessageTableCell',
@@ -426,9 +435,11 @@ const renderTableCell = (
         type === VirtualDomElements.Th ? 'ChatMessageTableHeader' : '',
       ),
       ...(type === VirtualDomElements.Th && { scope: 'col' }),
+      childCount: children.length,
+      type: type,
     },
-    renderMessageInlineText(cell, renderedMath),
-  )
+    ...children.flat(),
+  ]
 }
 
 const renderMarkdownTable = (
@@ -437,25 +448,23 @@ const renderMarkdownTable = (
   alignments: readonly string[],
   renderedMath: RenderedMath,
 ): Dom.Node => {
-  const renderRow = (row: MarkdownTableRow, type: number): Dom.Node =>
-    Dom.node(
-      VirtualDomElements.Tr,
-      {},
-      row.cells.map((cell, index) =>
-        renderTableCell(cell, type, alignments[index], renderedMath),
-      ),
+  const renderRow = (row: MarkdownTableRow, type: number): Dom.Node => {
+    const children: readonly Dom.Node[] = row.cells.map((cell, index) =>
+      renderTableCell(cell, type, alignments[index], renderedMath),
     )
+    return [
+      { childCount: children.length, type: VirtualDomElements.Tr },
+      ...children.flat(),
+    ]
+  }
   return Dom.div('ChatMessageTableContainer', [
-    Dom.node(VirtualDomElements.Table, { className: 'ChatMessageTable' }, [
-      Dom.node(VirtualDomElements.THead, {}, [
-        renderRow(header, VirtualDomElements.Th),
-      ]),
-      Dom.node(
-        VirtualDomElements.TBody,
-        {},
-        rows.map((row) => renderRow(row, VirtualDomElements.Td)),
-      ),
-    ]),
+    [
+      chatMessageTableNode,
+      tHeadNode,
+      ...renderRow(header, VirtualDomElements.Th),
+      { childCount: rows.length, type: VirtualDomElements.TBody },
+      ...rows.flatMap((row) => renderRow(row, VirtualDomElements.Td)),
+    ],
   ])
 }
 
@@ -640,11 +649,14 @@ const renderJsonCode = (text: string): readonly Dom.Node[] => {
     if (index > previousIndex) {
       children.push(Dom.textNode(text.slice(previousIndex, index)))
     }
-    children.push(
-      Dom.node(VirtualDomElements.Span, { className: token.className }, [
-        Dom.textNode(text.slice(index, index + token.length)),
-      ]),
-    )
+    children.push([
+      {
+        childCount: 1,
+        className: token.className,
+        type: VirtualDomElements.Span,
+      },
+      ...Dom.textNode(text.slice(index, index + token.length)),
+    ])
     index += token.length
     previousIndex = index
   }
@@ -664,8 +676,9 @@ const renderCodeBlock = (
     language.toLowerCase() === 'json'
       ? renderJsonCode(text)
       : [Dom.textNode(text)]
-  return Dom.node(VirtualDomElements.Pre, { className: 'ChatCodeBlock' }, [
-    Dom.button(
+  return [
+    chatCodeBlockNode,
+    ...Dom.button(
       copyName,
       '',
       `ChatCodeCopyButton${copied ? ' ChatCodeCopyButtonCopied' : ''}`,
@@ -674,12 +687,13 @@ const renderCodeBlock = (
         title: copied ? 'Copied' : 'Copy code',
       },
     ),
-    Dom.node(
-      VirtualDomElements.Code,
-      { className: 'ChatCodeContent' },
-      children,
-    ),
-  ])
+    {
+      childCount: children.length,
+      className: 'ChatCodeContent',
+      type: VirtualDomElements.Code,
+    },
+    ...children.flat(),
+  ]
 }
 
 const renderMessageTextWithCode = (
@@ -740,13 +754,11 @@ const renderMessageInlineWithoutMath = (text: string): readonly Dom.Node[] => {
         ...renderMessageTextWithoutBold(text.slice(previousIndex, matchIndex)),
       )
     }
-    children.push(
-      Dom.node(
-        VirtualDomElements.Strong,
-        {},
-        renderMessageTextWithoutBold(match[1]),
-      ),
-    )
+    const bold = renderMessageTextWithoutBold(match[1])
+    children.push([
+      { childCount: bold.length, type: VirtualDomElements.Strong },
+      ...bold.flat(),
+    ])
     previousIndex = matchIndex + match[0].length
   }
   if (previousIndex < text.length) {
@@ -911,26 +923,25 @@ const renderMessageImages = (
   return [
     Dom.div(
       'ChatMessageImages',
-      images.map((image, index) =>
-        Dom.node(
-          VirtualDomElements.Button,
-          {
-            ariaLabel: `Enlarge ${image.name}`,
-            buttonType: 'button',
-            className: 'ChatMessageImageButton',
-            name: `open-image:${message.id}:${index}`,
-            onClick: 'handleClick',
-            title: `Enlarge ${image.name}`,
-          },
-          [
-            Dom.node(VirtualDomElements.Img, {
-              alt: image.name,
-              className: 'ChatMessageImage',
-              src: image.objectUrl || '',
-            }),
-          ],
-        ),
-      ),
+      images.map((image, index) => [
+        {
+          ariaLabel: UiStrings.enlargeImage(image.name),
+          buttonType: 'button',
+          childCount: 1,
+          className: 'ChatMessageImageButton',
+          name: `open-image:${message.id}:${index}`,
+          onClick: EventHandlers.handleClick,
+          title: UiStrings.enlargeImage(image.name),
+          type: VirtualDomElements.Button,
+        },
+        {
+          alt: image.name,
+          childCount: 0,
+          className: 'ChatMessageImage',
+          src: image.objectUrl || '',
+          type: VirtualDomElements.Img,
+        },
+      ]),
     ),
   ]
 }
@@ -977,30 +988,20 @@ const renderMessage = (
 
 const renderImagePreview = (
   image: NonNullable<ChatViewState['imagePreview']>,
-): Dom.Node =>
-  Dom.node(
-    VirtualDomElements.Div,
-    {
-      ariaLabel: 'Image preview',
-      ariaModal: true,
-      className: 'ChatImagePreviewOverlay',
-      name: 'image-preview-overlay',
-      onClick: 'handleImagePreviewOverlayClick',
-      role: 'dialog',
-      tabIndex: -1,
-    },
-    [
-      Dom.button('close-image-preview', '×', 'ChatImagePreviewCloseButton', {
-        ariaLabel: 'Close image preview',
-        title: 'Close image preview',
-      }),
-      Dom.node(VirtualDomElements.Img, {
-        alt: image.name,
-        className: 'ChatImagePreview',
-        src: image.objectUrl || '',
-      }),
-    ],
-  )
+): Dom.Node => [
+  chatImagePreviewOverlayNode,
+  ...Dom.button('close-image-preview', '×', 'ChatImagePreviewCloseButton', {
+    ariaLabel: 'Close image preview',
+    title: 'Close image preview',
+  }),
+  {
+    alt: image.name,
+    childCount: 0,
+    className: 'ChatImagePreview',
+    src: image.objectUrl || '',
+    type: VirtualDomElements.Img,
+  },
+]
 
 // Saved sessions can contain the raw fetch message from different browsers.
 const fetchFailureMessages = [
@@ -1058,11 +1059,7 @@ const renderImageGenerationPlaceholder = (
   if (!task || !isRunning(task) || !task.imageGenerationActive) {
     return undefined
   }
-  return Dom.node(VirtualDomElements.Div, {
-    ariaLabel: 'Generating image',
-    className: 'ChatImageGenerationPlaceholder',
-    role: 'status',
-  })
+  return [chatImageGenerationPlaceholderNode]
 }
 
 const renderModel = (model: ChatModel): Dom.Node => {
@@ -1184,53 +1181,51 @@ const renderStatusPopup = (
           : isConnectedClaudeModel(selectedModelId)
             ? 'View your credits in Claude Console'
             : 'Unavailable — this backend does not report an allowance'
-  return [
-    Dom.node(
-      VirtualDomElements.Div,
-      {
-        ariaLabel: 'Session status',
-        className: 'ChatStatusPopup',
-        role: 'region',
-      },
-      [
-        Dom.div('ChatStatusHeader', [
-          Dom.heading(2, 'ChatStatusTitle', 'Status'),
-          Dom.button('close-status', 'Close', 'ChatStatusClose', {
-            ariaLabel: 'Close status',
-          }),
-        ]),
-        Dom.div('ChatStatusRow', [
-          Dom.div('ChatStatusLabel', [Dom.textNode('Session')]),
-          Dom.div('ChatStatusValue', [
-            Dom.textNode(task?.id || 'No session yet'),
+  const children = [
+    Dom.div('ChatStatusHeader', [
+      Dom.heading(2, 'ChatStatusTitle', 'Status'),
+      Dom.button('close-status', 'Close', 'ChatStatusClose', {
+        ariaLabel: 'Close status',
+      }),
+    ]),
+    Dom.div('ChatStatusRow', [
+      Dom.div('ChatStatusLabel', [Dom.textNode('Session')]),
+      Dom.div('ChatStatusValue', [Dom.textNode(task?.id || 'No session yet')]),
+    ]),
+    Dom.div('ChatStatusRow', [
+      Dom.div('ChatStatusLabel', [Dom.textNode('Context')]),
+      Dom.div('ChatStatusValue', [Dom.textNode(contextText)]),
+    ]),
+    ...(windows.length > 0
+      ? windows.map((window) => {
+          const percent = Math.floor((window.remaining / window.limit) * 100)
+          return Dom.div('ChatStatusRow', [
+            Dom.div('ChatStatusLabel', [Dom.textNode(window.label)]),
+            Dom.div('ChatStatusValue', [
+              Dom.textNode(
+                `${percent}% left (${formatStatusTokens(window.remaining)} / ${formatStatusTokens(window.limit)} virtual tokens; resets ${new Date(window.resetAt).toLocaleString()})`,
+              ),
+            ]),
+          ])
+        })
+      : [
+          Dom.div('ChatStatusRow', [
+            Dom.div('ChatStatusLabel', [Dom.textNode('Usage limit')]),
+            Dom.div('ChatStatusValue', [Dom.textNode(allowanceText)]),
           ]),
         ]),
-        Dom.div('ChatStatusRow', [
-          Dom.div('ChatStatusLabel', [Dom.textNode('Context')]),
-          Dom.div('ChatStatusValue', [Dom.textNode(contextText)]),
-        ]),
-        ...(windows.length > 0
-          ? windows.map((window) => {
-              const percent = Math.floor(
-                (window.remaining / window.limit) * 100,
-              )
-              return Dom.div('ChatStatusRow', [
-                Dom.div('ChatStatusLabel', [Dom.textNode(window.label)]),
-                Dom.div('ChatStatusValue', [
-                  Dom.textNode(
-                    `${percent}% left (${formatStatusTokens(window.remaining)} / ${formatStatusTokens(window.limit)} virtual tokens; resets ${new Date(window.resetAt).toLocaleString()})`,
-                  ),
-                ]),
-              ])
-            })
-          : [
-              Dom.div('ChatStatusRow', [
-                Dom.div('ChatStatusLabel', [Dom.textNode('Usage limit')]),
-                Dom.div('ChatStatusValue', [Dom.textNode(allowanceText)]),
-              ]),
-            ]),
-      ],
-    ),
+  ]
+  return [
+    [
+      {
+        ariaLabel: UiStrings.sessionStatus,
+        childCount: children.length,
+        className: 'ChatStatusPopup',
+        role: regionRole,
+        type: VirtualDomElements.Div,
+      },
+      ...children.flat(),
+    ],
   ]
 }
 
@@ -1263,11 +1258,15 @@ const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
               composerImages.map((image) =>
                 Dom.div(`ChatComposerImage ChatComposerImage-${image.status}`, [
                   image.status === 'ready' && image.attachment
-                    ? Dom.node(VirtualDomElements.Img, {
-                        alt: image.name,
-                        className: 'ChatComposerImagePreview',
-                        src: image.attachment.objectUrl || '',
-                      })
+                    ? [
+                        {
+                          alt: image.name,
+                          childCount: 0,
+                          className: 'ChatComposerImagePreview',
+                          src: image.attachment.objectUrl || '',
+                          type: VirtualDomElements.Img,
+                        },
+                      ]
                     : Dom.div(
                         `ChatComposerImageStatus${image.status === 'loading' ? ' ChatComposerImageStatusLoading' : ''}`,
                         [
@@ -1712,16 +1711,7 @@ const renderAiNativeSessions = (
         'Chat sessions',
       ),
     ]),
-    Dom.node(VirtualDomElements.Div, {
-      ariaLabel: 'Resize sessions panel',
-      ariaOrientation: 'vertical',
-      className: 'ChatSessionsSash',
-      name: 'sessions-sash',
-      onDblClick: 'handleSessionsSashDoubleClick',
-      onPointerDown: 'handleSessionsSashPointerDown',
-      role: 'separator',
-      tabIndex: -1,
-    }),
+    [chatSessionsSashNode],
   ]
 }
 
@@ -1745,15 +1735,12 @@ const renderDom = (
         ...renderFocusModeButton(state),
         Dom.div('ChatLoginContent', [
           Dom.heading(1, 'ChatLoginTitle', 'Log in to Chat 2'),
-          Dom.node(
-            VirtualDomElements.P,
-            { className: 'ChatLoginDescription' },
-            [
-              Dom.textNode(
-                'Get help with code, edit your workspace, and verify changes.',
-              ),
-            ],
-          ),
+          [
+            chatLoginDescriptionNode,
+            ...Dom.textNode(
+              'Get help with code, edit your workspace, and verify changes.',
+            ),
+          ],
           Dom.button(
             'login',
             loginPending ? 'Logging in…' : 'Log in',
@@ -1761,13 +1748,7 @@ const renderDom = (
             { disabled: loginPending },
           ),
           ...(errorMessage && !loginPending
-            ? [
-                Dom.node(
-                  VirtualDomElements.Div,
-                  { className: 'ChatLoginError', role: 'alert' },
-                  [Dom.textNode(errorMessage)],
-                ),
-              ]
+            ? [[chatLoginErrorNode, ...Dom.textNode(errorMessage)]]
             : []),
         ]),
       ],
@@ -1841,7 +1822,8 @@ export const render = (
   const root = nodes[0]
   return [
     { ...root, childCount: root.childCount + 1 },
-    ...Dom.node(VirtualDomElements.Style, {}, [Dom.textNode(mathStylesheet)]),
+    styleNode,
+    ...Dom.textNode(mathStylesheet),
     ...nodes.slice(1),
   ]
 }
@@ -1860,4 +1842,72 @@ export const renderCss = (state: Readonly<ChatViewState>): string => {
       ? ''
       : `.${getSessionsWidthClass(sessionsWidth)}{--ChatSessionsWidth:${sessionsWidth}px}`
   return `.${taskListClass}{--ChatTaskFontFamily:${fontFamily};--ChatTaskFontSize:${fontSize}}.ChatMessageAssistant .ChatMessageText{font-family:${assistantMessageFontFamily}}.ChatMessageUser .ChatMessageText{font-family:${userMessageFontFamily}}${sessionsWidthCss}`
+}
+
+const chatMessageTableNode: Readonly<VirtualDomNode> = {
+  childCount: 2,
+  className: 'ChatMessageTable',
+  type: VirtualDomElements.Table,
+}
+
+const tHeadNode: Readonly<VirtualDomNode> = {
+  childCount: 1,
+  type: VirtualDomElements.THead,
+}
+
+const chatCodeBlockNode: Readonly<VirtualDomNode> = {
+  childCount: 2,
+  className: 'ChatCodeBlock',
+  type: VirtualDomElements.Pre,
+}
+
+const chatImagePreviewOverlayNode: Readonly<VirtualDomNode> = {
+  ariaLabel: UiStrings.imagePreview,
+  ariaModal: true,
+  childCount: 2,
+  className: 'ChatImagePreviewOverlay',
+  name: 'image-preview-overlay',
+  onClick: EventHandlers.handleImagePreviewOverlayClick,
+  role: dialogRole,
+  tabIndex: -1,
+  type: VirtualDomElements.Div,
+}
+
+const chatImageGenerationPlaceholderNode: Readonly<VirtualDomNode> = {
+  ariaLabel: UiStrings.generatingImage,
+  childCount: 0,
+  className: 'ChatImageGenerationPlaceholder',
+  role: AriaRoles.Status,
+  type: VirtualDomElements.Div,
+}
+
+const chatSessionsSashNode: Readonly<VirtualDomNode> = {
+  ariaLabel: UiStrings.resizeSessionsPanel,
+  ariaOrientation: 'vertical',
+  childCount: 0,
+  className: 'ChatSessionsSash',
+  name: 'sessions-sash',
+  onDblClick: EventHandlers.handleSessionsSashDoubleClick,
+  onPointerDown: EventHandlers.handleSessionsSashPointerDown,
+  role: AriaRoles.Separator,
+  tabIndex: -1,
+  type: VirtualDomElements.Div,
+}
+
+const chatLoginDescriptionNode: Readonly<VirtualDomNode> = {
+  childCount: 1,
+  className: 'ChatLoginDescription',
+  type: VirtualDomElements.P,
+}
+
+const chatLoginErrorNode: Readonly<VirtualDomNode> = {
+  childCount: 1,
+  className: 'ChatLoginError',
+  role: AriaRoles.Alert,
+  type: VirtualDomElements.Div,
+}
+
+const styleNode: Readonly<VirtualDomNode> = {
+  childCount: 1,
+  type: VirtualDomElements.Style,
 }

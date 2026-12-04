@@ -34,6 +34,7 @@
     "@lvce-editor/rpc-registry": "9.67.1"
   },
   "devDependencies": {
+    "@jest/globals": "30.5.2",
     "@lvce-editor/api": "9.54.1",
     "@lvce-editor/typescript-evaluation-worker": "0.0.0-dev",
     "@lvce-editor/virtual-dom-worker": "11.25.3",

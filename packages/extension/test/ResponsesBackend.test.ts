@@ -1,7 +1,11 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 // cspell:words titlte
-import { expect, jest, test } from '@jest/globals'
+import { afterEach, expect, jest, test } from '@jest/globals'
 import { createResponsesBackend } from '../src/parts/ResponsesBackend/ResponsesBackend.ts'
+
+afterEach(() => {
+  jest.useRealTimers()
+})
 
 class MockResponsesWebSocket {
   onclose: ((event: CloseEvent) => void) | null = null
@@ -1017,6 +1021,7 @@ test('reports a coded Claude connection error when the retry also fails', async 
 })
 
 test('does not retry a failed Claude step after cancellation during backoff', async () => {
+  jest.useFakeTimers()
   const controller = new AbortController()
   const cancelled = new DOMException('Stopped by the user', 'AbortError')
   const fetchMock = jest.fn<typeof fetch>().mockImplementation(async () => {
@@ -1028,9 +1033,12 @@ test('does not retry a failed Claude step after cancellation during backoff', as
     fetch: fetchMock,
   })
 
-  await expect(
-    backend.runStep({ ...claudeToolResultStep, signal: controller.signal }),
-  ).rejects.toBe(cancelled)
+  await Promise.all([
+    expect(
+      backend.runStep({ ...claudeToolResultStep, signal: controller.signal }),
+    ).rejects.toBe(cancelled),
+    jest.advanceTimersByTimeAsync(0),
+  ])
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 
@@ -1458,8 +1466,9 @@ test('cancelling a stream drains the current delta before releasing its turn', a
   socket.open()
   socket.receive({ delta: 'partial', type: 'response.output_text.delta' })
   await deltaStarted.promise
+  jest.useFakeTimers()
   controller.abort(new Error('stop requested'))
-  await new Promise<void>((resolve) => setTimeout(resolve, 0))
+  await jest.advanceTimersByTimeAsync(0)
   expect(socket.readyState).toBe(3)
   expect(settled).toBe(false)
   releaseDelta.resolve()
