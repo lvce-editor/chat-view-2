@@ -1,3 +1,4 @@
+// cspell:words ollama lmstudio qwen
 import { expect, jest, test } from '@jest/globals'
 import { resolveBackendConfiguration } from '../src/parts/BackendConfiguration/BackendConfiguration.ts'
 
@@ -263,4 +264,67 @@ test('uses the selected title model and rejects unsupported model values', async
   await expect(
     resolveBackendConfiguration(createHost({ titleModelId: 'gpt-5.6-sol' })),
   ).resolves.toMatchObject({ titleModelId: 'gpt-6-luna' })
+})
+
+test('resolves configured providers with API keys from secret storage', async () => {
+  const host = createHost()
+  const getSecret = jest.fn(async (key: string) =>
+    key === 'chat2.provider.example.apiKey' ? ' sk-secret ' : undefined,
+  )
+  const { getPreference } = host
+  const providerHost: BackendConfigurationHost = {
+    ...host,
+    getPreference: async (key: string) =>
+      key === 'chat2.providers'
+        ? [
+            { baseUrl: 'https://api.example.com/v1', id: 'example' },
+            { id: 'ollama', kind: 'ollama' },
+          ]
+        : getPreference(key),
+    getSecret,
+  }
+
+  const configuration = await resolveBackendConfiguration(providerHost)
+
+  expect(configuration.providers).toEqual([
+    {
+      apiKey: 'sk-secret',
+      baseUrl: 'https://api.example.com/v1',
+      headers: {},
+      id: 'example',
+      kind: 'openai-compatible',
+      name: 'OpenAI-compatible',
+    },
+    {
+      baseUrl: 'http://localhost:11434',
+      headers: {},
+      id: 'ollama',
+      kind: 'ollama',
+      name: 'Ollama',
+    },
+  ])
+  expect(configuration.baseUrl).toBe('https://lvce-editor.dev')
+  expect(getSecret.mock.calls).toEqual([
+    ['chat2.provider.example.apiKey'],
+    ['chat2.provider.ollama.apiKey'],
+  ])
+})
+
+test('uses providers without keys when secret storage is unavailable', async () => {
+  const host = createHost()
+  const { getPreference } = host
+  const configuration = await resolveBackendConfiguration({
+    ...host,
+    getPreference: async (key: string) =>
+      key === 'chat2.providers'
+        ? [{ id: 'ollama', kind: 'ollama' }]
+        : getPreference(key),
+    getSecret: async () => {
+      throw new Error('Secret storage is unavailable')
+    },
+  })
+
+  expect(configuration.providers).toEqual([
+    expect.not.objectContaining({ apiKey: expect.anything() }),
+  ])
 })

@@ -22,6 +22,44 @@ never sent to a different override URL. Set `chat2.useMockBackend` to `true` to
 use the deterministic mock agent for local development or tests. Chat 2 does
 not store API keys in its task database.
 
+## Your own model providers
+
+`chat2.providers` adds providers that Chat 2 calls directly, next to the Lvce
+backend models:
+
+```json
+"chat2.providers": [
+  { "id": "ollama", "kind": "ollama" },
+  { "id": "lmstudio", "kind": "lmstudio" },
+  {
+    "id": "example",
+    "name": "Example AI",
+    "baseUrl": "https://api.example.com/v1",
+    "headers": { "X-Team": "editor" }
+  }
+]
+```
+
+- `kind` is `openai-compatible` (default), `ollama` or `lmstudio`. Ollama
+  defaults to `http://localhost:11434` and LM Studio to
+  `http://localhost:1234/v1`.
+- Models are listed from `GET {baseUrl}/models`, or `GET /api/tags` for
+  Ollama. Set `models` to a fixed list for providers without a model list.
+- Chats stream from `POST {baseUrl}/chat/completions` (Ollama:
+  `/v1/chat/completions`) with tool calls. Model IDs have the form
+  `custom/<provider id>/<model>`.
+- Run **Chat 2: Set Model Provider API Key** to save a key. Keys are kept in
+  the editor's secret storage, sent as `Authorization: Bearer` (or in
+  `apiKeyHeader`), and never written to settings, chats or error messages.
+  `headers` are ordinary settings, so do not put secrets there.
+- Requests come from the editor, so local servers must allow its origin: set
+  `OLLAMA_ORIGINS` for Ollama, or enable CORS in LM Studio. An unreachable
+  provider appears as a disabled entry in the model picker.
+- Chat titles for provider models come from the first message instead of an
+  Lvce title model. Chats themselves, without keys, are saved in the same task
+  store as other chats, which is your Lvce account when you are signed in.
+  Usage allowance is not shown for provider models.
+
 ## Agent architecture
 
 - Task history is an append-only event log persisted in IndexedDB.

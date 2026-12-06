@@ -8,8 +8,13 @@ import {
 } from '../BackendConfiguration/BackendConfiguration.ts'
 import { createRemoteAgentToolHost } from '../ChatToolWorker/ChatToolWorker.ts'
 import { createMockChatApi } from '../MockChatApi/MockChatApi.ts'
+import { createOpenAiCompatibleBackend } from '../OpenAiCompatibleBackend/OpenAiCompatibleBackend.ts'
+import { createProviderRoutingBackend } from '../ProviderRoutingBackend/ProviderRoutingBackend.ts'
 import { createAccountTaskStore } from '../RemoteTaskStore/RemoteTaskStore.ts'
-import { createResponsesBackend } from '../ResponsesBackend/ResponsesBackend.ts'
+import {
+  createResponsesBackend,
+  getAgentInstructions,
+} from '../ResponsesBackend/ResponsesBackend.ts'
 import { withSubagentTool } from '../Subagents/SubagentToolHost.ts'
 import { runSubagentWorker } from '../Subagents/SubagentWorker.ts'
 import { createIndexedDbTaskStore } from '../TaskStore/TaskStore.ts'
@@ -36,6 +41,7 @@ export const createDefaultChatApi = async ({
     accountStorage,
     baseUrl,
     openAiWebSearch = true,
+    providers = [],
     refreshAccessToken,
     responseMethod,
     titleModelId = 'gpt-6-luna',
@@ -45,14 +51,23 @@ export const createDefaultChatApi = async ({
   if (useMockBackend) {
     return createMockChatApi(120)
   }
-  const backend = createResponsesBackend({
-    accessToken,
-    baseUrl,
-    openAiWebSearch,
-    ...(onLoginRequired && { onLoginRequired }),
-    ...(refreshAccessToken && { refreshAccessToken }),
-    responseMethod,
-  })
+  const backend = createProviderRoutingBackend(
+    createResponsesBackend({
+      accessToken,
+      baseUrl,
+      openAiWebSearch,
+      ...(onLoginRequired && { onLoginRequired }),
+      ...(refreshAccessToken && { refreshAccessToken }),
+      responseMethod,
+    }),
+    providers.map((provider) => ({
+      backend: createOpenAiCompatibleBackend({
+        getInstructions: getAgentInstructions,
+        provider,
+      }),
+      provider,
+    })),
+  )
   return createAgentChatApi({
     backend,
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types

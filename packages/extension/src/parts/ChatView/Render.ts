@@ -14,6 +14,7 @@ import type {
 import type { ChatViewState } from './ChatViewState.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { summarizeTask } from '../ChatTask/ChatTask.ts'
+import { isCustomProviderModel } from '../CustomProviders/CustomProviders.ts'
 import * as EventHandlers from '../EventHandlers/EventHandlers.ts'
 import * as UiStrings from '../UiStrings/UiStrings.ts'
 import * as Dom from '../VirtualDom/VirtualDom.ts'
@@ -1063,6 +1064,17 @@ const renderImageGenerationPlaceholder = (
 }
 
 const renderModel = (model: ChatModel): Dom.Node => {
+  if (model.unavailableReason) {
+    return Dom.button(
+      `model:${model.id}`,
+      `${model.label} · ${model.unavailableReason}`,
+      'ChatModelOption ChatModelOptionError',
+      {
+        disabled: true,
+        title: model.unavailableReason,
+      },
+    )
+  }
   const unavailable = !model.available || !model.planEligible
   const suffix = unavailable ? ' · unavailable on this plan' : ''
   return Dom.button(
@@ -1154,6 +1166,19 @@ const getSelectedModelLabel = (state: Readonly<ChatViewState>): string => {
 const formatStatusTokens = (value: number): string =>
   Math.floor(value).toLocaleString('en-US')
 
+const getUnreportedAllowanceText = (modelId: string): string => {
+  if (modelId.startsWith('openrouter/')) {
+    return 'Unavailable — managed by your OpenRouter account'
+  }
+  if (isConnectedClaudeModel(modelId)) {
+    return 'View your credits in Claude Console'
+  }
+  if (isCustomProviderModel(modelId)) {
+    return 'Unavailable — managed by your model provider'
+  }
+  return 'Unavailable — this backend does not report an allowance'
+}
+
 const renderStatusPopup = (
   state: Readonly<ChatViewState>,
 ): readonly Dom.Node[] => {
@@ -1176,11 +1201,7 @@ const renderStatusPopup = (
       ? 'Loading usage allowance…'
       : popup.phase === 'error'
         ? 'Could not load usage allowance. Run /status to retry.'
-        : selectedModelId.startsWith('openrouter/')
-          ? 'Unavailable — managed by your OpenRouter account'
-          : isConnectedClaudeModel(selectedModelId)
-            ? 'View your credits in Claude Console'
-            : 'Unavailable — this backend does not report an allowance'
+        : getUnreportedAllowanceText(selectedModelId)
   const children = [
     Dom.div('ChatStatusHeader', [
       Dom.heading(2, 'ChatStatusTitle', 'Status'),

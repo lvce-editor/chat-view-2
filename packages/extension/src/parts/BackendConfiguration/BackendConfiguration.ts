@@ -1,4 +1,15 @@
-import { executeCommand, getAccessToken, getPreference } from '@lvce-editor/api'
+import {
+  executeCommand,
+  getAccessToken,
+  getPreference,
+  getSecret,
+} from '@lvce-editor/api'
+import {
+  type CustomProvider,
+  getProviderApiKeySecretName,
+  parseCustomProviders,
+  providersPreferenceKey,
+} from '../CustomProviders/CustomProviders.ts'
 
 export interface BackendConfiguration {
   readonly accessToken: string
@@ -6,6 +17,8 @@ export interface BackendConfiguration {
   readonly baseUrl: string
   readonly loginRequired?: boolean
   readonly openAiWebSearch?: boolean
+  // User-configured providers. API keys come from secret storage and stay in memory.
+  readonly providers?: readonly CustomProvider[]
   // Renews the access token after `rejectedToken` was rejected. All backend
   // clients share one refresh, because the refresh token rotates: refreshing
   // twice with the same refresh token revokes the whole login.
@@ -24,12 +37,14 @@ interface BackendConfigurationHost {
     readonly refresh: 'if-needed' | 'always'
   }) => Promise<unknown>
   readonly getPreference: (key: string) => Promise<unknown>
+  readonly getSecret?: (key: string) => Promise<string | undefined>
 }
 
 const defaultHost: BackendConfigurationHost = {
   executeCommand,
   getAccessToken,
   getPreference,
+  getSecret,
 }
 
 const getString = (value: unknown): string =>
@@ -127,6 +142,34 @@ const createAccessTokenRefresher = (
   }
 }
 
+const readProviderApiKey = async (
+  host: BackendConfigurationHost,
+  providerId: string,
+): Promise<string> => {
+  try {
+    return getString(
+      await host.getSecret?.(getProviderApiKeySecretName(providerId)),
+    )
+  } catch {
+    // Hosts without secret storage can still use providers without a key.
+    return ''
+  }
+}
+
+export const resolveCustomProviders = async (
+  host: BackendConfigurationHost = defaultHost,
+): Promise<readonly CustomProvider[]> => {
+  const settings = parseCustomProviders(
+    await getPreferenceValue(host, providersPreferenceKey),
+  )
+  return Promise.all(
+    settings.map(async (provider): Promise<CustomProvider> => {
+      const apiKey = await readProviderApiKey(host, provider.id)
+      return apiKey ? { ...provider, apiKey } : provider
+    }),
+  )
+}
+
 const normalizeBackendUrl = (value: string): string => {
   let end = value.length
   while (end > 0 && value[end - 1] === '/') {
@@ -153,6 +196,7 @@ export const resolveBackendConfiguration = async (
     useMockBackend,
     openAiWebSearch,
     titleModelId,
+    providers,
   ] = await Promise.all([
     getPreferenceString(host, 'chat2.backendUrl'),
     executeStringCommand(host, 'Layout.getBackendUrl'),
@@ -160,6 +204,7 @@ export const resolveBackendConfiguration = async (
     getPreferenceBoolean(host, 'chat2.useMockBackend'),
     getPreferenceBoolean(host, 'chat2.openAiWebSearch', true),
     getPreferenceValue(host, 'chat2.titleModelId'),
+    resolveCustomProviders(host),
   ])
   if (useMockBackend) {
     return {
@@ -189,6 +234,7 @@ export const resolveBackendConfiguration = async (
     openAiWebSearch,
     responseMethod,
     titleModelId: getTitleModelId(titleModelId),
+    ...(providers.length > 0 && { providers }),
     ...(usesEditorBackend && {
       accountStorage: true,
       refreshAccessToken: createAccessTokenRefresher(host, accessToken),
