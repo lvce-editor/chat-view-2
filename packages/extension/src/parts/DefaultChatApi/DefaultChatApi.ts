@@ -7,6 +7,7 @@ import {
   resolveBackendConfiguration,
 } from '../BackendConfiguration/BackendConfiguration.ts'
 import { createRemoteAgentToolHost } from '../ChatToolWorker/ChatToolWorker.ts'
+import { createContextCompactor } from '../ContextCompaction/ContextCompaction.ts'
 import { createMockChatApi } from '../MockChatApi/MockChatApi.ts'
 import { createOpenAiCompatibleBackend } from '../OpenAiCompatibleBackend/OpenAiCompatibleBackend.ts'
 import { createProviderRoutingBackend } from '../ProviderRoutingBackend/ProviderRoutingBackend.ts'
@@ -70,6 +71,7 @@ export const createDefaultChatApi = async ({
   )
   return createAgentChatApi({
     backend,
+    contextCompactor: createContextCompactor(),
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
     async createToolHost(task, options) {
       const workspaceUri = task.workspaceUri || ''

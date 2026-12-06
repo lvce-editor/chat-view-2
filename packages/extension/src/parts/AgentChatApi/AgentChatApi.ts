@@ -13,6 +13,10 @@ import type {
   ChatTaskEvent,
   ChatTraceMessage,
 } from '../ChatApi/ChatApi.ts'
+import type {
+  CompactResult,
+  ContextCompactor,
+} from '../ContextCompaction/ContextCompaction.ts'
 import type { TaskStore } from '../TaskStore/TaskStore.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
@@ -25,6 +29,9 @@ import {
 
 export interface AgentChatApiOptions {
   readonly backend: AgentBackend
+  // Summarizes older turns when a conversation nears the model context window.
+  // Injected so bundles without it (such as subagent workers) stay small.
+  readonly contextCompactor?: ContextCompactor
   readonly createToolHost?: (
     task: ChatTask,
     options?: ChatRunOptions,
@@ -169,6 +176,7 @@ const steering = new Map<
 
 export const createAgentChatApi = ({
   backend,
+  contextCompactor,
   createToolHost,
   maxSteps = 30,
   store,
@@ -246,16 +254,98 @@ export const createAgentChatApi = ({
         await toolHost.beginTurn(task.id)
         await store.save(task)
         await notify(task, { options, store })
-        let input: readonly AgentInput[] = [
-          {
-            content: `${await toolHost.getWorkspaceContext()}\n\n${conversationContext}User task:\n${message}`,
-            ...(options?.attachments && { attachments: options.attachments }),
-            role: 'user',
-          },
-        ]
+        const workspaceContext = await toolHost.getWorkspaceContext()
+        const turnMessage: AgentInput = {
+          content: `${workspaceContext}\n\n${conversationContext}User task:\n${message}`,
+          ...(options?.attachments && { attachments: options.attachments }),
+          role: 'user',
+        }
+        let input: readonly AgentInput[] = [turnMessage]
         let previousResponseId = task.responseId
         let lastStreamRender = 0
-        for (let step = 0; step < maxSteps; step++) {
+        let lastCompactionStep = -Infinity
+        let step = 0
+        // Replaces the chained or replayed history with a model-written summary.
+        // On failure the full history is kept and the step runs unchanged.
+        const compactContext = async (
+          compactor: ContextCompactor,
+        ): Promise<void> => {
+          task = await withEvent(
+            task,
+            createEvent({
+              label: compactor.label,
+              status: 'running',
+              type: 'activity',
+            }),
+            store,
+            options,
+          )
+          let compacted: CompactResult
+          try {
+            compacted = await compactor.compact({
+              backend,
+              events: task.events,
+              input,
+              modelId: task.modelId,
+              ...(previousResponseId && { previousResponseId }),
+              ...(task.responseHistory && {
+                responseHistory: task.responseHistory,
+              }),
+              ...(options?.signal && { signal: options.signal }),
+              usage: task.contextUsage,
+              // The turn's own message already carries the workspace context.
+              workspaceContext: input.includes(turnMessage)
+                ? ''
+                : workspaceContext,
+            })
+          } catch (error) {
+            if (isAbortError(error) || options?.signal?.aborted) {
+              throw error
+            }
+            task = await withEvent(
+              task,
+              createEvent({
+                detail: compactor.getFailureDetail(error),
+                label: compactor.label,
+                status: 'failed',
+                type: 'activity',
+              }),
+              store,
+              options,
+            )
+            return
+          }
+          await trace(
+            {
+              content: compacted.summary,
+              customType: 'context.compacted',
+              role: 'custom',
+              timestamp: Date.now(),
+            },
+            options,
+          )
+          ;({ input } = compacted)
+          previousResponseId = undefined
+          lastCompactionStep = step
+          const {
+            contextUsage: _contextUsage,
+            responseHistory: _responseHistory,
+            responseId: _responseId,
+            ...compactedTask
+          } = task
+          task = await withEvent(
+            compactedTask,
+            createEvent({
+              detail: compacted.detail,
+              label: compactor.label,
+              status: 'completed',
+              type: 'activity',
+            }),
+            store,
+            options,
+          )
+        }
+        for (; step < maxSteps; step++) {
           options?.signal?.throwIfAborted()
           const queued = steering.get(task.id) || []
           steering.delete(task.id)
@@ -284,6 +374,19 @@ export const createAgentChatApi = ({
                 role: 'user' as const,
               })),
             ]
+          }
+          if (
+            contextCompactor &&
+            (previousResponseId || task.responseHistory) &&
+            // A fresh chain needs a step to report usage before compacting again.
+            step - lastCompactionStep >= 2 &&
+            contextCompactor.shouldCompact({
+              input,
+              modelId: task.modelId,
+              usage: task.contextUsage,
+            })
+          ) {
+            await compactContext(contextCompactor)
           }
           const result = await backend.runStep({
             input,
