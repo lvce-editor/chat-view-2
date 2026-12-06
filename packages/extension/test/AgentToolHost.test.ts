@@ -1,5 +1,6 @@
 /* eslint-disable unicorn/no-await-expression-member */
 /* eslint-disable unicorn/max-nested-calls */
+import type { AgentDiagnosticsProvider } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import { expect, jest, test } from '@jest/globals'
 import {
   createAgentToolHost,
@@ -283,4 +284,211 @@ test('returns TypeScript execution errors as tool errors', async () => {
       name: 'execute_typescript',
     }),
   ).resolves.toEqual({ content: 'main failed', isError: true })
+})
+
+const typeError = {
+  columnIndex: 6,
+  message: "Type 'string' is not assignable to type 'number'.",
+  rowIndex: 2,
+  source: 'ts',
+  type: 'error',
+  uri: 'file:///workspace/src/a.ts',
+}
+
+test('get_diagnostics returns formatted diagnostics from the diagnostics provider', async () => {
+  const getDiagnostics = jest.fn<AgentDiagnosticsProvider['getDiagnostics']>(
+    async () => [
+      typeError,
+      {
+        columnIndex: 0,
+        message: 'Unused variable',
+        rowIndex: 0,
+        type: 'warning',
+        uri: 'file:///workspace/src/b.ts',
+      },
+    ],
+  )
+  const host = createAgentToolHost({
+    diagnosticsProvider: { getDiagnostics },
+    workspaceUriProvider: async () => 'file:///workspace',
+  })
+
+  await expect(
+    host.execute({
+      arguments: '{}',
+      callId: 'call-1',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual({
+    content:
+      "src/a.ts:3:7 error Type 'string' is not assignable to type 'number'. (ts)\nsrc/b.ts:1:1 warning Unused variable",
+    isError: false,
+  })
+  expect(getDiagnostics).toHaveBeenCalledWith()
+})
+
+test('get_diagnostics scopes diagnostics to a requested workspace uri', async () => {
+  const getDiagnostics = jest.fn<AgentDiagnosticsProvider['getDiagnostics']>(
+    async () => [typeError],
+  )
+  const host = createAgentToolHost({
+    diagnosticsProvider: { getDiagnostics },
+    workspaceUriProvider: async () => 'file:///workspace',
+  })
+
+  await expect(
+    host.execute({
+      arguments: JSON.stringify({ uri: 'file:///workspace/src/a.ts' }),
+      callId: 'call-1',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual({
+    content:
+      "src/a.ts:3:7 error Type 'string' is not assignable to type 'number'. (ts)",
+    isError: false,
+  })
+  expect(getDiagnostics).toHaveBeenCalledWith(['file:///workspace/src/a.ts'])
+
+  getDiagnostics.mockResolvedValueOnce([])
+  await expect(
+    host.execute({
+      arguments: JSON.stringify({ uri: 'file:///workspace/src/clean.ts' }),
+      callId: 'call-2',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual({
+    content: 'No diagnostics for src/clean.ts',
+    isError: false,
+  })
+})
+
+test.each(['file:///other/a.ts', 'file:///workspace/../outside.ts'])(
+  'get_diagnostics rejects uri outside the workspace %s',
+  async (uri) => {
+    const getDiagnostics = jest.fn<AgentDiagnosticsProvider['getDiagnostics']>(
+      async () => [],
+    )
+    const host = createAgentToolHost({
+      diagnosticsProvider: { getDiagnostics },
+      workspaceUriProvider: async () => 'file:///workspace',
+    })
+
+    const result = await host.execute({
+      arguments: JSON.stringify({ uri }),
+      callId: 'call-1',
+      name: 'get_diagnostics',
+    })
+
+    expect(result.isError).toBe(true)
+    expect(result.content).toContain('URI must stay inside the workspace')
+    expect(getDiagnostics).not.toHaveBeenCalled()
+  },
+)
+
+test('get_diagnostics limits long diagnostic lists', async () => {
+  const diagnostics = Array.from({ length: 205 }, (_, rowIndex) => ({
+    ...typeError,
+    rowIndex,
+  }))
+  const host = createAgentToolHost({
+    diagnosticsProvider: { getDiagnostics: async () => diagnostics },
+    workspaceUriProvider: async () => 'file:///workspace',
+  })
+
+  const result = await host.execute({
+    arguments: '{}',
+    callId: 'call-1',
+    name: 'get_diagnostics',
+  })
+
+  const lines = result.content.split('\n')
+  expect(lines).toHaveLength(201)
+  expect(lines.at(-1)).toBe(
+    '5 more diagnostics were omitted. Pass a uri to check one file.',
+  )
+})
+
+test('get_diagnostics describes the uri argument when a diagnostics provider is available', async () => {
+  const withProvider = createAgentToolHost({
+    diagnosticsProvider: { getDiagnostics: async () => [] },
+  })
+  const editorOnly = createAgentToolHost({
+    editorContextProvider: { getContext: async () => ({}) },
+  })
+
+  const definition = (await withProvider.getDefinitions()).find(
+    ({ name }) => name === 'get_diagnostics',
+  )
+  const legacyDefinition = (await editorOnly.getDefinitions()).find(
+    ({ name }) => name === 'get_diagnostics',
+  )
+
+  expect(definition?.description).not.toContain('unavailable')
+  expect(definition?.inputSchema).toEqual(
+    expect.objectContaining({
+      properties: { uri: { type: 'string' } },
+    }),
+  )
+  expect(legacyDefinition?.inputSchema).toEqual(
+    expect.objectContaining({ properties: {} }),
+  )
+})
+
+test('get_diagnostics keeps a clear unavailable message without a diagnostics provider', async () => {
+  await expect(
+    createAgentToolHost().execute({
+      arguments: '{}',
+      callId: 'call-1',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual({
+    content: 'Diagnostics are unavailable',
+    isError: true,
+  })
+
+  const editorOnly = createAgentToolHost({
+    editorContextProvider: {
+      getContext: async () => ({ diagnostics: ['a.ts:1:1: broken'] }),
+    },
+    workspaceUriProvider: async () => 'file:///workspace',
+  })
+  await expect(
+    editorOnly.execute({
+      arguments: '{}',
+      callId: 'call-2',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual({ content: 'a.ts:1:1: broken', isError: false })
+  await expect(
+    editorOnly.execute({
+      arguments: JSON.stringify({ uri: 'file:///workspace/a.ts' }),
+      callId: 'call-3',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual({
+    content:
+      'Diagnostics for a specific file are unavailable on this host. Call get_diagnostics without a uri to read the active editor diagnostics.',
+    isError: true,
+  })
+})
+
+test('get_diagnostics does not read workspace diagnostics without read access', async () => {
+  const getDiagnostics = jest.fn<AgentDiagnosticsProvider['getDiagnostics']>(
+    async () => [],
+  )
+  const host = createAgentToolHost({
+    diagnosticsProvider: { getDiagnostics },
+    fileSystemAccess: { allowRead: false, allowWrite: false, root: '.' },
+  })
+
+  const names = (await host.getDefinitions()).map(({ name }) => name)
+  expect(names).not.toContain('get_diagnostics')
+  await expect(
+    host.execute({
+      arguments: JSON.stringify({ uri: 'file:///workspace/a.ts' }),
+      callId: 'call-1',
+      name: 'get_diagnostics',
+    }),
+  ).resolves.toEqual(expect.objectContaining({ isError: true }))
+  expect(getDiagnostics).not.toHaveBeenCalled()
 })
