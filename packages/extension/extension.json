@@ -20,6 +20,52 @@
       "type": "string",
       "default": ""
     },
+    "chat2.providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique provider id, used in model ids such as custom/<id>/<model>."
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name in the model picker."
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["openai-compatible", "ollama", "lmstudio"],
+            "default": "openai-compatible"
+          },
+          "baseUrl": {
+            "type": "string",
+            "description": "API base URL, for example https://api.example.com/v1. Ollama defaults to http://localhost:11434 and LM Studio to http://localhost:1234/v1."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Optional extra request headers. These are stored in settings; use the API key command for secrets."
+          },
+          "apiKeyHeader": {
+            "type": "string",
+            "description": "Send the API key in this header instead of Authorization: Bearer."
+          },
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional fixed model list for providers without a model list endpoint."
+          }
+        },
+        "required": ["id"]
+      },
+      "default": [],
+      "description": "Model providers that Chat 2 calls directly, such as OpenAI-compatible APIs, Ollama or LM Studio. API keys are never stored here: run Chat 2: Set Model Provider API Key to save them in secret storage."
+    },
     "chat2.assistantMessageFontFamily": {
       "type": "string",
       "default": "Georgia, 'Times New Roman', serif",
@@ -121,7 +167,9 @@
     "onCommand:chat2.showAiNativeLayout",
     "onCommand:chat2.showIdeLayout",
     "onCommand:chat2.getQuickPickItems",
-    "onCommand:chat2.openQuickPickItem"
+    "onCommand:chat2.openQuickPickItem",
+    "onCommand:chat2.setProviderApiKey",
+    "onCommand:chat2.clearProviderApiKey"
   ],
   "rpc": [
     {
@@ -223,6 +271,14 @@
     {
       "id": "chat2.showIdeLayout",
       "label": "View: Open IDE Layout"
+    },
+    {
+      "id": "chat2.setProviderApiKey",
+      "label": "Chat 2: Set Model Provider API Key"
+    },
+    {
+      "id": "chat2.clearProviderApiKey",
+      "label": "Chat 2: Clear Model Provider API Key"
     },
     {
       "id": "chat2.getQuickPickItems",

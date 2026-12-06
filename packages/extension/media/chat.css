@@ -692,6 +692,10 @@
   opacity: 0.5;
 }
 
+.ChatModelOptionError {
+  white-space: normal;
+}
+
 .ChatDetailHeader {
   border-bottom: 1px solid var(--ChatBorder);
 }

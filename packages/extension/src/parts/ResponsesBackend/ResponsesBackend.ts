@@ -178,7 +178,7 @@ const mapInput = (input: AgentInput): Readonly<Record<string, unknown>> => {
   }
 }
 
-const getAgentInstructions = (options: AgentStepOptions): string =>
+export const getAgentInstructions = (options: AgentStepOptions): string =>
   options.tools.some((tool) => tool.name.startsWith(computerUseToolPrefix))
     ? `${defaultAgentInstructions}\n\n${computerUseInstructions}`
     : defaultAgentInstructions

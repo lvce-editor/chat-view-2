@@ -27,6 +27,8 @@ const isChatModel = (value: unknown): value is ChatModel => {
     typeof value.id === 'string' &&
     typeof value.label === 'string' &&
     typeof value.planEligible === 'boolean' &&
+    (value.unavailableReason === undefined ||
+      typeof value.unavailableReason === 'string') &&
     (value.thinkingModes === undefined ||
       (Array.isArray(value.thinkingModes) &&
         value.thinkingModes.every((mode) =>

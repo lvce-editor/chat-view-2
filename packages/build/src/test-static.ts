@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url'
 import { loadEnvFile } from 'node:process'
 import { setTimeout as delay } from 'node:timers/promises'
 import { chromium, firefox } from 'playwright'
+import { startMockProviderServer } from './mock-provider-server.ts'
 import { testComposerPaste } from './test-composer-paste.ts'
 import {
   startEvaluationProxy,
@@ -98,6 +99,7 @@ await new Promise<void>((resolve, reject) => {
   server.listen(0, '127.0.0.1', resolve)
 })
 let replay: EvaluationProxy | undefined
+const mockProvider = await startMockProviderServer(8789)
 try {
   const address = server.address()
   assert.ok(address && typeof address === 'object')
@@ -408,7 +410,8 @@ try {
         const url = route.request().url()
         if (
           new URL(url).origin !== origin &&
-          new URL(url).origin !== evaluation.origin
+          new URL(url).origin !== evaluation.origin &&
+          new URL(url).origin !== mockProvider.origin
         ) {
           externalRequests.push(url)
           await route.abort()
@@ -557,6 +560,7 @@ try {
     await browser.close()
   }
 } finally {
+  await mockProvider.close()
   await replay?.close()
   await new Promise<void>((resolve, reject) => {
     server.close((error) => (error ? reject(error) : resolve()))

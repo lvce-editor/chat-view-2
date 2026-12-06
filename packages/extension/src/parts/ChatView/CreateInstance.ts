@@ -46,6 +46,7 @@ import {
   parseChatTaskHash,
 } from '../ChatSessionUrl/ChatSessionUrl.ts'
 import { createEvent, setStatus } from '../ChatTask/ChatTask.ts'
+import { isSameCustomProviders } from '../CustomProviders/CustomProviders.ts'
 import {
   createDefaultChatApi,
   type DefaultChatApiOptions,
@@ -480,7 +481,11 @@ const isSameBackendConfiguration = (
     oldConfiguration.openAiWebSearch === newConfiguration.openAiWebSearch &&
     oldConfiguration.titleModelId === newConfiguration.titleModelId &&
     oldConfiguration.baseUrl === newConfiguration.baseUrl &&
-    oldConfiguration.responseMethod === newConfiguration.responseMethod
+    oldConfiguration.responseMethod === newConfiguration.responseMethod &&
+    isSameCustomProviders(
+      oldConfiguration.providers,
+      newConfiguration.providers,
+    )
   )
 }
 

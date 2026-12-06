@@ -14,6 +14,8 @@ export interface ChatModel {
   readonly label: string
   readonly planEligible: boolean
   readonly thinkingModes?: readonly ('low' | 'medium' | 'high')[]
+  // Explains why an unavailable model, such as an unreachable provider, cannot be used.
+  readonly unavailableReason?: string
 }
 
 export interface ChatChangedFile {

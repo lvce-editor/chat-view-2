@@ -22,6 +22,10 @@ import {
   toggleActiveChatViewSessionsList,
 } from '../ChatView/CreateInstance.ts'
 import { headlessChatCommands } from '../HeadlessChat/HeadlessChat.ts'
+import {
+  clearProviderApiKey,
+  setProviderApiKey,
+} from '../ProviderApiKeys/ProviderApiKeys.ts'
 
 const state = {
   activationPromise: undefined as Promise<void> | undefined,
@@ -136,6 +140,18 @@ const activateMain = async (): Promise<void> => {
       return copyActiveChatViewComponentState()
     },
     id: 'chat2.copyComponentState',
+  })
+  registerCommand({
+    execute(providerId?: unknown, apiKey?: unknown) {
+      return setProviderApiKey({ apiKey, providerId })
+    },
+    id: 'chat2.setProviderApiKey',
+  })
+  registerCommand({
+    execute(providerId?: unknown) {
+      return clearProviderApiKey({ providerId })
+    },
+    id: 'chat2.clearProviderApiKey',
   })
   registerCommand({
     execute() {

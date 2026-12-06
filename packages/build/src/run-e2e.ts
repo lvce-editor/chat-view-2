@@ -6,6 +6,7 @@ import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { loadEnvFile } from 'node:process'
 import { startEvaluationProxy } from '../../evaluation/src/Proxy.ts'
+import { startMockProviderServer } from './mock-provider-server.ts'
 import { root } from './root.ts'
 import './build-extension.ts'
 
@@ -44,6 +45,7 @@ const proxy = await startEvaluationProxy({
   upstreamBaseUrl:
     process.env.EVALUATION_UPSTREAM_URL || 'http://127.0.0.1:1/api/v1',
 })
+const mockProvider = await startMockProviderServer(8789)
 try {
   const cli = createRequire(join(root, 'packages/e2e/package.json')).resolve(
     '@lvce-editor/test-with-playwright/bin/test-with-playwright.js',
@@ -113,6 +115,7 @@ try {
     if (process.exitCode !== 0) break
   }
 } finally {
+  await mockProvider.close()
   await proxy.close()
   if (desktopWorkspace) {
     await rm(desktopWorkspace, { recursive: true, force: true })

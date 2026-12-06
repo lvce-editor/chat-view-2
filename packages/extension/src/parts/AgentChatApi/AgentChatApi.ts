@@ -16,6 +16,7 @@ import type {
 import type { TaskStore } from '../TaskStore/TaskStore.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
+import { isCustomProviderModel } from '../CustomProviders/CustomProviders.ts'
 import {
   isTaskExecuting,
   tryWithTaskExecution,
@@ -688,7 +689,9 @@ export const createAgentChatApi = ({
           if (
             !titleModelId ||
             !backend.generateTitle ||
-            isConnectedClaudeModel(modelId)
+            isConnectedClaudeModel(modelId) ||
+            // Never send prompts for a user-selected provider to the Lvce backend.
+            isCustomProviderModel(modelId)
           ) {
             return
           }
