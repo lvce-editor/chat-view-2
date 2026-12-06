@@ -25,6 +25,10 @@ import {
   hasCommandExecutor,
 } from '../NodeCommandExecutor/DesktopCommandExecutor.ts'
 import { executeTypeScript } from '../TypeScriptEvaluationWorker/TypeScriptEvaluationWorker.ts'
+import {
+  getWorkspaceDiagnostics,
+  hasWorkspaceDiagnostics,
+} from './WorkspaceDiagnostics.ts'
 import { readWorkspaceFile, writeWorkspaceFile } from './WorkspaceFiles.ts'
 
 interface Rpc {
@@ -42,6 +46,7 @@ interface CommandOptions {
 
 interface Capabilities {
   readonly commandExecutor: boolean
+  readonly diagnostics: boolean
   readonly editorContext: boolean
 }
 
@@ -95,11 +100,17 @@ const getRpc = (): Promise<Rpc> => {
       async 'ChatToolWorkerHost.getCapabilities'(
         workspaceUri?: string,
       ): Promise<Capabilities> {
+        const [commandExecutor, diagnostics] = await Promise.all([
+          hasCommandExecutor(workspaceUri),
+          hasWorkspaceDiagnostics(),
+        ])
         return {
-          commandExecutor: await hasCommandExecutor(workspaceUri),
+          commandExecutor,
+          diagnostics,
           editorContext: true,
         }
       },
+      'ChatToolWorkerHost.getDiagnostics': getWorkspaceDiagnostics,
       async 'ChatToolWorkerHost.getEditorContext'(): Promise<AgentEditorContext> {
         const editor = await getActiveEditor()
         if (!editor) {

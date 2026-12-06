@@ -103,6 +103,23 @@ export interface AgentEditorContextProvider {
   readonly getContext: () => Promise<AgentEditorContext>
 }
 
+export interface AgentDiagnostic {
+  readonly columnIndex: number
+  readonly message: string
+  readonly rowIndex: number
+  readonly source?: string
+  readonly type?: string
+  readonly uri: string
+}
+
+export interface AgentDiagnosticsProvider {
+  // Runs the editor's diagnostic providers for the given absolute uris, or for
+  // all open editors when uris is omitted.
+  readonly getDiagnostics: (
+    uris?: readonly string[],
+  ) => Promise<readonly AgentDiagnostic[]>
+}
+
 export interface AgentVerificationResult {
   readonly checksPassed: number
   readonly failed: boolean
@@ -117,6 +134,7 @@ export interface AgentFileSystemAccess {
 
 export interface AgentToolHostOptions {
   readonly commandExecutor?: AgentCommandExecutor
+  readonly diagnosticsProvider?: AgentDiagnosticsProvider
   readonly editorContextProvider?: AgentEditorContextProvider
   readonly externalToolHost?: AgentExternalToolHost
   readonly fileSystem?: AgentFileSystem
@@ -186,6 +204,23 @@ const readToolNames = new Set([
   'search_workspace',
 ])
 const writeToolNames = new Set(['apply_patch'])
+const maximumDiagnostics = 200
+
+// Used when a host can read diagnostics for any workspace file. Without such a
+// host, get_diagnostics keeps its original definition (active editor only), so
+// recorded evaluation requests stay unchanged.
+const diagnosticsDefinition: AgentToolDefinition = {
+  description:
+    'Report diagnostics (for example type errors and lint problems) from the editor diagnostic providers, as `path:line:column severity message` lines. Pass the absolute workspace file URI in "uri" to check one file, including files that are not open, for example after editing it. Omit "uri" to check all open editors.',
+  inputSchema: {
+    additionalProperties: false,
+    properties: {
+      uri: { type: 'string' },
+    },
+    type: 'object',
+  },
+  name: 'get_diagnostics',
+}
 
 const unavailable = async (): Promise<never> => {
   throw new Error('Workspace file system access is unavailable')
@@ -368,8 +403,41 @@ const failure = (error: unknown): AgentToolResult => ({
   isError: true,
 })
 
+const formatDiagnostic = (
+  diagnostic: AgentDiagnostic,
+  workspace: string | undefined,
+): string => {
+  let location = diagnostic.uri
+  if (workspace) {
+    try {
+      location = getWorkspaceRelativePath(workspace, diagnostic.uri)
+    } catch {
+      // Keep the absolute uri for diagnostics reported outside the workspace.
+    }
+  }
+  const severity = diagnostic.type || 'error'
+  const source = diagnostic.source ? ` (${diagnostic.source})` : ''
+  return `${location}:${diagnostic.rowIndex + 1}:${diagnostic.columnIndex + 1} ${severity} ${diagnostic.message}${source}`
+}
+
+const formatDiagnostics = (
+  diagnostics: readonly AgentDiagnostic[],
+  workspace: string | undefined,
+): string => {
+  const lines = diagnostics
+    .slice(0, maximumDiagnostics)
+    .map((diagnostic) => formatDiagnostic(diagnostic, workspace))
+  if (diagnostics.length > maximumDiagnostics) {
+    lines.push(
+      `${diagnostics.length - maximumDiagnostics} more diagnostics were omitted. Pass a uri to check one file.`,
+    )
+  }
+  return lines.join('\n')
+}
+
 export const createAgentToolHost = ({
   commandExecutor,
+  diagnosticsProvider: workspaceDiagnosticsProvider,
   editorContextProvider,
   externalToolHost,
   fileSystem = defaultFileSystem,
@@ -388,27 +456,38 @@ export const createAgentToolHost = ({
     fileSystemAccess.allowWrite
   const allowWrite =
     fileSystemAccess === undefined || fileSystemAccess.allowWrite
+  // Diagnostics for arbitrary workspace files reveal file contents, so they
+  // follow the read permission of the sandbox.
+  const diagnosticsProvider = allowRead
+    ? workspaceDiagnosticsProvider
+    : undefined
   let changedFiles = new Map<string, ChatChangedFile>()
   let snapshots = new Map<string, FileSnapshot>()
   const observedContents = new Map<string, string>()
-  const availableDefinitions = definitions.filter((definition) => {
-    if (definition.name === 'execute_typescript') {
-      return typeScriptExecutor !== unavailableTypeScript
-    }
-    if (readToolNames.has(definition.name)) {
-      return allowRead
-    }
-    if (writeToolNames.has(definition.name)) {
-      return allowWrite
-    }
-    if (definition.name === 'run_command') {
-      return Boolean(commandExecutor)
-    }
-    if (definition.name === 'get_diagnostics') {
-      return Boolean(editorContextProvider)
-    }
-    return true
-  })
+  const availableDefinitions = (definitions as readonly AgentToolDefinition[])
+    .filter((definition) => {
+      if (definition.name === 'execute_typescript') {
+        return typeScriptExecutor !== unavailableTypeScript
+      }
+      if (readToolNames.has(definition.name)) {
+        return allowRead
+      }
+      if (writeToolNames.has(definition.name)) {
+        return allowWrite
+      }
+      if (definition.name === 'run_command') {
+        return Boolean(commandExecutor)
+      }
+      if (definition.name === 'get_diagnostics') {
+        return Boolean(diagnosticsProvider || editorContextProvider)
+      }
+      return true
+    })
+    .map((definition) =>
+      diagnosticsProvider && definition.name === 'get_diagnostics'
+        ? diagnosticsDefinition
+        : definition,
+    )
   const externalDefinitions = externalToolHost?.getDefinitions() || []
 
   const getEditorContext = async (): Promise<AgentEditorContext> => {
@@ -424,6 +503,44 @@ export const createAgentToolHost = ({
       }
     }
     return context
+  }
+
+  const getOptionalWorkspaceBase = async (): Promise<string | undefined> => {
+    try {
+      return await getWorkspaceBase(workspaceUriProvider)
+    } catch {
+      return undefined
+    }
+  }
+
+  const getDiagnostics = async (uri: unknown): Promise<string> => {
+    if (uri !== undefined && typeof uri !== 'string') {
+      throw new TypeError('get_diagnostics uri must be a string')
+    }
+    if (!diagnosticsProvider) {
+      if (uri !== undefined) {
+        throw new Error(
+          'Diagnostics for a specific file are unavailable on this host. Call get_diagnostics without a uri to read the active editor diagnostics.',
+        )
+      }
+      if (!editorContextProvider) {
+        throw new Error('Diagnostics are unavailable')
+      }
+      const context = await getEditorContext()
+      return context.diagnostics?.join('\n') || 'No visible diagnostics'
+    }
+    if (uri === undefined) {
+      const workspace = await getOptionalWorkspaceBase()
+      const diagnostics = await diagnosticsProvider.getDiagnostics()
+      return diagnostics.length > 0
+        ? formatDiagnostics(diagnostics, workspace)
+        : 'No diagnostics in open editors'
+    }
+    const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
+    const diagnostics = await diagnosticsProvider.getDiagnostics([target.uri])
+    return diagnostics.length > 0
+      ? formatDiagnostics(diagnostics, target.base)
+      : `No diagnostics for ${target.relativePath}`
   }
 
   const searchWorkspace = async (
@@ -652,13 +769,7 @@ export const createAgentToolHost = ({
           )
         }
         if (call.name === 'get_diagnostics') {
-          if (!editorContextProvider) {
-            return failure(new Error('Diagnostics are unavailable'))
-          }
-          const context = await getEditorContext()
-          return success(
-            context.diagnostics?.join('\n') || 'No visible diagnostics',
-          )
+          return success(await getDiagnostics(args.uri))
         }
         if (call.name === 'run_command') {
           if (!commandExecutor || typeof args.command !== 'string') {

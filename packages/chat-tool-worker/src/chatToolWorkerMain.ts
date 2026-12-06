@@ -2,6 +2,8 @@
 import { WebWorkerRpcClient } from '@lvce-editor/rpc'
 import type {
   AgentCommandExecutor,
+  AgentDiagnostic,
+  AgentDiagnosticsProvider,
   AgentEditorContextProvider,
   AgentExternalToolHost,
   AgentFileSystem,
@@ -144,6 +146,13 @@ const createRemoteEditorContextProvider = (): AgentEditorContextProvider => ({
     }>,
 })
 
+const createRemoteDiagnosticsProvider = (): AgentDiagnosticsProvider => ({
+  getDiagnostics: (uris) =>
+    getParentRpc().invoke('ChatToolWorkerHost.getDiagnostics', uris) as Promise<
+      readonly AgentDiagnostic[]
+    >,
+})
+
 const createSession = async (
   sessionId: string,
   options: SessionOptions = {},
@@ -160,6 +169,7 @@ const createSession = async (
       options.workspaceUri,
     ) as Promise<{
       readonly commandExecutor: boolean
+      readonly diagnostics?: boolean
       readonly editorContext: boolean
     }>,
   ])
@@ -168,6 +178,9 @@ const createSession = async (
     createAgentToolHost({
       ...(capabilities.commandExecutor && {
         commandExecutor: createRemoteCommandExecutor(options.workspaceUri),
+      }),
+      ...(capabilities.diagnostics && {
+        diagnosticsProvider: createRemoteDiagnosticsProvider(),
       }),
       ...(capabilities.editorContext && {
         editorContextProvider: createRemoteEditorContextProvider(),
