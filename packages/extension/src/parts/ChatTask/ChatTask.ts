@@ -1,4 +1,4 @@
-/* eslint-disable prefer-destructuring, unicorn/no-break-in-nested-loop */
+/* eslint-disable prefer-destructuring, unicorn/no-break-in-nested-loop, unicorn/prefer-minimal-ternary */
 import type {
   ChatActivityEvent,
   ChatAssistantMessageEvent,
