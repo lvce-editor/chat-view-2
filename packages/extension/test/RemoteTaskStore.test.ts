@@ -237,3 +237,75 @@ test('token refresh cannot retry chat content under a different account', async 
   expect(posts).toBe(1)
   expect(state.saved.size).toBe(0)
 })
+
+test('a rejected refreshed token requires login with a specific reason instead of the raw server error', async () => {
+  const state = setup()
+  const onLoginRequired = jest.fn()
+  const refreshAccessToken = jest.fn(
+    async (_rejectedToken?: string) => 'fresh-token',
+  )
+  await expect(
+    createAccountTaskStore({
+      ...state.options,
+      accessToken: 'expired-token',
+      fetch: async (_url, init) => {
+        const { Authorization } = init?.headers as Record<string, string>
+        return Response.json(
+          Authorization === 'Bearer expired-token'
+            ? { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' }
+            : { code: 'E_INVALID_TOKEN', error: 'Invalid or expired token' },
+          { status: 401 },
+        )
+      },
+      onLoginRequired,
+      refreshAccessToken,
+    }),
+  ).rejects.toThrow(
+    'The access token has expired. A new access token was obtained with the refresh token, but the server rejected it too: the access token is invalid. Please log in again.',
+  )
+  expect(refreshAccessToken).toHaveBeenCalledWith('expired-token')
+  expect(onLoginRequired).toHaveBeenCalledTimes(1)
+})
+
+test('a failed refresh names the refresh failure', async () => {
+  const state = setup()
+  const onLoginRequired = jest.fn()
+  await expect(
+    createAccountTaskStore({
+      ...state.options,
+      fetch: async () =>
+        Response.json(
+          { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' },
+          { status: 401 },
+        ),
+      onLoginRequired,
+      refreshAccessToken: async () => {
+        throw new Error('refresh token already used')
+      },
+    }),
+  ).rejects.toThrow(
+    'The access token has expired, and renewing it with the refresh token failed: refresh token already used. Please log in again.',
+  )
+  expect(onLoginRequired).toHaveBeenCalledTimes(1)
+})
+
+test('an expired token is renewed transparently before listing chats', async () => {
+  const state = setup()
+  const original = state.options.fetch
+  const store = await createAccountTaskStore({
+    ...state.options,
+    accessToken: 'expired-token',
+    fetch: async (url, init) => {
+      const { Authorization } = init?.headers as Record<string, string>
+      if (Authorization === 'Bearer expired-token') {
+        return Response.json(
+          { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' },
+          { status: 401 },
+        )
+      }
+      return original(url, init)
+    },
+    refreshAccessToken: async () => 'fresh-token',
+  })
+  await expect(store.list(20)).resolves.toEqual([])
+})

@@ -3543,6 +3543,40 @@ test.each(['models', 'request'])(
   },
 )
 
+test('the Login screen states why the session could not be renewed', async () => {
+  jest.useFakeTimers()
+  const reason =
+    'The access token has expired, and renewing it with the refresh token failed: refresh token already used. Please log in again.'
+  let rejectAuthentication: ((reason?: string) => void) | undefined
+  const api = createMockChatApi(0)
+  const instance = await createInstance(
+    createViewContext(undefined),
+    undefined,
+    undefined,
+    undefined,
+    {
+      async createApi(options) {
+        rejectAuthentication = options.onLoginRequired
+        return api
+      },
+      resolveConfiguration: async () => ({
+        accessToken: 'expired-token',
+        baseUrl: 'https://backend.example.com',
+        responseMethod: 'http',
+      }),
+    },
+  )
+  try {
+    rejectAuthentication?.(reason)
+    expect(instance.getState().loginRequired).toBe(true)
+    expect(getText(instance.render())).toContain(reason)
+    expect(getText(instance.render())).not.toContain('Invalid or expired token')
+  } finally {
+    instance.dispose?.()
+    jest.useRealTimers()
+  }
+})
+
 test('AI-native view keeps sessions visible while changing the active conversation', async () => {
   const instance = await createTestInstance()
   const state = instance.getState() as { focusMode: boolean }

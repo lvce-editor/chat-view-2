@@ -6,7 +6,10 @@ export interface BackendConfiguration {
   readonly baseUrl: string
   readonly loginRequired?: boolean
   readonly openAiWebSearch?: boolean
-  readonly refreshAccessToken?: () => Promise<string>
+  // Renews the access token after `rejectedToken` was rejected. All backend
+  // clients share one refresh, because the refresh token rotates: refreshing
+  // twice with the same refresh token revokes the whole login.
+  readonly refreshAccessToken?: (rejectedToken?: string) => Promise<string>
   readonly responseMethod: 'http' | 'websocket'
   readonly titleModelId?: string
   readonly useMockBackend?: boolean
@@ -92,6 +95,38 @@ const resolveAccessToken = async (
   }
 }
 
+const createAccessTokenRefresher = (
+  host: BackendConfigurationHost,
+  initialAccessToken: string,
+): ((rejectedToken?: string) => Promise<string>) => {
+  let latestAccessToken = initialAccessToken
+  let pending: Promise<string> | undefined
+  return async (rejectedToken?: string): Promise<string> => {
+    if (pending) {
+      return pending
+    }
+    // Another client already replaced the rejected token.
+    if (
+      rejectedToken !== undefined &&
+      latestAccessToken &&
+      latestAccessToken !== rejectedToken
+    ) {
+      return latestAccessToken
+    }
+    pending = (async (): Promise<string> => {
+      try {
+        latestAccessToken = getString(
+          await host.getAccessToken({ refresh: 'always' }),
+        )
+        return latestAccessToken
+      } finally {
+        pending = undefined
+      }
+    })()
+    return pending
+  }
+}
+
 const normalizeBackendUrl = (value: string): string => {
   let end = value.length
   while (end > 0 && value[end - 1] === '/') {
@@ -156,8 +191,7 @@ export const resolveBackendConfiguration = async (
     titleModelId: getTitleModelId(titleModelId),
     ...(usesEditorBackend && {
       accountStorage: true,
-      refreshAccessToken: async (): Promise<string> =>
-        getString(await host.getAccessToken({ refresh: 'always' })),
+      refreshAccessToken: createAccessTokenRefresher(host, accessToken),
     }),
     ...(usesEditorBackend && !accessToken && { loginRequired: true }),
   }
