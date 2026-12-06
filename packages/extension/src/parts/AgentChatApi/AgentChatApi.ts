@@ -13,15 +13,13 @@ import type {
   ChatTaskEvent,
   ChatTraceMessage,
 } from '../ChatApi/ChatApi.ts'
+import type {
+  CompactResult,
+  ContextCompactor,
+} from '../ContextCompaction/ContextCompaction.ts'
 import type { TaskStore } from '../TaskStore/TaskStore.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
-import {
-  getCompactedInput,
-  getContextWindow as getDefaultContextWindow,
-  getSummaryRequestInput,
-  shouldCompact,
-} from '../ContextCompaction/ContextCompaction.ts'
 import { isCustomProviderModel } from '../CustomProviders/CustomProviders.ts'
 import {
   isTaskExecuting,
@@ -32,12 +30,12 @@ import {
 export interface AgentChatApiOptions {
   readonly backend: AgentBackend
   // Summarizes older turns when a conversation nears the model context window.
-  readonly contextCompaction?: boolean
+  // Injected so bundles without it (such as subagent workers) stay small.
+  readonly contextCompactor?: ContextCompactor
   readonly createToolHost?: (
     task: ChatTask,
     options?: ChatRunOptions,
   ) => Promise<AgentToolHost>
-  readonly getContextWindow?: (modelId: string) => number
   readonly maxSteps?: number
   readonly store: TaskStore
   readonly titleModelId?: string
@@ -168,8 +166,6 @@ const executeCalls = async (
   return results
 }
 
-const compactionLabel = 'Compacting conversation context'
-
 const steering = new Map<
   string,
   {
@@ -180,9 +176,8 @@ const steering = new Map<
 
 export const createAgentChatApi = ({
   backend,
-  contextCompaction = true,
+  contextCompactor,
   createToolHost,
-  getContextWindow = getDefaultContextWindow,
   maxSteps = 30,
   store,
   titleModelId,
@@ -272,37 +267,37 @@ export const createAgentChatApi = ({
         let step = 0
         // Replaces the chained or replayed history with a model-written summary.
         // On failure the full history is kept and the step runs unchanged.
-        const compactContext = async (): Promise<void> => {
+        const compactContext = async (
+          compactor: ContextCompactor,
+        ): Promise<void> => {
           task = await withEvent(
             task,
             createEvent({
-              label: compactionLabel,
+              label: compactor.label,
               status: 'running',
               type: 'activity',
             }),
             store,
             options,
           )
-          const compactedTokens = task.contextUsage
-            ? task.contextUsage.inputTokens + task.contextUsage.outputTokens
-            : 0
-          let summary: string
+          let compacted: CompactResult
           try {
-            const summaryResult = await backend.runStep({
-              input: getSummaryRequestInput(input),
+            compacted = await compactor.compact({
+              backend,
+              events: task.events,
+              input,
               modelId: task.modelId,
-              onTextDelta() {},
               ...(previousResponseId && { previousResponseId }),
               ...(task.responseHistory && {
                 responseHistory: task.responseHistory,
               }),
               ...(options?.signal && { signal: options.signal }),
-              tools: [],
+              usage: task.contextUsage,
+              // The turn's own message already carries the workspace context.
+              workspaceContext: input.includes(turnMessage)
+                ? ''
+                : workspaceContext,
             })
-            summary = summaryResult.text.trim()
-            if (!summary || summaryResult.toolCalls.length > 0) {
-              throw new Error('The model returned no summary')
-            }
           } catch (error) {
             if (isAbortError(error) || options?.signal?.aborted) {
               throw error
@@ -310,8 +305,8 @@ export const createAgentChatApi = ({
             task = await withEvent(
               task,
               createEvent({
-                detail: `Kept the full conversation because summarizing failed: ${error instanceof Error ? error.message : String(error)}`,
-                label: compactionLabel,
+                detail: compactor.getFailureDetail(error),
+                label: compactor.label,
                 status: 'failed',
                 type: 'activity',
               }),
@@ -322,21 +317,14 @@ export const createAgentChatApi = ({
           }
           await trace(
             {
-              content: summary,
+              content: compacted.summary,
               customType: 'context.compacted',
               role: 'custom',
               timestamp: Date.now(),
             },
             options,
           )
-          input = getCompactedInput({
-            events: task.events,
-            input,
-            summary,
-            workspaceContext: input.includes(turnMessage)
-              ? ''
-              : workspaceContext,
-          })
+          ;({ input } = compacted)
           previousResponseId = undefined
           lastCompactionStep = step
           const {
@@ -348,8 +336,8 @@ export const createAgentChatApi = ({
           task = await withEvent(
             compactedTask,
             createEvent({
-              detail: `Summarized about ${compactedTokens.toLocaleString('en-US')} tokens of earlier conversation.`,
-              label: compactionLabel,
+              detail: compacted.detail,
+              label: compactor.label,
               status: 'completed',
               type: 'activity',
             }),
@@ -388,17 +376,17 @@ export const createAgentChatApi = ({
             ]
           }
           if (
-            contextCompaction &&
+            contextCompactor &&
             (previousResponseId || task.responseHistory) &&
             // A fresh chain needs a step to report usage before compacting again.
             step - lastCompactionStep >= 2 &&
-            shouldCompact({
-              contextWindow: getContextWindow(task.modelId),
+            contextCompactor.shouldCompact({
               input,
+              modelId: task.modelId,
               usage: task.contextUsage,
             })
           ) {
-            await compactContext()
+            await compactContext(contextCompactor)
           }
           const result = await backend.runStep({
             input,

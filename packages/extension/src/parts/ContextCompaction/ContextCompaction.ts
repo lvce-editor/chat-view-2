@@ -1,4 +1,6 @@
+/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type {
+  AgentBackend,
   AgentInput,
   AgentInputMessage,
 } from '../AgentBackend/AgentBackend.ts'
@@ -189,3 +191,81 @@ export const getCompactedInput = ({
     },
   ]
 }
+
+export interface CompactOptions {
+  readonly backend: AgentBackend
+  readonly events: readonly ChatTaskEvent[]
+  readonly input: readonly AgentInput[]
+  readonly modelId: string
+  readonly previousResponseId?: string
+  readonly responseHistory?: readonly Readonly<Record<string, unknown>>[]
+  readonly signal?: AbortSignal
+  readonly usage: ChatTokenUsage | undefined
+  readonly workspaceContext: string
+}
+
+export interface CompactResult {
+  readonly detail: string
+  readonly input: readonly AgentInput[]
+  readonly summary: string
+}
+
+export interface ContextCompactor {
+  // Summarizes the chained or replayed history and returns the input for a
+  // fresh request. Throws when the summary cannot be created.
+  readonly compact: (options: CompactOptions) => Promise<CompactResult>
+  readonly getFailureDetail: (error: unknown) => string
+  readonly label: string
+  readonly shouldCompact: (options: {
+    readonly input: readonly AgentInput[]
+    readonly modelId: string
+    readonly usage: ChatTokenUsage | undefined
+  }) => boolean
+}
+
+const noop = (): void => {}
+
+export const createContextCompactor = ({
+  getContextWindow: getWindow = getContextWindow,
+}: {
+  readonly getContextWindow?: (modelId: string) => number
+} = {}): ContextCompactor => ({
+  async compact({
+    backend,
+    events,
+    input,
+    modelId,
+    previousResponseId,
+    responseHistory,
+    signal,
+    usage,
+    workspaceContext,
+  }): Promise<CompactResult> {
+    const result = await backend.runStep({
+      input: getSummaryRequestInput(input),
+      modelId,
+      onTextDelta: noop,
+      ...(previousResponseId && { previousResponseId }),
+      ...(responseHistory && { responseHistory }),
+      ...(signal && { signal }),
+      tools: [],
+    })
+    const summary = result.text.trim()
+    if (!summary || result.toolCalls.length > 0) {
+      throw new Error('The model returned no summary')
+    }
+    const tokens = usage ? usage.inputTokens + usage.outputTokens : 0
+    return {
+      detail: `Summarized about ${tokens.toLocaleString('en-US')} tokens of earlier conversation.`,
+      input: getCompactedInput({ events, input, summary, workspaceContext }),
+      summary,
+    }
+  },
+  getFailureDetail(error): string {
+    return `Kept the full conversation because summarizing failed: ${error instanceof Error ? error.message : String(error)}`
+  },
+  label: 'Compacting conversation context',
+  shouldCompact({ input, modelId, usage }): boolean {
+    return shouldCompact({ contextWindow: getWindow(modelId), input, usage })
+  },
+})

@@ -4,7 +4,10 @@ import { expect, jest, test } from '@jest/globals'
 import type { AgentBackend } from '../src/parts/AgentBackend/AgentBackend.ts'
 import type { ChatTask } from '../src/parts/ChatApi/ChatApi.ts'
 import { createAgentChatApi } from '../src/parts/AgentChatApi/AgentChatApi.ts'
-import { summaryInstructions } from '../src/parts/ContextCompaction/ContextCompaction.ts'
+import {
+  createContextCompactor,
+  summaryInstructions,
+} from '../src/parts/ContextCompaction/ContextCompaction.ts'
 import { createResponsesBackend } from '../src/parts/ResponsesBackend/ResponsesBackend.ts'
 import { createMemoryTaskStore } from '../src/parts/TaskStore/TaskStore.ts'
 
@@ -41,6 +44,10 @@ const createToolHost = (): AgentToolHost => ({
 
 const listModels = async () => []
 
+const contextCompactor = createContextCompactor({
+  getContextWindow: () => 1000,
+})
+
 const getCompactionEvents = (task: ChatTask) =>
   task.events.filter(
     (event) =>
@@ -72,7 +79,7 @@ test('resets an OpenAI response chain with a summary near the context window', a
     })
   const api = createAgentChatApi({
     backend: { listModels, runStep },
-    getContextWindow: () => 1000,
+    contextCompactor,
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
@@ -145,7 +152,7 @@ test('does not change requests below the compaction threshold', async () => {
     })
   const api = createAgentChatApi({
     backend: { listModels, runStep },
-    getContextWindow: () => 1000,
+    contextCompactor,
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
@@ -183,7 +190,7 @@ test('keeps the full history when the summary request fails', async () => {
     })
   const api = createAgentChatApi({
     backend: { listModels, runStep },
-    getContextWindow: () => 1000,
+    contextCompactor,
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
@@ -225,7 +232,7 @@ test('stops instead of continuing when compaction is aborted', async () => {
     })
   const api = createAgentChatApi({
     backend: { listModels, runStep },
-    getContextWindow: () => 1000,
+    contextCompactor,
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
@@ -259,7 +266,7 @@ test('compacts before a follow-up message and keeps its attachments', async () =
     })
   const api = createAgentChatApi({
     backend: { listModels, runStep },
-    getContextWindow: () => 1000,
+    contextCompactor,
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
@@ -319,7 +326,7 @@ test('does not compact again before a compacted request reports usage', async ()
     })
   const api = createAgentChatApi({
     backend: { listModels, runStep },
-    getContextWindow: () => 1000,
+    contextCompactor,
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
@@ -386,6 +393,7 @@ test('replays a compacted Claude history without orphaned tool items', async () 
       baseUrl: 'https://backend.example.com',
       fetch: fetchMock,
     }),
+    contextCompactor: createContextCompactor(),
     store: createMemoryTaskStore(),
     toolHost: createToolHost(),
   })
