@@ -205,6 +205,8 @@ const readToolNames = new Set([
 ])
 const writeToolNames = new Set(['apply_patch'])
 const maximumDiagnostics = 200
+const instructionsFileName = 'AGENTS.md'
+const maximumInstructionCharacters = 16_000
 
 // Used when a host can read diagnostics for any workspace file. Without such a
 // host, get_diagnostics keeps its original definition (active editor only), so
@@ -464,6 +466,9 @@ export const createAgentToolHost = ({
   let changedFiles = new Map<string, ChatChangedFile>()
   let snapshots = new Map<string, FileSnapshot>()
   const observedContents = new Map<string, string>()
+  // Subdirectories already checked for nested AGENTS.md files in this turn.
+  // The root AGENTS.md is part of the workspace context instead.
+  const checkedInstructionDirectories = new Set<string>()
   const availableDefinitions = (definitions as readonly AgentToolDefinition[])
     .filter((definition) => {
       if (definition.name === 'execute_typescript') {
@@ -607,6 +612,60 @@ export const createAgentToolHost = ({
       : `No matches for ${JSON.stringify(query)}`
   }
 
+  // Loads AGENTS.md files from the subdirectories containing a file the agent
+  // reads or edits, outermost first, so the model sees each one once per turn.
+  const getNestedInstructions = async (
+    target: Readonly<{ base: string; relativePath: string }>,
+  ): Promise<string> => {
+    const segments = target.relativePath.split('/')
+    const sections: string[] = []
+    for (let depth = 1; depth < segments.length; depth++) {
+      if (ignoredDirectories.has(segments[depth - 1] || '')) {
+        break
+      }
+      const directory = segments.slice(0, depth).join('/')
+      if (checkedInstructionDirectories.has(directory)) {
+        continue
+      }
+      checkedInstructionDirectories.add(directory)
+      const path = `${directory}/${instructionsFileName}`
+      if (path === target.relativePath) {
+        // The agent is reading this AGENTS.md file directly.
+        continue
+      }
+      try {
+        const entries = await fileSystem.readDirWithFileTypes(
+          toWorkspaceUri(target.base, `${directory}/`),
+        )
+        if (
+          entries.every(
+            (entry) =>
+              entry.name !== instructionsFileName || entry.type !== fileType,
+          )
+        ) {
+          continue
+        }
+        const contents = await fileSystem.readFile(
+          toWorkspaceUri(target.base, path),
+        )
+        sections.push(
+          `Instructions from ${path} apply to files in ${directory}/. Follow them in addition to the root AGENTS.md; more deeply nested AGENTS.md files take precedence:\n${contents.slice(0, maximumInstructionCharacters)}`,
+        )
+      } catch {
+        // Missing directories (for new files) and unreadable files are skipped.
+      }
+    }
+    return sections.join('\n\n')
+  }
+
+  const withNestedInstructions = async (
+    content: string,
+    target: Readonly<{ base: string; relativePath: string }>,
+  ): Promise<string> => {
+    const instructions = await getNestedInstructions(target)
+    return instructions ? `${content}\n\n${instructions}` : content
+  }
+
   const readWorkspaceFile = async (
     uri: string,
     startLine = 1,
@@ -623,7 +682,10 @@ export const createAgentToolHost = ({
       .slice(start - 1, end)
       .map((line, index) => `${start + index}: ${line}`)
       .join('\n')
-    return `${body}\n\n[hash ${hashText(content)}; lines ${start}-${end} of ${lines.length}]`
+    return withNestedInstructions(
+      `${body}\n\n[hash ${hashText(content)}; lines ${start}-${end} of ${lines.length}]`,
+      target,
+    )
   }
 
   const applyPatch = async (
@@ -634,7 +696,7 @@ export const createAgentToolHost = ({
     signal?: AbortSignal,
   ): Promise<string> => {
     const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
-    return withFileMutation(
+    const result = await withFileMutation(
       target.uri,
       async () => {
         await assertNoWorkspaceSymlinks(target, fileSystem)
@@ -703,6 +765,7 @@ export const createAgentToolHost = ({
       },
       signal,
     )
+    return withNestedInstructions(result, target)
   }
 
   return {
@@ -710,6 +773,7 @@ export const createAgentToolHost = ({
       changedFiles = new Map()
       snapshots = new Map()
       observedContents.clear()
+      checkedInstructionDirectories.clear()
     },
     async execute(call, signal) {
       try {

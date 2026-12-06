@@ -1,0 +1,7 @@
+{
+  "body": "{\"id\":\"response-title-d032e4ebaa5a\",\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"AGENTS.md code words for greeting.ts\"}]}]}",
+  "headers": {
+    "content-type": "application/json"
+  },
+  "status": 200
+}
