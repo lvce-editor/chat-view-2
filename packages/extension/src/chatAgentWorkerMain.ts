@@ -29,6 +29,9 @@ const run = async (request: SubagentRequest): Promise<SubagentResult> => {
         return rpc.invoke('ChatAgentHost.runStep', request.id, step)
       },
     },
+    // The host runs subagent steps with its own tool list, so a tool-free
+    // summary request cannot be expressed. Subagent tasks are short-lived.
+    contextCompaction: false,
     store: createMemoryTaskStore(),
     toolHost: {
       beginTurn() {},
