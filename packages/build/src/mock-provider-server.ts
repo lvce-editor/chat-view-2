@@ -84,13 +84,18 @@ export const startMockProviderServer = async (
   port: number,
 ): Promise<MockProviderServer> => {
   const server = createServer((request, response) => {
+    const pathname = new URL(request.url || '/', 'http://localhost').pathname
+    // Simulates a stopped local server without leaving the allowed test origins.
+    if (pathname.startsWith('/offline/')) {
+      request.socket.destroy()
+      return
+    }
     setCorsHeaders(request, response)
     if (request.method === 'OPTIONS') {
       response.writeHead(204)
       response.end()
       return
     }
-    const pathname = new URL(request.url || '/', 'http://localhost').pathname
     if (request.method === 'GET' && pathname === '/v1/models') {
       sendJson(response, 200, {
         data: [{ id: 'mock-coder', object: 'model' }],

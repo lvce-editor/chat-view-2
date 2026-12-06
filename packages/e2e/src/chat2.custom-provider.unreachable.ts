@@ -16,8 +16,8 @@ export const test: Test = async ({
     'chat2.backendUrl': 'http://127.0.0.1:8787',
     'chat2.providers': [
       {
-        // Nothing listens on port 1, like a stopped local model server.
-        baseUrl: 'http://127.0.0.1:1',
+        // The mock provider drops these connections, like a stopped server.
+        baseUrl: 'http://127.0.0.1:8789/offline',
         id: 'offline',
         kind: 'ollama',
         name: 'Offline Ollama',
@@ -31,7 +31,7 @@ export const test: Test = async ({
   await runChatAction(Command, 'model-picker')
   const offline = Locator('button[name="model:custom/offline/"]')
   await expect(offline).toContainText(
-    'Offline Ollama · Could not reach Offline Ollama at http://127.0.0.1:1.',
+    'Offline Ollama · Could not reach Offline Ollama at http://127.0.0.1:8789/offline.',
   )
   await expect(offline).toHaveAttribute('disabled', '')
   const lvceOption = Locator('button[name="model:gpt-5.4-mini"]')
