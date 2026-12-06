@@ -223,6 +223,31 @@ test('forces refresh only through the editor backend configuration', async () =>
   expect(custom.refreshAccessToken).toBeUndefined()
 })
 
+test('shares one refresh so a rotated refresh token is never reused', async () => {
+  const host = createHost({ accessToken: 'expired-token' })
+  const renewal = Promise.withResolvers<string>()
+  const refreshModes: string[] = []
+  const configuration = await resolveBackendConfiguration({
+    ...host,
+    async getAccessToken(options) {
+      refreshModes.push(options.refresh)
+      return options.refresh === 'always' ? renewal.promise : 'expired-token'
+    },
+  })
+  const backendRefresh = configuration.refreshAccessToken?.('expired-token')
+  const storeRefresh = configuration.refreshAccessToken?.('expired-token')
+  renewal.resolve('fresh-token')
+  await expect(Promise.all([backendRefresh, storeRefresh])).resolves.toEqual([
+    'fresh-token',
+    'fresh-token',
+  ])
+  // A client that still held the old token reuses the renewed one.
+  await expect(
+    configuration.refreshAccessToken?.('expired-token'),
+  ).resolves.toBe('fresh-token')
+  expect(refreshModes).toEqual(['if-needed', 'always'])
+})
+
 test('preserves an explicit false web-search preference', async () => {
   const configuration = await resolveBackendConfiguration(
     createHost({ openAiWebSearch: false }),

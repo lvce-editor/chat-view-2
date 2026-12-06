@@ -1,6 +1,13 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type { ChatTask } from '../ChatApi/ChatApi.ts'
 import type { TaskStore } from '../TaskStore/TaskStore.ts'
+import {
+  accessTokenRejectedCode,
+  getLoginRequiredReason,
+  readTokenRejection,
+  type RefreshFailure,
+  type TokenRejection,
+} from '../AuthFailure/AuthFailure.ts'
 import { createIndexedDbTaskStore } from '../TaskStore/TaskStore.ts'
 
 interface Options {
@@ -8,7 +15,9 @@ interface Options {
   readonly baseUrl: string
   readonly createLocalStore?: (name?: string) => TaskStore
   readonly fetch?: typeof globalThis.fetch
-  readonly refreshAccessToken?: () => Promise<string>
+  readonly onLoginRequired?: (reason?: string) => void
+  // Renews a token after `rejectedToken` was rejected by the backend.
+  readonly refreshAccessToken?: (rejectedToken?: string) => Promise<string>
 }
 interface Account {
   readonly enabled: boolean
@@ -27,12 +36,37 @@ export const createAccountTaskStore = async ({
   baseUrl,
   createLocalStore = createIndexedDbTaskStore,
   fetch: request = globalThis.fetch,
+  onLoginRequired,
   refreshAccessToken,
 }: Options): Promise<TaskStore> => {
   if (!accessToken) return createLocalStore()
   const root = `${baseUrl.replace(trailingSlash, '')}/api/chat-storage`
   let token = accessToken
   const identity: { owner?: string } = {}
+  const requireLoginAgain = (
+    rejection: TokenRejection,
+    failure: RefreshFailure,
+  ): never => {
+    const reason = getLoginRequiredReason(rejection, failure)
+    onLoginRequired?.(reason)
+    throw Object.assign(new Error(reason), { code: accessTokenRejectedCode })
+  }
+  const renewToken = async (
+    refresh: (rejectedToken?: string) => Promise<string>,
+    rejectedToken: string,
+    rejection: TokenRejection,
+  ): Promise<string> => {
+    let renewed = ''
+    try {
+      renewed = await refresh(rejectedToken)
+    } catch (error) {
+      requireLoginAgain(rejection, { error, type: 'refresh-failed' })
+    }
+    if (!renewed || renewed === rejectedToken) {
+      requireLoginAgain(rejection, { type: 'no-new-token' })
+    }
+    return renewed
+  }
   const authenticated = async (
     path: string,
     init: RequestInit = {},
@@ -49,7 +83,8 @@ export const createAccountTaskStore = async ({
       })
     let response = await send()
     if (refreshAccessToken && response.status === 401) {
-      token = await refreshAccessToken()
+      const rejection = await readTokenRejection(response)
+      token = await renewToken(refreshAccessToken, token, rejection)
       // Validate the refreshed identity before retrying any content-bearing request.
       if (identity.owner) {
         const accountResponse = await request(root, {
@@ -70,6 +105,12 @@ export const createAccountTaskStore = async ({
           )
       }
       response = await send()
+      if (response.status === 401) {
+        requireLoginAgain(rejection, {
+          rejection: await readTokenRejection(response),
+          type: 'new-token-rejected',
+        })
+      }
     }
     return response
   }

@@ -331,8 +331,30 @@ test('uses the backend message when loading models is unauthorized', async () =>
   })
 
   await expect(backend.listModels()).rejects.toThrow(
-    'Your session expired. Please log in again.',
+    'Could not load models: the server rejected the access token (Your session expired. Please log in again)',
   )
+})
+
+const createRejectingBackend = (
+  code: string,
+): ReturnType<typeof createResponsesBackend> =>
+  createResponsesBackend({
+    accessToken: 'token',
+    baseUrl: 'https://backend.example.com',
+    fetch: jest
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json({ code, error: 'rejected' }, { status: 401 }),
+      ),
+  })
+
+test('states whether a token that cannot be renewed expired or is invalid', async () => {
+  await expect(
+    createRejectingBackend('E_TOKEN_EXPIRED').listModels(),
+  ).rejects.toThrow('Could not load models: the access token has expired')
+  await expect(
+    createRejectingBackend('E_INVALID_TOKEN').listModels(),
+  ).rejects.toThrow('Could not load models: the access token is invalid')
 })
 
 test('refreshes and retries once when the backend rejects a stored token', async () => {
@@ -1097,17 +1119,50 @@ test.each([
   },
 )
 
-test.each(['missing', 'rejected', 'invalid'])(
-  'requires Login after %s refresh without looping',
-  async (failure) => {
+test.each([
+  {
+    failure: 'missing',
+    reason:
+      'The access token has expired, and there is no refresh token to renew it. Please log in again.',
+  },
+  {
+    failure: 'unchanged',
+    reason:
+      'The access token has expired, and there is no refresh token to renew it. Please log in again.',
+  },
+  {
+    failure: 'rejected',
+    reason:
+      'The access token has expired, and renewing it with the refresh token failed: refresh token already used. Please log in again.',
+  },
+  {
+    failure: 'invalid',
+    reason:
+      'The access token has expired. A new access token was obtained with the refresh token, but the server rejected it too: the access token is invalid. Please log in again.',
+  },
+])(
+  'requires Login with a specific reason after a $failure refresh without looping',
+  async ({ failure, reason }) => {
     const fetchMock = jest
       .fn<typeof fetch>()
-      .mockImplementation(async () =>
-        Response.json({ error: 'Invalid token' }, { status: 401 }),
-      )
-    const refreshAccessToken = jest.fn(async () => {
+      .mockImplementation(async (_url, init) => {
+        const { Authorization } = (init?.headers || {}) as Record<
+          string,
+          string
+        >
+        return Response.json(
+          Authorization === 'Bearer rejected-token'
+            ? { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' }
+            : { code: 'E_INVALID_TOKEN', error: 'The access token is invalid' },
+          { status: 401 },
+        )
+      })
+    const refreshAccessToken = jest.fn(async (_rejectedToken?: string) => {
       if (failure === 'rejected') {
-        throw new Error('refresh denied')
+        throw new Error('refresh token already used')
+      }
+      if (failure === 'unchanged') {
+        return 'rejected-token'
       }
       return failure === 'missing' ? '' : 'also-invalid'
     })
@@ -1120,13 +1175,147 @@ test.each(['missing', 'rejected', 'invalid'])(
       refreshAccessToken,
     })
     await expect(backend.listModels()).rejects.toMatchObject({
-      code: 'E_NO_ACCESS_TOKEN_PROVIDED',
+      code: 'E_ACCESS_TOKEN_REJECTED',
+      message: reason,
     })
     expect(refreshAccessToken).toHaveBeenCalledTimes(1)
+    expect(refreshAccessToken).toHaveBeenCalledWith('rejected-token')
     expect(onLoginRequired).toHaveBeenCalledTimes(1)
+    expect(onLoginRequired).toHaveBeenCalledWith(reason)
     expect(fetchMock).toHaveBeenCalledTimes(failure === 'invalid' ? 2 : 1)
   },
 )
+
+test('requires plain Login when there is no token and no refresh', async () => {
+  const onLoginRequired = jest.fn()
+  const backend = createResponsesBackend({
+    accessToken: '',
+    baseUrl: 'https://backend.example.com',
+    fetch: jest
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        Response.json({ code: 'E_MISSING_TOKEN', error: 'x' }, { status: 401 }),
+      ),
+    onLoginRequired,
+    refreshAccessToken: async () => '',
+  })
+  await expect(backend.listModels()).rejects.toMatchObject({
+    code: 'E_NO_ACCESS_TOKEN_PROVIDED',
+    message: 'You must log in to continue.',
+  })
+  expect(onLoginRequired).toHaveBeenCalledWith()
+})
+
+test('renews an expired token once for concurrent title, allowance and HTTP step requests', async () => {
+  const fetchMock = jest
+    .fn<typeof fetch>()
+    .mockImplementation(async (url, init) => {
+      const { Authorization } = (init?.headers || {}) as Record<string, string>
+      if (Authorization !== 'Bearer fresh-token') {
+        return Response.json(
+          { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' },
+          { status: 401 },
+        )
+      }
+      if (typeof url === 'string' && url.endsWith('/v1/status')) {
+        return Response.json({
+          windows: [
+            {
+              label: 'Daily',
+              limit: 10,
+              remaining: 5,
+              resetAt: '2026-12-07T00:00:00.000Z',
+            },
+          ],
+        })
+      }
+      return Response.json({
+        id: 'response-1',
+        output: [
+          {
+            content: [{ text: 'Done', type: 'output_text' }],
+            role: 'assistant',
+            type: 'message',
+          },
+        ],
+      })
+    })
+  const renewal = Promise.withResolvers<string>()
+  const refreshAccessToken = jest.fn(
+    async (_rejectedToken?: string) => renewal.promise,
+  )
+  const onLoginRequired = jest.fn()
+  const backend = createResponsesBackend({
+    accessToken: 'expired-token',
+    baseUrl: 'https://backend.example.com',
+    fetch: fetchMock,
+    onLoginRequired,
+    refreshAccessToken,
+  })
+  const results = Promise.all([
+    backend.generateTitle?.('hello', 'gpt-test'),
+    backend.getAllowance?.('gpt-test'),
+    backend.runStep({
+      input: [{ content: 'hello', role: 'user' }],
+      modelId: 'gpt-test',
+      onTextDelta() {},
+      tools: [],
+    }),
+  ])
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  renewal.resolve('fresh-token')
+  const [title, allowance, step] = await results
+  expect(title).toBe('Done')
+  expect(allowance?.windows).toHaveLength(1)
+  expect(step).toMatchObject({ responseId: 'response-1', text: 'Done' })
+  expect(refreshAccessToken).toHaveBeenCalledTimes(1)
+  expect(onLoginRequired).not.toHaveBeenCalled()
+})
+
+test('explains a WebSocket login failure when the refreshed token is rejected', async () => {
+  const createWebSocket = jest.fn(() => {
+    const socket = new MockResponsesWebSocket()
+    queueMicrotask(() => socket.failConnection())
+    return socket
+  })
+  const fetchMock = jest
+    .fn<typeof fetch>()
+    .mockResolvedValueOnce(
+      Response.json(
+        { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' },
+        { status: 401 },
+      ),
+    )
+    .mockResolvedValueOnce(
+      Response.json(
+        { code: 'E_INVALID_TOKEN', error: 'The access token is invalid' },
+        { status: 401 },
+      ),
+    )
+  const onLoginRequired = jest.fn()
+  const backend = createResponsesBackend({
+    accessToken: 'stale',
+    baseUrl: 'https://backend.example.com',
+    createWebSocket,
+    fetch: fetchMock,
+    onLoginRequired,
+    refreshAccessToken: async () => 'fresh',
+    responseMethod: 'websocket',
+  })
+  await expect(
+    backend.runStep({
+      input: [{ content: 'hello', role: 'user' }],
+      modelId: 'gpt-test',
+      onTextDelta() {},
+      tools: [],
+    }),
+  ).rejects.toMatchObject({
+    code: 'E_ACCESS_TOKEN_REJECTED',
+    message:
+      'The access token has expired. A new access token was obtained with the refresh token, but the server rejected it too: the access token is invalid. Please log in again.',
+  })
+  expect(onLoginRequired).toHaveBeenCalledTimes(1)
+})
 
 test('recovers a rejected WebSocket handshake without duplicating response.create', async () => {
   const sockets: MockResponsesWebSocket[] = []

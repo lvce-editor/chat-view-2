@@ -13,15 +13,24 @@ import type {
   ChatTokenUsage,
 } from '../ChatApi/ChatApi.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
+import {
+  accessTokenRejectedCode,
+  describeTokenRejection,
+  getLoginRequiredReason,
+  readTokenRejection,
+  type RefreshFailure,
+  type TokenRejection,
+} from '../AuthFailure/AuthFailure.ts'
 
 export interface ResponsesBackendOptions {
   readonly accessToken?: string
   readonly baseUrl: string
   readonly createWebSocket?: ResponsesWebSocketFactory
   readonly fetch?: typeof fetch
-  readonly onLoginRequired?: () => void
+  readonly onLoginRequired?: (reason?: string) => void
   readonly openAiWebSearch?: boolean
-  readonly refreshAccessToken?: () => Promise<string>
+  // Renews a token after `rejectedToken` was rejected by the backend.
+  readonly refreshAccessToken?: (rejectedToken?: string) => Promise<string>
   readonly responseMethod?: 'http' | 'websocket'
 }
 
@@ -962,15 +971,25 @@ export const createResponsesBackend = ({
       noAccessTokenProvidedCode,
     )
   }
+  // Explain exactly why the session ended instead of echoing a generic 401.
+  const requireLoginAgain = (
+    rejection: TokenRejection,
+    failure: RefreshFailure,
+  ): never => {
+    const reason = getLoginRequiredReason(rejection, failure)
+    onLoginRequired?.(reason)
+    throw new ResponsesBackendError(reason, accessTokenRejectedCode)
+  }
   const recoverAccessToken = async (
     rejectedToken: string | undefined,
+    rejection: TokenRejection,
   ): Promise<void> => {
     if (currentAccessToken && currentAccessToken !== rejectedToken) {
       return
     }
     const refresh = async (): Promise<string> => {
       try {
-        return refreshAccessToken ? await refreshAccessToken() : ''
+        return refreshAccessToken ? await refreshAccessToken(rejectedToken) : ''
       } finally {
         refreshPending = undefined
       }
@@ -978,11 +997,14 @@ export const createResponsesBackend = ({
     refreshPending ||= refresh()
     try {
       currentAccessToken = await refreshPending
-    } catch {
+    } catch (error) {
+      requireLoginAgain(rejection, { error, type: 'refresh-failed' })
+    }
+    if (!currentAccessToken && !rejectedToken) {
       requireLogin()
     }
-    if (!currentAccessToken) {
-      requireLogin()
+    if (!currentAccessToken || currentAccessToken === rejectedToken) {
+      requireLoginAgain(rejection, { type: 'no-new-token' })
     }
   }
   const authenticatedFetch = async (
@@ -995,14 +1017,18 @@ export const createResponsesBackend = ({
       headers: getHeaders(currentAccessToken),
     })
     if (refreshAccessToken && response.status === 401) {
-      await recoverAccessToken(rejectedToken)
+      const rejection = await readTokenRejection(response)
+      await recoverAccessToken(rejectedToken, rejection)
       init.signal?.throwIfAborted()
       response = await fetchImplementation(url, {
         ...init,
         headers: getHeaders(currentAccessToken),
       })
       if (response.status === 401) {
-        requireLogin()
+        requireLoginAgain(rejection, {
+          rejection: await readTokenRejection(response),
+          type: 'new-token-rejected',
+        })
       }
     }
     return response
@@ -1033,7 +1059,8 @@ export const createResponsesBackend = ({
       if (probe.status !== 401) {
         throw error
       }
-      await recoverAccessToken(rejectedToken)
+      const rejection = await readTokenRejection(probe)
+      await recoverAccessToken(rejectedToken, rejection)
       options.signal?.throwIfAborted()
       try {
         return await runWebSocketStep(
@@ -1056,7 +1083,10 @@ export const createResponsesBackend = ({
           },
         )
         if (retryProbe.status === 401) {
-          requireLogin()
+          requireLoginAgain(rejection, {
+            rejection: await readTokenRejection(retryProbe),
+            type: 'new-token-rejected',
+          })
         }
         throw retryError
       }
@@ -1116,21 +1146,22 @@ export const createResponsesBackend = ({
     async listModels() {
       const response = await authenticatedFetch(getApiUrl(root, '/v1/models'), {
         credentials: 'include',
-        headers: getHeaders(accessToken),
       })
       if (!response.ok) {
-        const fallback =
-          response.status === 401 ? loginRequiredMessage : response.statusText
-        const message =
-          !accessToken && response.status === 401
-            ? loginRequiredMessage
-            : await getErrorMessage(response, fallback)
         if (response.status === 401) {
-          if (!accessToken) {
-            throw new ResponsesBackendError(message, noAccessTokenProvidedCode)
+          if (!currentAccessToken) {
+            throw new ResponsesBackendError(
+              loginRequiredMessage,
+              noAccessTokenProvidedCode,
+            )
           }
-          throw new Error(message)
+          const rejection = await readTokenRejection(response)
+          throw new ResponsesBackendError(
+            `Could not load models: ${describeTokenRejection(rejection)}`,
+            accessTokenRejectedCode,
+          )
         }
+        const message = await getErrorMessage(response, response.statusText)
         throw new Error(
           `Could not load models (${response.status}): ${message}`,
         )

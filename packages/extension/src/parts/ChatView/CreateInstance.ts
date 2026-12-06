@@ -610,6 +610,7 @@ export const createInstance = async (
   const imageCache = createChatImageCache()
   let pendingWorkbenchLayout: 'ide' | 'ai-native' | undefined
   let authenticationRejected = false
+  let authenticationRejectedReason = ''
   let currentState: MutableChatViewState | undefined
   const mathRenderCache: MathRenderCache = {
     pending: new Map(),
@@ -617,14 +618,16 @@ export const createInstance = async (
   }
   let mathStylesheet = ''
   let mathAssetDirPromise: Promise<unknown> | undefined
-  const onLoginRequired = (): void => {
+  const onLoginRequired = (reason = ''): void => {
     authenticationRejected = true
+    authenticationRejectedReason = reason
     if (!currentState) {
       return
     }
 
     currentState.loginRequired = true
-    currentState.errorMessage = ''
+    // The login screen states why the session ended, e.g. a failed refresh.
+    currentState.errorMessage = reason
     void context?.requestRerender()
   }
   let api: ChatApi
@@ -954,6 +957,7 @@ export const createInstance = async (
         return
       }
       authenticationRejected = false
+      authenticationRejectedReason = ''
       const nextApi = await defaultApiHost.createApi({
         configuration: nextConfiguration,
         onLoginRequired,
@@ -972,7 +976,9 @@ export const createInstance = async (
       state.loginRequired =
         authenticationRejected || nextConfiguration.loginRequired === true
       if (state.loginRequired) {
-        state.errorMessage = ''
+        state.errorMessage = authenticationRejected
+          ? authenticationRejectedReason
+          : ''
       }
       state.models = nextModels
       state.statusPopup = undefined

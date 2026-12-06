@@ -19,7 +19,7 @@ export interface DefaultChatApiOptions {
   readonly computerUseEnabled?: boolean
   readonly configuration?: BackendConfiguration
   readonly fileSystemAccess?: AgentFileSystemAccess
-  readonly onLoginRequired?: () => void
+  readonly onLoginRequired?: (reason?: string) => void
   readonly subagentLimit?: number
 }
 
@@ -97,6 +97,7 @@ export const createDefaultChatApi = async ({
       ? await createAccountTaskStore({
           accessToken,
           baseUrl,
+          ...(onLoginRequired && { onLoginRequired }),
           ...(refreshAccessToken && { refreshAccessToken }),
         })
       : createIndexedDbTaskStore(),
