@@ -707,6 +707,10 @@
   scrollbar-width: thin;
 }
 
+.ChatMessages:focus {
+  outline: none;
+}
+
 .ChatMessagesContent {
   display: flex;
   flex-direction: column;

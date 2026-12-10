@@ -1644,24 +1644,30 @@ const renderDetailView = (
       : [...previousMessages, ...latestTurnContent]
   const changes = renderChanges(state)
   const composer = renderComposer(state)
-  const messages = Dom.div('ChatMessages', [
-    Dom.div('ChatMessagesContent', [
-      ...messageContent,
-      ...queuedMessages
-        .filter((item) => item.taskId === task.id)
-        .map((item) =>
-          Dom.div('ChatQueuedMessage', [
-            renderMessage(
-              item.event,
-              copiedMessageId,
-              copiedCodeId,
-              renderedMath,
-            ),
-            Dom.div('ChatQueuedMessageLabel', [Dom.textNode('Queued')]),
-          ]),
-        ),
-    ]),
-  ])
+  // Selecting message text must move host focus to this view. Otherwise a
+  // previously focused editor keeps Ctrl+C and copies its own text.
+  const messages = Dom.div(
+    'ChatMessages',
+    [
+      Dom.div('ChatMessagesContent', [
+        ...messageContent,
+        ...queuedMessages
+          .filter((item) => item.taskId === task.id)
+          .map((item) =>
+            Dom.div('ChatQueuedMessage', [
+              renderMessage(
+                item.event,
+                copiedMessageId,
+                copiedCodeId,
+                renderedMath,
+              ),
+              Dom.div('ChatQueuedMessageLabel', [Dom.textNode('Queued')]),
+            ]),
+          ),
+      ]),
+    ],
+    { onFocus: EventHandlers.handleFocus, tabIndex: -1 },
+  )
   if (focusMode) {
     return Dom.div(
       getRootClassName(state, 'ChatDetailView'),

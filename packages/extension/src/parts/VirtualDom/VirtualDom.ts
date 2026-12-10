@@ -26,8 +26,10 @@ export const div = (
     onClick?: string
     onDragOver?: string
     onDrop?: string
+    onFocus?: string
     onKeyDown?: string
     name?: string
+    tabIndex?: number
   }> = {},
 ): Node => {
   return [
@@ -36,8 +38,10 @@ export const div = (
       ...(options.onClick && { onClick: options.onClick }),
       ...(options.onDragOver && { onDragOver: options.onDragOver }),
       ...(options.onDrop && { onDrop: options.onDrop }),
+      ...(options.onFocus && { onFocus: options.onFocus }),
       ...(options.onKeyDown && { onKeyDown: options.onKeyDown }),
       ...(options.name && { name: options.name }),
+      ...(options.tabIndex !== undefined && { tabIndex: options.tabIndex }),
       childCount: children.length,
       type: VirtualDomElements.Div,
     },

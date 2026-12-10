@@ -1201,6 +1201,15 @@ test('keeps scrolling to the bottom for the ordinary chat layout', async () => {
   expect(instance.renderScrollPosition()).toEqual(['.ChatMessages', 9_999_999])
 })
 
+test('focuses the message list so selected text can be copied natively', async () => {
+  const instance = await createTestInstance()
+  instance.setState({ ...instance.getState(), draft: 'Copy part of this' })
+  await instance.submit()
+
+  const [messages] = getNodesByClass(instance.render(), 'ChatMessages')
+  expect(messages).toMatchObject({ onFocus: 'handleFocus', tabIndex: -1 })
+})
+
 test('scrolls to the latest AI-native turn once after each submission', async () => {
   const instance = await createTestInstance()
   instance.setState({ ...instance.getState(), draft: 'First', focusMode: true })
