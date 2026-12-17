@@ -14,7 +14,7 @@ export const test: Test = async ({ Command, ComponentState, expect, Locator, Mai
   const state = await ComponentState.getState<{
     readonly selectedTask?: Readonly<Record<string, unknown>>
   }>(view.uid)
-  const timestamp = new Date().toISOString()
+  const timestamp = '2026-01-01T00:00:00.000Z'
   const runningTask = {
     createdAt: timestamp,
     events: [],

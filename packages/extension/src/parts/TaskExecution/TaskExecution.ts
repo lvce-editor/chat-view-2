@@ -5,6 +5,7 @@ type TaskExecutionResult<T> = { readonly acquired: false } | { readonly acquired
 
 export const isTaskExecuting = async (id: string): Promise<boolean> => {
   if (activeTasks.has(id)) return true
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- navigator.locks is missing in insecure contexts and in some runtimes
   if (typeof navigator !== 'undefined' && navigator.locks) {
     const locks = await navigator.locks.query()
     return locks.held?.some((lock: Readonly<LockInfo>) => lock.name === lockName(id)) === true
@@ -22,6 +23,7 @@ export const tryWithTaskExecution = async <T>(id: string, run: () => Promise<T>)
       activeTasks.delete(id)
     }
   }
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- navigator.locks is missing in insecure contexts and in some runtimes
   if (typeof navigator !== 'undefined' && navigator.locks) {
     return navigator.locks.request(lockName(id), { ifAvailable: true }, async (lock) => (lock ? execute() : { acquired: false }))
   }

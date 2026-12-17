@@ -56,8 +56,9 @@ export const createProviderRoutingBackend = (defaultBackend: AgentBackend, provi
           if (result.status === 'fulfilled') {
             return result.value
           }
-          const provider = providers[index]?.provider
-          return provider ? [createUnavailableProviderModel(provider, result.reason)] : []
+          // providerResults has one result per provider, in the same order.
+          const { provider } = providers[index]
+          return [createUnavailableProviderModel(provider, result.reason)]
         },
       )
       if (defaultResult.status === 'fulfilled') {

@@ -61,6 +61,7 @@ const runProcess = async ({ args, command, cwd, timeoutMs }: RunProcessOptions):
     clearTimeout(timeout)
   }
   const text = Buffer.concat(output).toString('utf8').slice(-maximumProcessOutput)
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the timeout callback sets timedOut while the process runs
   if (timedOut) {
     throw new Error(`Headless browser evaluation timed out\n${text}`)
   }

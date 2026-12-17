@@ -245,8 +245,8 @@ test('an explicit continuation after interruption starts a fresh response chain 
   expect(resumed.status).toBe('completed')
   expect(resumed.workspaceUri).toBe(task.workspaceUri)
   const request = runStep.mock.calls[0]?.[0]
-  expect(request?.previousResponseId).toBeUndefined()
-  expect(request?.input).toEqual([
+  expect(request.previousResponseId).toBeUndefined()
+  expect(request.input).toEqual([
     expect.objectContaining({
       content: expect.stringContaining('Original request'),
     }),

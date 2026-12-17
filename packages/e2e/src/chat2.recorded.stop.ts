@@ -23,24 +23,22 @@ const prepareChat = async (
     request.onerror = (): void => reject(request.error || new Error('Unable to clear chat test state'))
     request.onblocked = (): void => reject(new Error('Previous test retained the chat database'))
   })
-  if (files) {
-    try {
-      await api.FileSystem.remove(workspace)
-    } catch {
-      /*
-      The test workspace may not exist yet.
-      */
-    }
-    await api.FileSystem.mkdir(workspace)
-    for (const [path, content] of Object.entries(files)) {
-      const parts = path.split('/')
-      if (parts.length > 1) {
-        await api.FileSystem.mkdir(`${workspace}${parts.slice(0, -1).join('/')}`)
-      }
-      await api.FileSystem.writeFile(`${workspace}${path}`, content)
-    }
-    await api.Workspace.setPath(workspace)
+  try {
+    await api.FileSystem.remove(workspace)
+  } catch {
+    /*
+    The test workspace may not exist yet.
+    */
   }
+  await api.FileSystem.mkdir(workspace)
+  for (const [path, content] of Object.entries(files)) {
+    const parts = path.split('/')
+    if (parts.length > 1) {
+      await api.FileSystem.mkdir(`${workspace}${parts.slice(0, -1).join('/')}`)
+    }
+    await api.FileSystem.writeFile(`${workspace}${path}`, content)
+  }
+  await api.Workspace.setPath(workspace)
   await api.Settings.update({
     'chat2.backendUrl': replayUrl,
     'chat2.computerUseEnabled': false,

@@ -66,7 +66,7 @@ const dispatch = async (instance: Awaited<ReturnType<typeof createInstance>>, ev
     await instance.handleTaskClick(event.name, 0, 1)
     return
   }
-  await instance.handleEvent?.(event)
+  await instance.handleEvent(event)
 }
 
 const dispatchTitleContextMenu = async (instance: Awaited<ReturnType<typeof createInstance>>): Promise<void> => {
@@ -345,7 +345,6 @@ test.each([false, true])('an older task-list refresh cannot restore running stat
   })
   const baseApi = createMockChatApi()
   const [original] = await baseApi.listTasks(1)
-  if (!original) throw new Error('Expected a mock task')
   const running: ChatTask = { ...original, status: 'running' }
   const completed: ChatTask = { ...original, status: 'completed' }
   const started = Promise.withResolvers<void>()
@@ -427,9 +426,6 @@ test('refreshes changed tasks from another tab without replacing the draft', asy
   })
   const baseApi = createMockChatApi()
   const [task, createdTask] = await baseApi.listTasks(2)
-  if (!task || !createdTask) {
-    throw new Error('Expected a mock task')
-  }
   let storedTasks = [task]
   const api = {
     ...baseApi,
@@ -903,7 +899,7 @@ test('renders a Sessions sash and resizes the panel with bounded pointer movemen
   instance.handleSessionsSashPointerMove(450)
   expect(instance.getState().sessionsWidth).toBe(330)
   expect(instance.render().find((node) => node.className?.startsWith('ChatSessions '))?.className).toContain('ChatSessionsWidth-330')
-  expect(instance.getCss?.()).toContain('.ChatSessionsWidth-330{--ChatSessionsWidth:330px}')
+  expect(instance.getCss()).toContain('.ChatSessionsWidth-330{--ChatSessionsWidth:330px}')
   instance.handleSessionsSashPointerMove(2000)
   expect(instance.getState().sessionsWidth).toBe(680)
   instance.handleSessionsSashPointerUp()
@@ -917,7 +913,7 @@ test('renders a Sessions sash and resizes the panel with bounded pointer movemen
   instance.handleSessionsSashDoubleClick()
   expect(instance.getState().sessionsWidth).toBeUndefined()
   expect(instance.render().find((node) => node.className === 'ChatSessions')?.className).toBe('ChatSessions')
-  expect(instance.getCss?.()).not.toContain('ChatSessionsWidth-')
+  expect(instance.getCss()).not.toContain('ChatSessionsWidth-')
   instance.handleSessionsSashPointerMove(500)
   expect(instance.getState().sessionsWidth).toBeUndefined()
   instance.handleSessionsSashDoubleClick()
@@ -1728,7 +1724,7 @@ test('uses the configured task list font size', async () => {
 
   expect(instance.getState().fontSize).toBe('20px')
   expect(getNodesByClass(instance.render(), 'ChatTaskList')[0].className).toContain('ChatTaskListStyle-')
-  expect(instance.getCss?.()).toContain('--ChatTaskFontFamily:inherit;--ChatTaskFontSize:20px')
+  expect(instance.getCss()).toContain('--ChatTaskFontFamily:inherit;--ChatTaskFontSize:20px')
 })
 
 test.each([undefined, 20, '', '-2px', 'calc(20px)', '20px; color: red'])('falls back for invalid task list font size %p', async (fontSize) => {
@@ -1738,7 +1734,7 @@ test.each([undefined, 20, '', '-2px', 'calc(20px)', '20px; color: red'])('falls 
 
   expect(instance.getState().fontSize).toBe('13px')
   expect(getNodesByClass(instance.render(), 'ChatTaskList')[0].className).toContain('ChatTaskListStyle-')
-  expect(instance.getCss?.()).toContain('--ChatTaskFontFamily:inherit;--ChatTaskFontSize:13px')
+  expect(instance.getCss()).toContain('--ChatTaskFontFamily:inherit;--ChatTaskFontSize:13px')
 })
 
 test('falls back when the task list font size cannot be read', async () => {
@@ -1757,7 +1753,7 @@ test('uses the configured task list font family', async () => {
   })
 
   expect(instance.getState().fontFamily).toBe('"Fira Code", monospace')
-  expect(instance.getCss?.()).toContain('--ChatTaskFontFamily:"Fira Code", monospace;--ChatTaskFontSize:13px')
+  expect(instance.getCss()).toContain('--ChatTaskFontFamily:"Fira Code", monospace;--ChatTaskFontSize:13px')
 })
 
 test('uses the role-specific message font defaults', async () => {
@@ -1765,7 +1761,7 @@ test('uses the role-specific message font defaults', async () => {
 
   expect(instance.getState().assistantMessageFontFamily).toBe("Georgia, 'Times New Roman', serif")
   expect(instance.getState().userMessageFontFamily).toBe('sans-serif')
-  expect(instance.getCss?.()).toContain(".ChatMessageAssistant .ChatMessageText{font-family:Georgia, 'Times New Roman', serif}")
+  expect(instance.getCss()).toContain(".ChatMessageAssistant .ChatMessageText{font-family:Georgia, 'Times New Roman', serif}")
 })
 
 test('reads independent role-specific message font preferences', async () => {
@@ -1780,8 +1776,8 @@ test('reads independent role-specific message font preferences', async () => {
 
   expect(instance.getState().assistantMessageFontFamily).toBe('"Fira Code", monospace')
   expect(instance.getState().userMessageFontFamily).toBe('Arial, sans-serif')
-  expect(instance.getCss?.()).toContain('.ChatMessageAssistant .ChatMessageText{font-family:"Fira Code", monospace}')
-  expect(instance.getCss?.()).toContain('.ChatMessageUser .ChatMessageText{font-family:Arial, sans-serif}')
+  expect(instance.getCss()).toContain('.ChatMessageAssistant .ChatMessageText{font-family:"Fira Code", monospace}')
+  expect(instance.getCss()).toContain('.ChatMessageUser .ChatMessageText{font-family:Arial, sans-serif}')
 })
 
 test.each([
@@ -1804,7 +1800,7 @@ test.each([undefined, 20, '', 'Arial; color: red', 'Arial\nmonospace'])('falls b
   })
 
   expect(instance.getState().fontFamily).toBe('inherit')
-  expect(instance.getCss?.()).toContain('--ChatTaskFontFamily:inherit;--ChatTaskFontSize:13px')
+  expect(instance.getCss()).toContain('--ChatTaskFontFamily:inherit;--ChatTaskFontSize:13px')
 })
 
 test('falls back when the task list font family cannot be read', async () => {
@@ -2242,7 +2238,7 @@ test('surfaces clipboard permission failures without showing copied feedback', a
   const instance = await createInstance(undefined, createMockChatApi(), undefined, undefined, undefined, undefined, rejectClipboardWrite)
   await dispatch(instance, { name: 'task:mock-task-1', type: 'click' })
   const copyButton = getNodesByClass(instance.render(), 'ChatMessageCopyButton')[0]
-  await expect(dispatch(instance, { name: copyButton?.name, type: 'click' })).resolves.toBeUndefined()
+  await expect(dispatch(instance, { name: copyButton.name, type: 'click' })).resolves.toBeUndefined()
   expect(instance.getState().errorMessage).toBe('Unable to copy message: Clipboard access denied')
   expect(instance.getState().copiedMessageId).toBe('')
   instance.dispose?.()
@@ -3232,7 +3228,6 @@ test('status from a previous model is hidden after a model change', async () => 
   const api = createMockChatApi(0)
   const instance = await createInstance(undefined, api)
   const [firstModel, secondModel] = instance.getState().models
-  if (!firstModel || !secondModel) throw new Error('Expected two mock models')
   instance.setState({ ...instance.getState(), selectedModelId: firstModel.id })
   await dispatch(instance, {
     name: 'composer',

@@ -7,6 +7,7 @@ export const withFileMutation = async <T>(
   signal?: Readonly<AbortSignal>,
 ): Promise<T> => {
   const key = new URL(uri).href
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- navigator.locks is missing in insecure contexts and in some runtimes
   if (typeof navigator !== 'undefined' && navigator.locks) {
     return navigator.locks.request(`lvce-chat-file:${key}`, { ...(signal && { signal }) }, mutate)
   }

@@ -151,7 +151,7 @@ export const createMockChatApi = (delayMs = 0): ChatApi => {
         task = appendEvent(task, createEvent({ message: mockOpenRouterError, type: 'error' }))
         task = setStatus(task, 'failed')
         tasks = [task, ...tasks.filter((item) => item.id !== task.id)].slice(0, 20)
-        return emit(task, options)
+        return await emit(task, options)
       }
       const updates = steering.get(task.id) || []
       steering.delete(task.id)

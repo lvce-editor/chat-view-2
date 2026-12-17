@@ -2,7 +2,7 @@ import type { AgentCommandExecutor } from '@lvce-editor/chat-tool-worker/parts/A
 import { createNodeRpc, getPlatform } from '@lvce-editor/api'
 import { createNodeCommandExecutor } from './NodeCommandExecutor.ts'
 
-const processState: { rpcPromise?: ReturnType<typeof createNodeRpc> } = {}
+const processState: { rpcPromise?: ReturnType<typeof createNodeRpc> | undefined } = {}
 
 /*
 processState keeps a single command process per extension host.

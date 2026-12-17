@@ -178,7 +178,7 @@ export const createComputerUseToolHost = async (
 }
 
 const defaultHostState: {
-  hostPromise?: Promise<AgentExternalToolHost | undefined>
+  hostPromise?: Promise<AgentExternalToolHost | undefined> | undefined
 } = {}
 
 const tryCreateComputerUseToolHost = async (): Promise<AgentExternalToolHost | undefined> => {

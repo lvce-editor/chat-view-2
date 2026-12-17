@@ -869,7 +869,7 @@ const renderThinkingModePicker = (state: Readonly<ChatViewState>): Dom.Node[] =>
   if (!thinkingModeEnabled || !model?.thinkingModes?.length) {
     return []
   }
-  const label = `${selectedThinkingMode[0]?.toUpperCase()}${selectedThinkingMode.slice(1)}`
+  const label = `${selectedThinkingMode.charAt(0).toUpperCase()}${selectedThinkingMode.slice(1)}`
   return [
     Dom.button('thinking-mode-picker', `Thinking · ${label}`, 'ChatThinkingModeButton', { ariaExpanded: thinkingModePickerOpen }),
     ...(thinkingModePickerOpen
@@ -881,11 +881,11 @@ const renderThinkingModePicker = (state: Readonly<ChatViewState>): Dom.Node[] =>
               ...model.thinkingModes.map((mode) =>
                 Dom.button(
                   `thinking-mode:${mode}`,
-                  `${mode[0]?.toUpperCase()}${mode.slice(1)}`,
+                  `${mode.charAt(0).toUpperCase()}${mode.slice(1)}`,
                   selectedThinkingMode === mode ? 'ChatThinkingModeOption ChatThinkingModeOptionSelected' : 'ChatThinkingModeOption',
                   {
                     ariaPressed: selectedThinkingMode === mode,
-                    title: `${mode[0]?.toUpperCase()}${mode.slice(1)} thinking`,
+                    title: `${mode.charAt(0).toUpperCase()}${mode.slice(1)} thinking`,
                   },
                 ),
               ),
@@ -1052,9 +1052,9 @@ const renderFocusModeButton = (state: Readonly<ChatViewState>): readonly Dom.Nod
     return []
   }
   return [
-    Dom.button('toggle-focus-mode', focusMode ? 'IDE' : 'Focus', 'ChatFocusModeButton', {
-      ariaLabel: focusMode ? 'Return to IDE layout' : 'Focus entirely on chat',
-      title: focusMode ? 'Return to IDE layout' : 'Focus entirely on chat',
+    Dom.button('toggle-focus-mode', 'Focus', 'ChatFocusModeButton', {
+      ariaLabel: 'Focus entirely on chat',
+      title: 'Focus entirely on chat',
     }),
   ]
 }

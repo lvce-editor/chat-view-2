@@ -3,6 +3,7 @@ import type { ILocator, ILocatorExternal, TestApi } from '@lvce-editor/test-with
 type Command = TestApi['Command']
 
 const getChatViewUid = async (Command: Command): Promise<number> => {
+  // eslint-disable-next-line e2e/prefer-typed-api -- this shared helper only receives Command from its callers
   const components: Awaited<ReturnType<TestApi['ComponentState']['getComponents']>> = await Command.execute('ComponentState.getComponents')
   // Chat 2 is the only extension loaded by this browser suite. Its view title
   // changes with the selected conversation, so identify it by module instead.

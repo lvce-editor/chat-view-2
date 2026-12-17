@@ -77,6 +77,7 @@ const runCommand = async (command: string, workspace: string, timeoutMs: number)
     clearTimeout(timeout)
   }
   const text = Buffer.concat(output).toString('utf8').slice(0, 128_000)
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the timeout callback sets timedOut while the command runs
   if (timedOut) {
     throw new Error(`Check timed out: ${command}\n${text}`)
   }

@@ -189,7 +189,7 @@ test('rejects unsupported sandbox roots', () => {
       fileSystemAccess: {
         allowRead: true,
         allowWrite: false,
-        root: '/tmp' as '.',
+        root: '/tmp',
       },
     }),
   ).toThrow('Unsupported agent sandbox root: /tmp')

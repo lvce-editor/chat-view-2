@@ -31,7 +31,9 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Main, Set
   await expect(selectedTask).toHaveCount(1)
   await expect(selectedTaskButton).toContainText('Add worker memory usage')
 
-  const secondTask = Locator('.ChatTaskButton').nth(1)
+  const taskButtons = Locator('.ChatTaskButton')
+  await expect(taskButtons).toHaveCount(20)
+  const secondTask = taskButtons.nth(1)
   await secondTask.hover()
   await expect(selectedTask).toHaveCount(1)
   await expect(selectedTaskButton).toContainText('Add worker memory usage')

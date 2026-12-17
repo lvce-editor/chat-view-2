@@ -603,7 +603,6 @@ test.each(['verification', 'completion notification'])('retains steering receive
   const tasks = await store.list(1)
   const task = tasks[0]
   expect(task).toBeDefined()
-  if (!task) throw new Error('The running task was not stored')
   await api.steer(task.id, 'Also cover the boundary condition')
   release.resolve()
   const completed = await pending

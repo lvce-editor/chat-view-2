@@ -169,10 +169,7 @@ export const getAgentInstructions = (options: AgentStepOptions): string =>
 const supportsImageGenerationTool = (modelId: string): boolean => /^(?:openai\/)?gpt-[56](?:[.-]|$)/iu.test(modelId)
 
 const requestsImageGeneration = (input: AgentStepOptions['input']): boolean =>
-  input.some(
-    (item) =>
-      'role' in item && item.role === 'user' && /\b(?:image|picture|illustration|photo|artwork|drawing|logo|icon|draw|paint)\b/iu.test(item.content),
-  )
+  input.some((item) => 'role' in item && /\b(?:image|picture|illustration|photo|artwork|drawing|logo|icon|draw|paint)\b/iu.test(item.content))
 
 const usesImageGeneration = (options: AgentStepOptions): boolean =>
   supportsImageGenerationTool(options.modelId) && requestsImageGeneration(options.input)

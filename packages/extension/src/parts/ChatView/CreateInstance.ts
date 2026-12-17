@@ -610,6 +610,7 @@ export const createInstance = async (
     fontFamily,
     fontSize,
     loginPending: false,
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- onLoginRequired sets authenticationRejected while requests are awaited
     loginRequired: authenticationRejected || backendConfiguration?.loginRequired === true,
     modelPickerOpen: false,
     models,
@@ -682,10 +683,8 @@ export const createInstance = async (
     await context?.requestRerender()
     await Promise.all(
       imageFiles.map(async (file, index) => {
+        // loadingImages was mapped from imageFiles, so the index always exists.
         const loadingImage = loadingImages[index]
-        if (!loadingImage) {
-          return
-        }
         try {
           const attachment = await imageCache.resolve(await loadImageAttachment(file))
           state.composerImages = state.composerImages.map((image) =>
@@ -768,6 +767,7 @@ export const createInstance = async (
     authStateSyncing = true
     try {
       const nextConfiguration = await defaultApiHost.resolveConfiguration()
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- dispose() can run while the configuration resolves
       if (disposed || (!retryLogin && isSameBackendConfiguration(backendConfiguration, nextConfiguration))) {
         return
       }
@@ -783,13 +783,16 @@ export const createInstance = async (
             state.errorMessage = getModelLoadingError(error)
             return []
           })
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- dispose() can run while the models load
       if (disposed) {
         return
       }
       api = nextApi
       backendConfiguration = nextConfiguration
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- onLoginRequired sets authenticationRejected while requests are awaited
       state.loginRequired = authenticationRejected || nextConfiguration.loginRequired === true
       if (state.loginRequired) {
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- onLoginRequired sets authenticationRejected while requests are awaited
         state.errorMessage = authenticationRejected ? authenticationRejectedReason : ''
       }
       state.models = nextModels
@@ -805,6 +808,7 @@ export const createInstance = async (
         await context?.requestRerender()
       }
     } catch (error) {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- dispose() can run while the configuration and models load
       if (!disposed) {
         state.errorMessage = getModelLoadingError(error)
         if (requestRerender) {
@@ -907,6 +911,7 @@ export const createInstance = async (
     if (request !== selectedTaskRequest && state.selectedTask?.id !== task.id) {
       taskRefreshRequest++
       const resolvedTask = await resolveTaskImages(task)
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- dispose() can run while task images resolve
       if (disposed) {
         return
       }
@@ -1413,6 +1418,7 @@ export const createInstance = async (
         state.statusPopup = undefined
         state.modelPickerOpen = !state.modelPickerOpen
         state.thinkingModePickerOpen = false
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- backendConfiguration is undefined when the instance was created with a provided API
         if (!modelRefresh && backendConfiguration && state.modelPickerOpen && !state.loginRequired) {
           const currentApi = api
           modelRefresh = currentApi
@@ -1826,6 +1832,7 @@ export const createInstance = async (
       const resolutionRequest = ++stateResolutionRequest
       Object.assign(state, {
         ...newState,
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- isChatViewState accepts saved state without composerImages
         composerImages: newState.composerImages || [],
         selectedTask: newState.selectedTask,
       })
@@ -1889,7 +1896,8 @@ export const createInstance = async (
       state.errorMessage = message
       void context?.requestRerender()
     }
-    taskChangeChannel.onmessage = (event: Readonly<{ data: Readonly<Record<string, unknown>> }>): void => {
+    // BroadcastChannel messages are untrusted, so their data is validated below.
+    taskChangeChannel.onmessage = (event: Readonly<{ data: unknown }>): void => {
       if (
         taskRefreshTimeout !== undefined ||
         !event.data ||

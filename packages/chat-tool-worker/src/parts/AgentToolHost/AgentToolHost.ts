@@ -115,7 +115,8 @@ export interface AgentVerificationResult {
 export interface AgentFileSystemAccess {
   readonly allowRead: boolean
   readonly allowWrite: boolean
-  readonly root: '.'
+  // Only '.' is supported; options come from the caller at runtime, so other roots are rejected.
+  readonly root: string
 }
 
 export interface AgentToolHostOptions {
@@ -685,7 +686,7 @@ export const createAgentToolHost = ({
           return result.success ? success(result.result) : failure(new Error(result.error))
         }
         if (externalToolHost) {
-          return externalToolHost.execute(call, signal)
+          return await externalToolHost.execute(call, signal)
         }
         return failure(new Error(`Unknown tool: ${call.name}`))
       } catch (error) {
@@ -717,13 +718,13 @@ export const createAgentToolHost = ({
             allowWrite ? 'File system sandbox: read and write access is limited to .' : 'File system sandbox: read-only access is limited to .',
           )
         }
-        if (editorContext?.activeFile) {
+        if (editorContext.activeFile) {
           contextParts.push(`Active file: ${editorContext.activeFile}`)
         }
-        if (editorContext?.selection) {
+        if (editorContext.selection) {
           contextParts.push(`Selection:\n${editorContext.selection.slice(0, 8000)}`)
         }
-        if (editorContext?.diagnostics?.length) {
+        if (editorContext.diagnostics?.length) {
           contextParts.push(`Visible diagnostics:\n${editorContext.diagnostics.slice(0, 50).join('\n')}`)
         }
         const rootEntries = await fileSystem.readDirWithFileTypes(workspace)

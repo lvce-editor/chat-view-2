@@ -34,7 +34,10 @@ export const getMathExpressions = (text: string): readonly MathExpression[] =>
 const getMathTokensInText = (text: string, offset: number): readonly MathToken[] => {
   const expressions: MathToken[] = []
   for (const match of text.matchAll(expressionPattern)) {
+    // Capture groups that did not participate in the match are undefined at runtime.
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see above
     const source = match[1] ?? match[2] ?? match[3] ?? match[4]
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- see above
     if (!source?.trim()) {
       continue
     }

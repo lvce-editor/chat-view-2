@@ -179,6 +179,7 @@ export const test: Test = async ({ Command, ComponentState, expect, KeyBoard, Lo
       await expect(activityBarLayout).toHaveCSS('background-color', 'rgb(245, 245, 245)')
       await expect(sessions).toHaveCSS('background-color', 'rgb(250, 250, 250)')
       await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
+      await expect(chat).toHaveCount(0)
     }
   } finally {
     await Command.execute('PointerCapture.unmock')

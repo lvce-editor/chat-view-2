@@ -99,7 +99,7 @@ export const getRecentUserMessages = (events: readonly ChatTaskEvent[]): readonl
   let length = 0
   for (let index = events.length - 1; index >= 0; index--) {
     const event = events[index]
-    if (event?.type !== 'user-message') {
+    if (event.type !== 'user-message') {
       continue
     }
     const text = shortenUserMessage(event.text)

@@ -166,8 +166,6 @@ const isSameProvider = (left: CustomProvider, right: CustomProvider): boolean =>
 
 // Compares in memory only, so a changed key or setting reloads models without
 // serializing the API key.
-export const isSameCustomProviders = (left: readonly CustomProvider[] | undefined, right: readonly CustomProvider[] | undefined): boolean => {
-  const leftProviders = left || []
-  const rightProviders = right || []
-  return leftProviders.length === rightProviders.length && leftProviders.every((provider, index) => isSameProvider(provider, rightProviders[index]))
+export const isSameCustomProviders = (left: readonly CustomProvider[] = [], right: readonly CustomProvider[] = []): boolean => {
+  return left.length === right.length && left.every((provider, index) => isSameProvider(provider, right[index]))
 }
