@@ -24,12 +24,8 @@ test('caches image blobs and reuses an object URL until disposal', async () => {
     configurable: true,
     value: { open: async () => ({ match, put }) },
   })
-  const createObjectUrl = jest
-    .spyOn(URL, 'createObjectURL')
-    .mockReturnValue('blob:chat-image')
-  const revokeObjectUrl = jest
-    .spyOn(URL, 'revokeObjectURL')
-    .mockImplementation(() => {})
+  const createObjectUrl = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:chat-image')
+  const revokeObjectUrl = jest.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
   const imageCache = createChatImageCache()
   const image = {
     dataUrl: 'data:image/png;base64,aGVsbG8=',
@@ -46,10 +42,7 @@ test('caches image blobs and reuses an object URL until disposal', async () => {
     expect(await entries.values().next().value?.blob()).toMatchObject({
       type: 'image/png',
     })
-    await expect(imageCache.resolve(image)).resolves.toHaveProperty(
-      'objectUrl',
-      'blob:chat-image',
-    )
+    await expect(imageCache.resolve(image)).resolves.toHaveProperty('objectUrl', 'blob:chat-image')
     expect(createObjectUrl).toHaveBeenCalledTimes(1)
     imageCache.retain([])
     expect(revokeObjectUrl).toHaveBeenCalledWith('blob:chat-image')
@@ -76,16 +69,11 @@ test('creates a URL for a cached image without downloading its data URL again', 
     value: { open: async () => ({ match, put: jest.fn() }) },
   })
   const fetch = jest.spyOn(globalThis, 'fetch')
-  const createObjectUrl = jest
-    .spyOn(URL, 'createObjectURL')
-    .mockReturnValue('blob:cached-image')
+  const createObjectUrl = jest.spyOn(URL, 'createObjectURL').mockReturnValue('blob:cached-image')
   const imageCache = createChatImageCache()
 
   try {
-    await expect(imageCache.resolve(image)).resolves.toHaveProperty(
-      'objectUrl',
-      'blob:cached-image',
-    )
+    await expect(imageCache.resolve(image)).resolves.toHaveProperty('objectUrl', 'blob:cached-image')
     expect(fetch).not.toHaveBeenCalled()
     expect(createObjectUrl).toHaveBeenCalledWith(cachedBlob)
   } finally {

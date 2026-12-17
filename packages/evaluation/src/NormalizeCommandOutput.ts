@@ -5,20 +5,14 @@ const workspaceCommandPrefix = /^cd (["']?)\/recorded-workspace\1\s*&&\s*/u
 const npmTestArguments = /^npm (?:run )?test(?: -- (.*))?$/u
 const tapDuration = /\bduration_ms(?::\s*|\s+)[\d.]+/gu
 const testDuration = /\([\d.]+(?:ms|s)\)(?=\r?$)/gmu
-const npmNodeTestBanner =
-  /^(Command exited with code \d+\r?\n)?\r?\n> [@\w./-]+@[\w.+-]+ test\r?\n> ([^\r\n]+)\r?\n\r?\n/u
+const npmNodeTestBanner = /^(Command exited with code \d+\r?\n)?\r?\n> [@\w./-]+@[\w.+-]+ test\r?\n> ([^\r\n]+)\r?\n\r?\n/u
 
 const normalizeOutput = (output: string, command: string): string => {
   const args = npmTestArguments.exec(command)
   const banner = npmNodeTestBanner.exec(output)
   const script = args && (args[1] ? `node --test ${args[1]}` : 'node --test')
-  const withoutBanner =
-    banner && banner[2] === script
-      ? `${banner[1] || ''}${output.slice(banner[0].length)}`
-      : output
-  return withoutBanner
-    .replaceAll(tapDuration, 'duration_ms: <time>')
-    .replaceAll(testDuration, '(<time>)')
+  const withoutBanner = banner && banner[2] === script ? `${banner[1] || ''}${output.slice(banner[0].length)}` : output
+  return withoutBanner.replaceAll(tapDuration, 'duration_ms: <time>').replaceAll(testDuration, '(<time>)')
 }
 
 export const normalizeCommandOutput = (
@@ -35,17 +29,10 @@ export const normalizeCommandOutput = (
         return item
       }
       const value = item as Readonly<Record<string, unknown>>
-      if (
-        value.type !== 'function_call_output' ||
-        typeof value.call_id !== 'string' ||
-        typeof value.output !== 'string'
-      ) {
+      if (value.type !== 'function_call_output' || typeof value.call_id !== 'string' || typeof value.output !== 'string') {
         return item
       }
-      const command = (getCommand(value.call_id) || '').replace(
-        workspaceCommandPrefix,
-        '',
-      )
+      const command = (getCommand(value.call_id) || '').replace(workspaceCommandPrefix, '')
       if (!nodeTestCommand.test(command)) return item
       return {
         ...value,

@@ -3,14 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.message-actions'
 
-export const test: Test = async ({
-  ClipBoard,
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ ClipBoard, Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await ClipBoard.enableMemoryClipBoard()
   await Settings.update({
@@ -26,12 +19,8 @@ export const test: Test = async ({
     hasText: '0 seconds ago',
   })
   const copyButton = Locator('.ChatMessageUser .ChatMessageCopyButton')
-  const assistantMetadata = Locator(
-    '.ChatMessageAssistant .ChatMessageMetadata',
-  )
-  const assistantCopyButton = Locator(
-    '.ChatMessageAssistant .ChatMessageCopyButton',
-  )
+  const assistantMetadata = Locator('.ChatMessageAssistant .ChatMessageMetadata')
+  const assistantCopyButton = Locator('.ChatMessageAssistant .ChatMessageCopyButton')
   await expect(metadata).toHaveCSS('opacity', '0')
   await expect(assistantMetadata).toHaveCSS('opacity', '0')
   await timestamp.hover()
@@ -39,10 +28,7 @@ export const test: Test = async ({
   await expect(zeroSecondsTimestamp).toHaveCount(0)
   await expect(copyButton).toHaveAttribute('aria-label', 'Copy message')
   await expect(assistantMetadata).toHaveCount(1)
-  await expect(assistantCopyButton).toHaveAttribute(
-    'aria-label',
-    'Copy message',
-  )
+  await expect(assistantCopyButton).toHaveAttribute('aria-label', 'Copy message')
   await runChatAction(Command, copyButton)
   await expect(copyButton).toHaveClass('ChatMessageCopyButtonCopied')
   await expect(copyButton).toHaveAttribute('aria-label', 'Copied')
@@ -51,7 +37,5 @@ export const test: Test = async ({
   await runChatAction(Command, assistantCopyButton)
   await expect(assistantCopyButton).toHaveClass('ChatMessageCopyButtonCopied')
   await expect(assistantCopyButton).toHaveAttribute('aria-label', 'Copied')
-  await ClipBoard.shouldHaveText(
-    'I inspected the relevant files, made the scoped change, and verified the result.',
-  )
+  await ClipBoard.shouldHaveText('I inspected the relevant files, made the scoped change, and verified the result.')
 }

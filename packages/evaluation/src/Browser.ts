@@ -31,17 +31,10 @@ const packageRoot = join(dirname(fileURLToPath(import.meta.url)), '..')
 const repositoryRoot = join(packageRoot, '..', '..')
 const e2eDirectory = join(repositoryRoot, 'packages', 'e2e')
 const extensionDirectory = join(repositoryRoot, 'packages', 'extension')
-const playwrightCli = createRequire(join(e2eDirectory, 'package.json')).resolve(
-  '@lvce-editor/test-with-playwright/bin/test-with-playwright.js',
-)
+const playwrightCli = createRequire(join(e2eDirectory, 'package.json')).resolve('@lvce-editor/test-with-playwright/bin/test-with-playwright.js')
 const maximumProcessOutput = 128_000
 
-const runProcess = async ({
-  args,
-  command,
-  cwd,
-  timeoutMs,
-}: RunProcessOptions): Promise<void> => {
+const runProcess = async ({ args, command, cwd, timeoutMs }: RunProcessOptions): Promise<void> => {
   const child = spawn(command, args, {
     cwd,
     env: process.env,
@@ -67,22 +60,16 @@ const runProcess = async ({
   } finally {
     clearTimeout(timeout)
   }
-  const text = Buffer.concat(output)
-    .toString('utf8')
-    .slice(-maximumProcessOutput)
+  const text = Buffer.concat(output).toString('utf8').slice(-maximumProcessOutput)
   if (timedOut) {
     throw new Error(`Headless browser evaluation timed out\n${text}`)
   }
   if (exitCode !== 0) {
-    throw new Error(
-      `Headless browser evaluation exited with code ${exitCode}\n${text}`,
-    )
+    throw new Error(`Headless browser evaluation exited with code ${exitCode}\n${text}`)
   }
 }
 
-export const createBrowserTestSource = (
-  options: BrowserScenarioOptions,
-): string => {
+export const createBrowserTestSource = (options: BrowserScenarioOptions): string => {
   const configuration = JSON.stringify({
     backendOrigin: options.backendOrigin,
     model: options.model,
@@ -136,25 +123,18 @@ export const test = async ({ Command, Workspace, Locator, expect, KeyBoard }) =>
 export const createEvaluationBrowser = (): EvaluationBrowser => ({
   async prepare(): Promise<void> {
     await runProcess({
-      args: [
-        join(repositoryRoot, 'packages', 'build', 'src', 'build-extension.ts'),
-      ],
+      args: [join(repositoryRoot, 'packages', 'build', 'src', 'build-extension.ts')],
       command: process.execPath,
       cwd: repositoryRoot,
       timeoutMs: 120_000,
     })
   },
   async run(options): Promise<void> {
-    const testDirectory = await mkdtemp(
-      join(tmpdir(), 'chat-view-2-evaluation-'),
-    )
+    const testDirectory = await mkdtemp(join(tmpdir(), 'chat-view-2-evaluation-'))
     try {
       const sourceDirectory = join(testDirectory, 'src')
       await mkdir(sourceDirectory)
-      await writeFile(
-        join(sourceDirectory, `${options.scenarioId}.js`),
-        createBrowserTestSource(options),
-      )
+      await writeFile(join(sourceDirectory, `${options.scenarioId}.js`), createBrowserTestSource(options))
       await runProcess({
         args: [
           playwrightCli,

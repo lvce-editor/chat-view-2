@@ -13,27 +13,13 @@ import {
 /* eslint-disable sonarjs/cognitive-complexity, unicorn/prefer-await */
 import { getWorkspaceRelativePath } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import { DragAndDropWorker } from '@lvce-editor/rpc-registry'
-import type {
-  ChatApi,
-  ChatImageAttachment,
-  ChatTask,
-} from '../ChatApi/ChatApi.ts'
+import type { ChatApi, ChatImageAttachment, ChatTask } from '../ChatApi/ChatApi.ts'
 import type { ChatViewState } from './ChatViewState.ts'
 import type { ChatComposerImage } from './ChatViewState.ts'
 import type { ReadPreference } from './FontSize.ts'
-import {
-  type BackendConfiguration,
-  resolveBackendConfiguration,
-} from '../BackendConfiguration/BackendConfiguration.ts'
-import {
-  getFocusMode,
-  getFocusModeEnabled,
-  toggleFocusMode,
-} from '../ChatFocusMode/ChatFocusMode.ts'
-import {
-  isImageFile,
-  loadImageAttachment,
-} from '../ChatImageAttachments/ChatImageAttachments.ts'
+import { type BackendConfiguration, resolveBackendConfiguration } from '../BackendConfiguration/BackendConfiguration.ts'
+import { getFocusMode, getFocusModeEnabled, toggleFocusMode } from '../ChatFocusMode/ChatFocusMode.ts'
+import { isImageFile, loadImageAttachment } from '../ChatImageAttachments/ChatImageAttachments.ts'
 import { createChatImageCache } from '../ChatImageCache/ChatImageCache.ts'
 import {
   getUrl,
@@ -47,19 +33,9 @@ import {
 } from '../ChatSessionUrl/ChatSessionUrl.ts'
 import { createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 import { isSameCustomProviders } from '../CustomProviders/CustomProviders.ts'
-import {
-  createDefaultChatApi,
-  type DefaultChatApiOptions,
-} from '../DefaultChatApi/DefaultChatApi.ts'
-import {
-  getFileHandles,
-  initializeImageTransfer,
-} from '../InitializeImageTransfer/InitializeImageTransfer.ts'
-import {
-  readDraft,
-  writeDraft,
-  taskStoreChannelName,
-} from '../TaskStore/TaskStore.ts'
+import { createDefaultChatApi, type DefaultChatApiOptions } from '../DefaultChatApi/DefaultChatApi.ts'
+import { getFileHandles, initializeImageTransfer } from '../InitializeImageTransfer/InitializeImageTransfer.ts'
+import { readDraft, writeDraft, taskStoreChannelName } from '../TaskStore/TaskStore.ts'
 import { readAiNativeTheme } from './AiNativeTheme.ts'
 import { isChatViewState } from './ChatViewComponentState.ts'
 import { getZoomCommand } from './ChatViewZoom.ts'
@@ -79,15 +55,11 @@ import { readTaskOpenMode } from './TaskOpenMode.ts'
 const hasUnresolvedTaskImages = (task: ChatTask): boolean =>
   task.events.some(
     (event) =>
-      (event.type === 'assistant-message' &&
-        event.images?.some((image) => !image.objectUrl)) ||
-      (event.type === 'user-message' &&
-        event.attachments?.some((image) => !image.objectUrl)),
+      (event.type === 'assistant-message' && event.images?.some((image) => !image.objectUrl)) ||
+      (event.type === 'user-message' && event.attachments?.some((image) => !image.objectUrl)),
   )
 
-const hasUnresolvedComposerImages = (
-  images: readonly ChatComposerImage[],
-): boolean =>
+const hasUnresolvedComposerImages = (images: readonly ChatComposerImage[]): boolean =>
   images.some((image) => image.attachment && !image.attachment.objectUrl)
 
 const getTaskImages = (task: ChatTask): readonly ChatImageAttachment[] =>
@@ -137,23 +109,9 @@ export interface ActiveChatViewInstance extends VirtualDomViewInstance {
   readonly handleDragOver: () => void
   readonly handleEvent: (event: Readonly<ViewEvent>) => Promise<void>
   readonly handleImageDrop: (dropId: unknown) => Promise<void>
-  readonly handleImagePaste: (
-    fileIds: unknown,
-    text?: unknown,
-    selectionStart?: unknown,
-    selectionEnd?: unknown,
-  ) => Promise<void>
-  readonly handleKeyDown: (
-    key: unknown,
-    ctrlKey?: unknown,
-    metaKey?: unknown,
-    shiftKey?: unknown,
-    targetName?: unknown,
-  ) => void
-  readonly handleModelPickerOutsideClick: (
-    name: unknown,
-    value: unknown,
-  ) => void
+  readonly handleImagePaste: (fileIds: unknown, text?: unknown, selectionStart?: unknown, selectionEnd?: unknown) => Promise<void>
+  readonly handleKeyDown: (key: unknown, ctrlKey?: unknown, metaKey?: unknown, shiftKey?: unknown, targetName?: unknown) => void
+  readonly handleModelPickerOutsideClick: (name: unknown, value: unknown) => void
   readonly handleRenameTask: () => void
   readonly handleSessionsSashDoubleClick: () => void
   readonly handleSessionsSashPointerDown: (
@@ -165,26 +123,14 @@ export interface ActiveChatViewInstance extends VirtualDomViewInstance {
   ) => void
   readonly handleSessionsSashPointerMove: (clientX: number) => void
   readonly handleSessionsSashPointerUp: () => void
-  readonly handleTaskClick: (
-    name: unknown,
-    button: unknown,
-    detail: unknown,
-  ) => Promise<void>
-  readonly handleTaskMouseDown: (
-    name: unknown,
-    button: unknown,
-  ) => Promise<void>
+  readonly handleTaskClick: (name: unknown, button: unknown, detail: unknown) => Promise<void>
+  readonly handleTaskMouseDown: (name: unknown, button: unknown) => Promise<void>
   readonly handleTitleMenuClick: (x: unknown, y: unknown) => Promise<void>
   readonly newChat: (requestRerender?: boolean) => Promise<void>
   readonly openQuickPickItem: (id: string) => Promise<void>
   readonly render: () => readonly VirtualDomNode[]
-  readonly renderFocus: (
-    oldContext: Readonly<Record<string, boolean>>,
-    newContext: Readonly<Record<string, boolean>>,
-  ) => string
-  readonly renderScrollPosition: () =>
-    | readonly []
-    | readonly [selector: string, scrollTop: number]
+  readonly renderFocus: (oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>) => string
+  readonly renderScrollPosition: () => readonly [] | readonly [selector: string, scrollTop: number]
   readonly renderTitle: () => string
   readonly renderWorkbenchLayout: () => 'ide' | 'ai-native' | undefined
   readonly setState: (state: unknown) => void
@@ -199,10 +145,7 @@ interface SavedState {
   readonly selectedTaskId?: string
 }
 
-type ExecuteCommand = (
-  id: string,
-  ...args: readonly unknown[]
-) => Promise<unknown>
+type ExecuteCommand = (id: string, ...args: readonly unknown[]) => Promise<unknown>
 
 interface SessionsSashDrag {
   readonly containerWidth: number
@@ -218,9 +161,7 @@ interface DefaultChatApiHost {
 
 interface ImageTransferHost {
   readonly discardDrop: (dropId: number) => Promise<void>
-  readonly getClipboardFiles: (
-    fileIds: readonly number[],
-  ) => Promise<readonly File[]>
+  readonly getClipboardFiles: (fileIds: readonly number[]) => Promise<readonly File[]>
   readonly getDroppedFiles: (dropId: number) => Promise<readonly File[]>
 }
 
@@ -232,9 +173,7 @@ const defaultImageTransferHost: ImageTransferHost = {
   async getClipboardFiles(fileIds) {
     await initializeImageTransfer()
     const items = await getFileHandles(fileIds)
-    const files = await Promise.all(
-      items.map((item) => toImageFile(item.value)),
-    )
+    const files = await Promise.all(items.map((item) => toImageFile(item.value)))
     return files.filter((file): file is File => Boolean(file))
   },
   async getDroppedFiles(dropId) {
@@ -259,9 +198,7 @@ const titleMenuId = 'chat2.title'
 const maxTaskTitleLength = 80
 const fileLineHash = /^#L(\d+)$/u
 const pathSeparatorRegex = /[\\/]/
-export const getWorkspaceTitle = async (
-  execute: typeof executeCommand = executeCommand,
-): Promise<string> => {
+export const getWorkspaceTitle = async (execute: typeof executeCommand = executeCommand): Promise<string> => {
   try {
     const workspacePath = await execute('Workspace.getPath')
     if (typeof workspacePath !== 'string' || !workspacePath) {
@@ -272,8 +209,7 @@ export const getWorkspaceTitle = async (
     return defaultWindowTitle
   }
 }
-const localImagePathRegex =
-  /^(?:file:\/\/|\/|~\/|[a-z]:[\\/]).+\.(?:avif|bmp|gif|jpe?g|png|webp)$/i
+const localImagePathRegex = /^(?:file:\/\/|\/|~\/|[a-z]:[\\/]).+\.(?:avif|bmp|gif|jpe?g|png|webp)$/i
 const toImageFile = async (value: unknown): Promise<File | undefined> => {
   if (!value || typeof value !== 'object') {
     return undefined
@@ -281,12 +217,7 @@ const toImageFile = async (value: unknown): Promise<File | undefined> => {
   if ('arrayBuffer' in value && typeof value.arrayBuffer === 'function') {
     return value as File
   }
-  if (
-    'kind' in value &&
-    value.kind === 'file' &&
-    'getFile' in value &&
-    typeof value.getFile === 'function'
-  ) {
+  if ('kind' in value && value.kind === 'file' && 'getFile' in value && typeof value.getFile === 'function') {
     return (value as FileSystemFileHandle).getFile()
   }
   return undefined
@@ -296,28 +227,14 @@ const isWorking = (task: ChatTask | undefined): boolean => {
   return task?.status === 'running' || task?.status === 'stopping'
 }
 
-export const getWorkDurationSeconds = (
-  task: ChatTask,
-  now = Date.now(),
-): number => {
+export const getWorkDurationSeconds = (task: ChatTask, now = Date.now()): number => {
   const { events } = task
   const startEvent =
-    events.findLast(
-      (event) => event.type === 'status' && event.status === 'running',
-    ) ?? events.findLast((event) => event.type === 'user-message')
+    events.findLast((event) => event.type === 'status' && event.status === 'running') ?? events.findLast((event) => event.type === 'user-message')
   const startAt = Date.parse(startEvent?.timestamp ?? task.createdAt)
-  const endEvent = events.findLast(
-    (event) =>
-      event.type === 'status' &&
-      event.status !== 'running' &&
-      event.status !== 'stopping',
-  )
-  const endedAt = isWorking(task)
-    ? now
-    : Date.parse(endEvent?.timestamp ?? startEvent?.timestamp ?? task.createdAt)
-  return Number.isFinite(startAt) && Number.isFinite(endedAt)
-    ? Math.max(0, Math.floor((endedAt - startAt) / 1000))
-    : 0
+  const endEvent = events.findLast((event) => event.type === 'status' && event.status !== 'running' && event.status !== 'stopping')
+  const endedAt = isWorking(task) ? now : Date.parse(endEvent?.timestamp ?? startEvent?.timestamp ?? task.createdAt)
+  return Number.isFinite(startAt) && Number.isFinite(endedAt) ? Math.max(0, Math.floor((endedAt - startAt) / 1000)) : 0
 }
 
 const getEventString = (event: Readonly<ViewEvent>): string => {
@@ -337,10 +254,7 @@ const getHref = async (execute: ExecuteCommand): Promise<string> => {
   }
 }
 
-const setChatTaskHash = async (
-  execute: ExecuteCommand,
-  taskId?: string,
-): Promise<void> => {
+const setChatTaskHash = async (execute: ExecuteCommand, taskId?: string): Promise<void> => {
   try {
     const href = await getHref(execute)
     const url = getUrl(href)
@@ -349,9 +263,7 @@ const setChatTaskHash = async (
     }
     let hash = ''
     if (taskId) {
-      hash = isChatPath(url.pathname)
-        ? getChatTaskHash(taskId)
-        : `#chat-${encodeURIComponent(taskId)}`
+      hash = isChatPath(url.pathname) ? getChatTaskHash(taskId) : `#chat-${encodeURIComponent(taskId)}`
     }
     await execute('Layout.setHash', hash)
   } catch {
@@ -359,11 +271,7 @@ const setChatTaskHash = async (
   }
 }
 
-export const setWorkbenchLayoutUrl = async (
-  execute: ExecuteCommand,
-  layout: 'ide' | 'ai-native' | 'board',
-  taskId?: string,
-): Promise<void> => {
+export const setWorkbenchLayoutUrl = async (execute: ExecuteCommand, layout: 'ide' | 'ai-native' | 'board', taskId?: string): Promise<void> => {
   try {
     const href = await getHref(execute)
     const url = getUrl(href)
@@ -371,12 +279,7 @@ export const setWorkbenchLayoutUrl = async (
       return
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      await execute(
-        'Layout.setHash',
-        layout === 'ai-native' && taskId
-          ? `#chat-${encodeURIComponent(taskId)}`
-          : '',
-      )
+      await execute('Layout.setHash', layout === 'ai-native' && taskId ? `#chat-${encodeURIComponent(taskId)}` : '')
       return
     }
     const wasChatPath = isChatPath(url.pathname)
@@ -386,17 +289,11 @@ export const setWorkbenchLayoutUrl = async (
       if (typeof assetDir !== 'string') {
         return
       }
-      url.pathname =
-        layout === 'ai-native'
-          ? getChatPath(href, assetDir)
-          : getBoardPath(href, assetDir)
+      url.pathname = layout === 'ai-native' ? getChatPath(href, assetDir) : getBoardPath(href, assetDir)
       if (layout === 'ai-native') {
         if (taskId) {
           url.hash = getChatTaskHash(taskId)
-        } else if (
-          parseChatTaskHash(href).type !== 'none' ||
-          (wasBoardPath && url.hash)
-        ) {
+        } else if (parseChatTaskHash(href).type !== 'none' || (wasBoardPath && url.hash)) {
           url.hash = ''
         }
       } else if (!wasBoardPath && parseChatTaskHash(href).type !== 'none') {
@@ -404,17 +301,11 @@ export const setWorkbenchLayoutUrl = async (
       }
     } else {
       url.pathname = getIdePath(href)
-      if (
-        wasBoardPath ||
-        (wasChatPath && parseChatTaskHash(href).type !== 'none')
-      ) {
+      if (wasBoardPath || (wasChatPath && parseChatTaskHash(href).type !== 'none')) {
         url.hash = ''
       }
     }
-    await execute(
-      'Layout.setPathName',
-      `${url.pathname}${url.search}${url.hash}`,
-    )
+    await execute('Layout.setPathName', `${url.pathname}${url.search}${url.hash}`)
   } catch {
     // Older editor builds do not expose pathname updates.
   }
@@ -422,8 +313,7 @@ export const setWorkbenchLayoutUrl = async (
 
 const thinkingModes = new Set(['low', 'medium', 'high'])
 
-const isThinkingMode = (value: string): value is 'low' | 'medium' | 'high' =>
-  thinkingModes.has(value)
+const isThinkingMode = (value: string): value is 'low' | 'medium' | 'high' => thinkingModes.has(value)
 
 const activeInstances = new Set<ActiveChatViewInstance>()
 const activeInstanceState: { instance: ActiveChatViewInstance | undefined } = {
@@ -439,9 +329,7 @@ const getPreferredModelId = async (): Promise<string> => {
   }
 }
 
-const getPreferredThinkingMode = async (): Promise<
-  'low' | 'medium' | 'high'
-> => {
+const getPreferredThinkingMode = async (): Promise<'low' | 'medium' | 'high'> => {
   try {
     const value = await getPreference('chat2.selectedThinkingMode')
     return value === 'low' || value === 'high' ? value : 'medium'
@@ -451,29 +339,18 @@ const getPreferredThinkingMode = async (): Promise<
 }
 
 const getActiveInstance = (): ActiveChatViewInstance | undefined => {
-  return (
-    activeInstanceState.instance || activeInstances.values().toArray().at(-1)
-  )
+  return activeInstanceState.instance || activeInstances.values().toArray().at(-1)
 }
 
-const getSelectedModelId = (
-  models: ChatViewState['models'],
-  preferredModelId: string,
-): string => {
+const getSelectedModelId = (models: ChatViewState['models'], preferredModelId: string): string => {
   return (
-    models.find(
-      (model) =>
-        model.id === preferredModelId && model.available && model.planEligible,
-    )?.id ||
+    models.find((model) => model.id === preferredModelId && model.available && model.planEligible)?.id ||
     models.find((model) => model.available && model.planEligible)?.id ||
     ''
   )
 }
 
-const isSameBackendConfiguration = (
-  oldConfiguration: BackendConfiguration,
-  newConfiguration: BackendConfiguration,
-): boolean => {
+const isSameBackendConfiguration = (oldConfiguration: BackendConfiguration, newConfiguration: BackendConfiguration): boolean => {
   return (
     oldConfiguration.useMockBackend === newConfiguration.useMockBackend &&
     oldConfiguration.accessToken === newConfiguration.accessToken &&
@@ -482,17 +359,12 @@ const isSameBackendConfiguration = (
     oldConfiguration.titleModelId === newConfiguration.titleModelId &&
     oldConfiguration.baseUrl === newConfiguration.baseUrl &&
     oldConfiguration.responseMethod === newConfiguration.responseMethod &&
-    isSameCustomProviders(
-      oldConfiguration.providers,
-      newConfiguration.providers,
-    )
+    isSameCustomProviders(oldConfiguration.providers, newConfiguration.providers)
   )
 }
 
 const getModelLoadingError = (error: unknown): string => {
-  return error instanceof Error && !(error instanceof TypeError)
-    ? error.message
-    : 'Chat Models could not be loaded from server'
+  return error instanceof Error && !(error instanceof TypeError) ? error.message : 'Chat Models could not be loaded from server'
 }
 
 export const submitActiveChatViewInstance = async (): Promise<void> => {
@@ -532,9 +404,7 @@ export const getActiveChatQuickPickItems = (): readonly {
   return getActiveInstance()?.getQuickPickItems() ?? []
 }
 
-export const openActiveChatQuickPickItem = async (
-  id: unknown,
-): Promise<void> => {
+export const openActiveChatQuickPickItem = async (id: unknown): Promise<void> => {
   if (typeof id !== 'string' || !id) {
     return
   }
@@ -563,13 +433,7 @@ const renderMathExpressions = async (
   // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
   options: RenderMathExpressionsOptions,
 ): Promise<void> => {
-  const {
-    assetDirPromise,
-    cache,
-    expressions,
-    onRendered,
-    onStylesheetLoaded,
-  } = options
+  const { assetDirPromise, cache, expressions, onRendered, onStylesheetLoaded } = options
   const chatMath = await import('./ChatMath.ts')
   const assetDir = await assetDirPromise
   if (typeof assetDir === 'string' && assetDir) {
@@ -661,34 +525,25 @@ export const createInstance = async (
         errorMessage = error instanceof Error ? error.message : String(error)
         return []
       })
-  const preferredModelId =
-    saved.selectedModelId || (await getPreferredModelId())
+  const preferredModelId = saved.selectedModelId || (await getPreferredModelId())
   const fontFamily = await readFontFamily(readPreference)
   const assistantMessageFontFamily = await readMessageFontFamily(
     assistantMessageFontFamilyPreference,
     defaultAssistantMessageFontFamily,
     readPreference,
   )
-  const userMessageFontFamily = await readMessageFontFamily(
-    userMessageFontFamilyPreference,
-    defaultUserMessageFontFamily,
-    readPreference,
-  )
+  const userMessageFontFamily = await readMessageFontFamily(userMessageFontFamilyPreference, defaultUserMessageFontFamily, readPreference)
   const fontSize = await readFontSize(readPreference)
   const aiNativeTheme = await readAiNativeTheme(readPreference)
   const taskOpenMode = await readTaskOpenMode(readPreference)
   const selectedModelId = getSelectedModelId(models, preferredModelId)
   const savedThinkingMode = await getPreferredThinkingMode()
-  const selectedThinkingMode = models
-    .find((model) => model.id === selectedModelId)
-    ?.thinkingModes?.includes(savedThinkingMode)
+  const selectedThinkingMode = models.find((model) => model.id === selectedModelId)?.thinkingModes?.includes(savedThinkingMode)
     ? savedThinkingMode
     : 'medium'
   let followUpBehavior: 'queue' | 'steer' = 'queue'
   try {
-    const value = await (readPreference || getPreference)(
-      'chat2.followUpBehavior',
-    )
+    const value = await (readPreference || getPreference)('chat2.followUpBehavior')
     if (value === 'steer') followUpBehavior = value
   } catch {
     // Queue safely when preferences are unavailable.
@@ -696,24 +551,15 @@ export const createInstance = async (
   let thinkingModeEnabled = true
   try {
     thinkingModeEnabled =
-      (await (readPreference
-        ? readPreference('chat2.thinkingModeEnabled')
-        : getPreference('chat2.thinkingModeEnabled'))) !== false
+      (await (readPreference ? readPreference('chat2.thinkingModeEnabled') : getPreference('chat2.thinkingModeEnabled'))) !== false
   } catch {
     // Keep the selector available when preferences are unavailable.
   }
   const href = await getHref(execute)
   const chatRoute = URL.canParse(href) && isChatPath(new URL(href).pathname)
   const chatHash = parseChatTaskHash(href)
-  const urlTask =
-    chatHash.type === 'task'
-      ? await api.getTask(chatHash.id).catch(() => undefined)
-      : undefined
-  let selectedTask =
-    urlTask ||
-    (saved.selectedTaskId
-      ? await api.getTask(saved.selectedTaskId).catch(() => undefined)
-      : undefined)
+  const urlTask = chatHash.type === 'task' ? await api.getTask(chatHash.id).catch(() => undefined) : undefined
+  let selectedTask = urlTask || (saved.selectedTaskId ? await api.getTask(saved.selectedTaskId).catch(() => undefined) : undefined)
   const resolveTaskImages = async (task: ChatTask): Promise<ChatTask> => ({
     ...task,
     events: await Promise.all(
@@ -727,9 +573,7 @@ export const createInstance = async (
         if (event.type === 'user-message' && event.attachments?.length) {
           return {
             ...event,
-            attachments: await Promise.all(
-              event.attachments.map(imageCache.resolve),
-            ),
+            attachments: await Promise.all(event.attachments.map(imageCache.resolve)),
           }
         }
         return event
@@ -766,8 +610,7 @@ export const createInstance = async (
     fontFamily,
     fontSize,
     loginPending: false,
-    loginRequired:
-      authenticationRejected || backendConfiguration?.loginRequired === true,
+    loginRequired: authenticationRejected || backendConfiguration?.loginRequired === true,
     modelPickerOpen: false,
     models,
     selectedModelId,
@@ -780,13 +623,9 @@ export const createInstance = async (
     thinkingModeEnabled,
     thinkingModePickerOpen: false,
     userMessageFontFamily,
-    workingSeconds:
-      selectedTask && isWorking(selectedTask)
-        ? getWorkDurationSeconds(selectedTask)
-        : 0,
+    workingSeconds: selectedTask && isWorking(selectedTask) ? getWorkDurationSeconds(selectedTask) : 0,
   }
-  const saveDraft = (): Promise<void> =>
-    writeDraft(draftWorkspace, state.selectedTask?.id, state.draft)
+  const saveDraft = (): Promise<void> => writeDraft(draftWorkspace, state.selectedTask?.id, state.draft)
   let selectedTaskRequest = 0
   let focusComposerRequest = false
   let focusArchiveRequest = false
@@ -800,16 +639,11 @@ export const createInstance = async (
     } else if (!windowTitleActive) {
       return Promise.resolve()
     }
-    const title = state.focusMode
-      ? `${state.selectedTask?.title || defaultChatTitle} - Lvce Editor`
-      : undefined
+    const title = state.focusMode ? `${state.selectedTask?.title || defaultChatTitle} - Lvce Editor` : undefined
     windowTitleQueue = windowTitleQueue
       .catch(() => {})
       .then(async () => {
-        await execute(
-          'WindowTitle.set',
-          title || (await getWorkspaceTitle(execute)),
-        )
+        await execute('WindowTitle.set', title || (await getWorkspaceTitle(execute)))
       })
     if (!state.focusMode) {
       windowTitleActive = false
@@ -825,10 +659,7 @@ export const createInstance = async (
   let taskRefreshRequest = 0
   let stateResolutionRequest = 0
   let taskRefreshTimeout: ReturnType<typeof setTimeout> | undefined
-  const taskChangeChannel =
-    typeof BroadcastChannel === 'undefined'
-      ? undefined
-      : new BroadcastChannel(taskStoreChannelName)
+  const taskChangeChannel = typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel(taskStoreChannelName)
   let contextMenuTaskId: string | undefined
   let sessionsSashDrag: SessionsSashDrag | undefined
   let workingTimer: ReturnType<typeof setInterval> | undefined
@@ -856,20 +687,12 @@ export const createInstance = async (
           return
         }
         try {
-          const attachment = await imageCache.resolve(
-            await loadImageAttachment(file),
-          )
+          const attachment = await imageCache.resolve(await loadImageAttachment(file))
           state.composerImages = state.composerImages.map((image) =>
-            image.id === loadingImage.id
-              ? { ...image, attachment, status: 'ready' }
-              : image,
+            image.id === loadingImage.id ? { ...image, attachment, status: 'ready' } : image,
           )
         } catch {
-          state.composerImages = state.composerImages.map((image) =>
-            image.id === loadingImage.id
-              ? { ...image, status: 'error' }
-              : image,
-          )
+          state.composerImages = state.composerImages.map((image) => (image.id === loadingImage.id ? { ...image, status: 'error' } : image))
         }
         await context?.requestRerender()
       }),
@@ -938,27 +761,14 @@ export const createInstance = async (
     }, copyFeedbackDuration)
   }
 
-  const syncAuthState = async (
-    retryLogin = false,
-    requestRerender = true,
-  ): Promise<void> => {
-    if (
-      disposed ||
-      authStateSyncing ||
-      !backendConfiguration ||
-      (!retryLogin && state.loginRequired) ||
-      activeRuns.size > 0
-    ) {
+  const syncAuthState = async (retryLogin = false, requestRerender = true): Promise<void> => {
+    if (disposed || authStateSyncing || !backendConfiguration || (!retryLogin && state.loginRequired) || activeRuns.size > 0) {
       return
     }
     authStateSyncing = true
     try {
       const nextConfiguration = await defaultApiHost.resolveConfiguration()
-      if (
-        disposed ||
-        (!retryLogin &&
-          isSameBackendConfiguration(backendConfiguration, nextConfiguration))
-      ) {
+      if (disposed || (!retryLogin && isSameBackendConfiguration(backendConfiguration, nextConfiguration))) {
         return
       }
       authenticationRejected = false
@@ -978,24 +788,14 @@ export const createInstance = async (
       }
       api = nextApi
       backendConfiguration = nextConfiguration
-      state.loginRequired =
-        authenticationRejected || nextConfiguration.loginRequired === true
+      state.loginRequired = authenticationRejected || nextConfiguration.loginRequired === true
       if (state.loginRequired) {
-        state.errorMessage = authenticationRejected
-          ? authenticationRejectedReason
-          : ''
+        state.errorMessage = authenticationRejected ? authenticationRejectedReason : ''
       }
       state.models = nextModels
       state.statusPopup = undefined
-      state.selectedModelId = getSelectedModelId(
-        nextModels,
-        state.selectedModelId,
-      )
-      if (
-        !nextModels
-          .find((model) => model.id === state.selectedModelId)
-          ?.thinkingModes?.includes(state.selectedThinkingMode)
-      ) {
+      state.selectedModelId = getSelectedModelId(nextModels, state.selectedModelId)
+      if (!nextModels.find((model) => model.id === state.selectedModelId)?.thinkingModes?.includes(state.selectedThinkingMode)) {
         state.selectedThinkingMode = 'medium'
       }
       if (nextModels.length > 0) {
@@ -1053,18 +853,12 @@ export const createInstance = async (
       await setChatTaskHash(execute, resolvedTask.id)
     }
     syncWorkingTimer(resolvedTask)
-    state.tasks = [
-      resolvedTask,
-      ...state.tasks.filter((item) => item.id !== resolvedTask.id),
-    ].slice(0, 20)
+    state.tasks = [resolvedTask, ...state.tasks.filter((item) => item.id !== resolvedTask.id)].slice(0, 20)
     void syncWindowTitle().catch(() => {})
   }
 
   let openingTaskId: string | undefined
-  const openTask = async (
-    id: string,
-    requestRerender = false,
-  ): Promise<void> => {
+  const openTask = async (id: string, requestRerender = false): Promise<void> => {
     if (openingTaskId === id || state.selectedTask?.id === id) {
       return
     }
@@ -1083,11 +877,7 @@ export const createInstance = async (
       syncWorkingTimer(state.selectedTask)
       if (state.selectedTask) {
         state.selectedModelId = state.selectedTask.modelId
-        if (
-          !state.models
-            .find((model) => model.id === state.selectedModelId)
-            ?.thinkingModes?.includes(state.selectedThinkingMode)
-        ) {
+        if (!state.models.find((model) => model.id === state.selectedModelId)?.thinkingModes?.includes(state.selectedThinkingMode)) {
           state.selectedThinkingMode = 'medium'
         }
         await setChatTaskHash(execute, state.selectedTask.id)
@@ -1110,10 +900,7 @@ export const createInstance = async (
     }
   }
 
-  const updateTask = async (
-    task: ChatTask,
-    request = selectedTaskRequest,
-  ): Promise<void> => {
+  const updateTask = async (task: ChatTask, request = selectedTaskRequest): Promise<void> => {
     if (disposed) {
       return
     }
@@ -1123,10 +910,7 @@ export const createInstance = async (
       if (disposed) {
         return
       }
-      state.tasks = [
-        resolvedTask,
-        ...state.tasks.filter((item) => item.id !== resolvedTask.id),
-      ].slice(0, 20)
+      state.tasks = [resolvedTask, ...state.tasks.filter((item) => item.id !== resolvedTask.id)].slice(0, 20)
       await context?.requestRerender()
       return
     }
@@ -1138,19 +922,12 @@ export const createInstance = async (
     const request = ++taskRefreshRequest
     const selectedTaskId = state.selectedTask?.id
     const selectedTaskRequestAtStart = selectedTaskRequest
-    const [tasks, selectedTask] = await Promise.all([
-      api.listTasks(20),
-      selectedTaskId ? api.getTask(selectedTaskId) : Promise.resolve(undefined),
-    ])
+    const [tasks, selectedTask] = await Promise.all([api.listTasks(20), selectedTaskId ? api.getTask(selectedTaskId) : Promise.resolve(undefined)])
     if (disposed || request !== taskRefreshRequest) {
       return
     }
     state.tasks = await Promise.all(tasks.map(resolveTaskImages))
-    if (
-      selectedTaskId &&
-      selectedTaskRequestAtStart === selectedTaskRequest &&
-      state.selectedTask?.id === selectedTaskId
-    ) {
+    if (selectedTaskId && selectedTaskRequestAtStart === selectedTaskRequest && state.selectedTask?.id === selectedTaskId) {
       if (!selectedTask || selectedTask.archived) {
         archivedTaskIds.add(selectedTaskId)
         selectedTaskRequest++
@@ -1199,9 +976,7 @@ export const createInstance = async (
     }
     state.statusPopup = undefined
     const attachments = state.composerImages.flatMap((image) =>
-      image.status === 'ready' && image.attachment
-        ? [removeObjectUrl(image.attachment)]
-        : [],
+      image.status === 'ready' && image.attachment ? [removeObjectUrl(image.attachment)] : [],
     )
     if (
       state.loginRequired ||
@@ -1239,9 +1014,7 @@ export const createInstance = async (
       initialTask && previousCompletion
         ? {
             event: createEvent({
-              attachments: state.composerImages.flatMap((image) =>
-                image.attachment ? [image.attachment] : [],
-              ),
+              attachments: state.composerImages.flatMap((image) => (image.attachment ? [image.attachment] : [])),
               text: message,
               type: 'user-message',
             }),
@@ -1269,42 +1042,27 @@ export const createInstance = async (
         await context?.requestRerender()
       }
       if (previousCompletion) await previousCompletion
-      if (
-        disposed ||
-        controller.signal.aborted ||
-        (initialTask &&
-          (stoppedRuns.has(initialTask.id) ||
-            archivedTaskIds.has(initialTask.id)))
-      )
-        return
-      const latestTask =
-        initialTask &&
-        (state.tasks.find((task) => task.id === initialTask.id) || initialTask)
+      if (disposed || controller.signal.aborted || (initialTask && (stoppedRuns.has(initialTask.id) || archivedTaskIds.has(initialTask.id)))) return
+      const latestTask = initialTask && (state.tasks.find((task) => task.id === initialTask.id) || initialTask)
       const selectedTask = latestTask ? { ...latestTask, modelId } : undefined
       if (queuedMessage) {
-        state.queuedMessages = (state.queuedMessages || []).filter(
-          (item) => item !== queuedMessage,
-        )
+        state.queuedMessages = (state.queuedMessages || []).filter((item) => item !== queuedMessage)
       }
       runningTaskId = selectedTask?.id
       if (runningTaskId) {
         activeRuns.set(runningTaskId, controller)
-        if (!runCompletions.has(runningTaskId))
-          runCompletions.set(runningTaskId, completion.promise)
+        if (!runCompletions.has(runningTaskId)) runCompletions.set(runningTaskId, completion.promise)
       }
       const options = {
         attachments,
-        ...(state.models
-          .find((model) => model.id === modelId)
-          ?.thinkingModes?.includes(thinkingMode) && {
+        ...(state.models.find((model) => model.id === modelId)?.thinkingModes?.includes(thinkingMode) && {
           thinkingMode,
         }),
         onUpdate: (task: ChatTask): Promise<void> => {
           runningTaskId = task.id
           if (task.status === 'idle' || isWorking(task)) {
             activeRuns.set(task.id, controller)
-            if (!runCompletions.has(task.id))
-              runCompletions.set(task.id, completion.promise)
+            if (!runCompletions.has(task.id)) runCompletions.set(task.id, completion.promise)
           }
           if (task.status !== 'idle') {
             releaseReservation()
@@ -1314,21 +1072,14 @@ export const createInstance = async (
         signal: controller.signal,
       }
       const task = selectedTask
-        ? await submissionApi.sendMessage(
-            removeObjectUrls(selectedTask),
-            message,
-            options,
-          )
+        ? await submissionApi.sendMessage(removeObjectUrls(selectedTask), message, options)
         : await submissionApi.createTask(message, modelId, options)
       await updateTask(task, request)
       if (requestRerender) {
         await context?.requestRerender()
       }
     } finally {
-      if (queuedMessage)
-        state.queuedMessages = (state.queuedMessages || []).filter(
-          (item) => item !== queuedMessage,
-        )
+      if (queuedMessage) state.queuedMessages = (state.queuedMessages || []).filter((item) => item !== queuedMessage)
       if (queuedMessage) {
         await context?.requestRerender()
       }
@@ -1336,10 +1087,7 @@ export const createInstance = async (
       if (runningTaskId && activeRuns.get(runningTaskId) === controller) {
         activeRuns.delete(runningTaskId)
       }
-      if (
-        runningTaskId &&
-        runCompletions.get(runningTaskId) === completion.promise
-      ) {
+      if (runningTaskId && runCompletions.get(runningTaskId) === completion.promise) {
         runCompletions.delete(runningTaskId)
         stoppedRuns.delete(runningTaskId)
       }
@@ -1347,29 +1095,21 @@ export const createInstance = async (
     }
   }
 
-  const handleToggleFocusMode = async (
-    requestRerender = false,
-  ): Promise<void> => {
+  const handleToggleFocusMode = async (requestRerender = false): Promise<void> => {
     if (!state.focusModeEnabled) {
       return
     }
     state.focusMode = await getFocusMode(execute)
     state.focusMode = toggleFocusMode(state)
     pendingWorkbenchLayout = state.focusMode ? 'ai-native' : 'ide'
-    await setWorkbenchLayoutUrl(
-      execute,
-      pendingWorkbenchLayout,
-      state.selectedTask?.id,
-    )
+    await setWorkbenchLayoutUrl(execute, pendingWorkbenchLayout, state.selectedTask?.id)
     await syncWindowTitle()
     if (requestRerender) {
       await context?.requestRerender()
     }
   }
 
-  const handleToggleSessionsList = async (
-    requestRerender = false,
-  ): Promise<void> => {
+  const handleToggleSessionsList = async (requestRerender = false): Promise<void> => {
     state.sessionsListVisible = !state.sessionsListVisible
     if (requestRerender) {
       await context?.requestRerender()
@@ -1382,9 +1122,7 @@ export const createInstance = async (
     if (!id) {
       return
     }
-    const task =
-      state.tasks.find((item) => item.id === id) ||
-      (state.selectedTask?.id === id ? state.selectedTask : undefined)
+    const task = state.tasks.find((item) => item.id === id) || (state.selectedTask?.id === id ? state.selectedTask : undefined)
     if (!task) {
       return
     }
@@ -1418,8 +1156,7 @@ export const createInstance = async (
       if (disposed) {
         return
       }
-      state.errorMessage =
-        error instanceof Error ? error.message : String(error)
+      state.errorMessage = error instanceof Error ? error.message : String(error)
       try {
         await context?.requestRerender()
       } catch {
@@ -1428,10 +1165,7 @@ export const createInstance = async (
     })
   }
 
-  const handleTitleMenuClick = async (
-    x: unknown,
-    y: unknown,
-  ): Promise<void> => {
+  const handleTitleMenuClick = async (x: unknown, y: unknown): Promise<void> => {
     const { selectedTask } = state
     if (!selectedTask) {
       return
@@ -1449,8 +1183,7 @@ export const createInstance = async (
       await execute('Layout.signIn')
       await syncAuthState(true, false)
     } catch (error) {
-      state.errorMessage =
-        error instanceof Error ? error.message : String(error)
+      state.errorMessage = error instanceof Error ? error.message : String(error)
     } finally {
       state.loginPending = false
       if (!disposed) {
@@ -1516,9 +1249,7 @@ export const createInstance = async (
       ]
     },
     getQuickPickItems() {
-      return state.tasks
-        .filter((task) => !archivedTaskIds.has(task.id))
-        .map(({ id, title }) => ({ id, title }))
+      return state.tasks.filter((task) => !archivedTaskIds.has(task.id)).map(({ id, title }) => ({ id, title }))
     },
     getState(): Readonly<ChatViewState> {
       return state
@@ -1551,9 +1282,7 @@ export const createInstance = async (
       }
       if (event.type === 'click' && event.name?.startsWith('open-image:')) {
         const [, eventId, indexValue] = event.name.split(':', 3)
-        const message = state.selectedTask?.events.find(
-          (item) => item.id === eventId,
-        )
+        const message = state.selectedTask?.events.find((item) => item.id === eventId)
         const index = Number(indexValue)
         let image
         if (message?.type === 'user-message') {
@@ -1567,11 +1296,7 @@ export const createInstance = async (
         }
         return
       }
-      if (
-        event.type === 'click' &&
-        (event.name === 'close-image-preview' ||
-          event.name === 'image-preview-overlay')
-      ) {
+      if (event.type === 'click' && (event.name === 'close-image-preview' || event.name === 'image-preview-overlay')) {
         state.imagePreview = undefined
         await context?.requestRerender()
         return
@@ -1591,9 +1316,7 @@ export const createInstance = async (
       }
       if (event.type === 'click' && event.name?.startsWith('remove-image:')) {
         const imageId = event.name.slice('remove-image:'.length)
-        state.composerImages = state.composerImages.filter(
-          (image) => image.id !== imageId,
-        )
+        state.composerImages = state.composerImages.filter((image) => image.id !== imageId)
         return
       }
       if (event.type === 'focus' && event.name === 'composer') {
@@ -1619,9 +1342,7 @@ export const createInstance = async (
             throw new Error('This conversation has no associated workspace.')
           }
           const base = workspace.endsWith('/') ? workspace : `${workspace}/`
-          const destination = decodeURIComponent(
-            event.name.slice('open-file:'.length),
-          )
+          const destination = decodeURIComponent(event.name.slice('open-file:'.length))
           const target = URL.parse(destination, base)
           if (!target) {
             throw new Error('Invalid file source link.')
@@ -1638,8 +1359,7 @@ export const createInstance = async (
             await execute('GetActiveEditor.setSelections', [row, 0, row, 0])
           }
         } catch (error) {
-          state.errorMessage =
-            error instanceof Error ? error.message : String(error)
+          state.errorMessage = error instanceof Error ? error.message : String(error)
         }
         return
       }
@@ -1655,8 +1375,7 @@ export const createInstance = async (
             if (disposed) {
               return
             }
-            state.errorMessage =
-              error instanceof Error ? error.message : String(error)
+            state.errorMessage = error instanceof Error ? error.message : String(error)
             await context?.requestRerender()
           })
           .catch(() => {})
@@ -1673,13 +1392,8 @@ export const createInstance = async (
       if (event.name === 'stop') {
         const taskId = state.selectedTask?.id
         const activeRun = taskId ? activeRuns.get(taskId) : undefined
-        if (
-          !activeRun &&
-          state.selectedTask &&
-          !(taskId && runCompletions.has(taskId))
-        ) {
-          state.errorMessage =
-            'Stop this conversation in the window where it is running.'
+        if (!activeRun && state.selectedTask && !(taskId && runCompletions.has(taskId))) {
+          state.errorMessage = 'Stop this conversation in the window where it is running.'
           return
         }
         if (taskId) {
@@ -1699,22 +1413,13 @@ export const createInstance = async (
         state.statusPopup = undefined
         state.modelPickerOpen = !state.modelPickerOpen
         state.thinkingModePickerOpen = false
-        if (
-          !modelRefresh &&
-          backendConfiguration &&
-          state.modelPickerOpen &&
-          !state.loginRequired
-        ) {
+        if (!modelRefresh && backendConfiguration && state.modelPickerOpen && !state.loginRequired) {
           const currentApi = api
           modelRefresh = currentApi
             .listModels()
             .catch(() => undefined)
             .then((latestModels) => {
-              if (
-                disposed ||
-                api !== currentApi ||
-                latestModels === undefined
-              ) {
+              if (disposed || api !== currentApi || latestModels === undefined) {
                 return
               }
               state.models = latestModels
@@ -1741,27 +1446,19 @@ export const createInstance = async (
       }
       if (event.name === 'revert' && state.selectedTask) {
         try {
-          await setTask(
-            await api.revertTask(removeObjectUrls(state.selectedTask)),
-          )
+          await setTask(await api.revertTask(removeObjectUrls(state.selectedTask)))
           state.errorMessage = ''
         } catch (error) {
-          state.errorMessage =
-            error instanceof Error ? error.message : String(error)
+          state.errorMessage = error instanceof Error ? error.message : String(error)
         }
         return
       }
       if (event.name?.startsWith('copy-message:') && state.selectedTask) {
         const eventId = event.name.slice('copy-message:'.length)
         const message = state.selectedTask.events.find(
-          (item) =>
-            item.id === eventId &&
-            (item.type === 'assistant-message' || item.type === 'user-message'),
+          (item) => item.id === eventId && (item.type === 'assistant-message' || item.type === 'user-message'),
         )
-        if (
-          message?.type === 'assistant-message' ||
-          message?.type === 'user-message'
-        ) {
+        if (message?.type === 'assistant-message' || message?.type === 'user-message') {
           try {
             await writeClipboardText(message.text)
           } catch (error) {
@@ -1782,23 +1479,15 @@ export const createInstance = async (
           return
         }
         const message = state.selectedTask.events.find(
-          (item) =>
-            item.id === messageId &&
-            (item.type === 'assistant-message' || item.type === 'user-message'),
+          (item) => item.id === messageId && (item.type === 'assistant-message' || item.type === 'user-message'),
         )
         let messageText: string | undefined
-        if (
-          message?.type === 'assistant-message' ||
-          message?.type === 'user-message'
-        ) {
+        if (message?.type === 'assistant-message' || message?.type === 'user-message') {
           messageText = message.text
         } else if (messageId === `streaming:${state.selectedTask.id}`) {
           messageText = state.selectedTask.streamingText
         }
-        const code =
-          messageText === undefined
-            ? undefined
-            : getCodeBlockText(messageText, blockIndex)
+        const code = messageText === undefined ? undefined : getCodeBlockText(messageText, blockIndex)
         if (code === undefined) {
           return
         }
@@ -1826,8 +1515,7 @@ export const createInstance = async (
           }
           state.errorMessage = ''
         } catch (error) {
-          state.errorMessage =
-            error instanceof Error ? error.message : String(error)
+          state.errorMessage = error instanceof Error ? error.message : String(error)
         }
         return
       }
@@ -1849,12 +1537,8 @@ export const createInstance = async (
         return
       }
       const mode = event.name.slice('thinking-mode:'.length)
-      const selectedModel = state.models.find(
-        (item) => item.id === state.selectedModelId,
-      )
-      if (
-        !(isThinkingMode(mode) && selectedModel?.thinkingModes?.includes(mode))
-      ) {
+      const selectedModel = state.models.find((item) => item.id === state.selectedModelId)
+      if (!(isThinkingMode(mode) && selectedModel?.thinkingModes?.includes(mode))) {
         return
       }
 
@@ -1870,19 +1554,13 @@ export const createInstance = async (
         const files = await imageTransferHost.getDroppedFiles(dropId)
         await addImageFiles(files)
       } catch (error) {
-        state.errorMessage =
-          error instanceof Error ? error.message : String(error)
+        state.errorMessage = error instanceof Error ? error.message : String(error)
         await context?.requestRerender()
       } finally {
         await imageTransferHost.discardDrop(dropId).catch(() => {})
       }
     },
-    async handleImagePaste(
-      fileIds: unknown,
-      text?: unknown,
-      selectionStart?: unknown,
-      selectionEnd?: unknown,
-    ): Promise<void> {
+    async handleImagePaste(fileIds: unknown, text?: unknown, selectionStart?: unknown, selectionEnd?: unknown): Promise<void> {
       if (Array.isArray(fileIds) && fileIds.length > 0) {
         if (fileIds.some((id) => typeof id !== 'number')) {
           return
@@ -1891,8 +1569,7 @@ export const createInstance = async (
           const files = await imageTransferHost.getClipboardFiles(fileIds)
           await addImageFiles(files)
         } catch (error) {
-          state.errorMessage =
-            error instanceof Error ? error.message : String(error)
+          state.errorMessage = error instanceof Error ? error.message : String(error)
           await context?.requestRerender()
         }
         return
@@ -1901,18 +1578,11 @@ export const createInstance = async (
         return
       }
       if (localImagePathRegex.test(text.trim())) {
-        state.errorMessage =
-          'This browser only provided the image file path. Copy the image itself or drag the image into the chat.'
+        state.errorMessage = 'This browser only provided the image file path. Copy the image itself or drag the image into the chat.'
         return
       }
-      const start =
-        typeof selectionStart === 'number'
-          ? Math.max(0, Math.min(selectionStart, state.draft.length))
-          : state.draft.length
-      const end =
-        typeof selectionEnd === 'number'
-          ? Math.max(start, Math.min(selectionEnd, state.draft.length))
-          : start
+      const start = typeof selectionStart === 'number' ? Math.max(0, Math.min(selectionStart, state.draft.length)) : state.draft.length
+      const end = typeof selectionEnd === 'number' ? Math.max(start, Math.min(selectionEnd, state.draft.length)) : start
       state.draft = `${state.draft.slice(0, start)}${text}${state.draft.slice(end)}`
       preserveComposerValue = false
       await saveDraft()
@@ -1920,23 +1590,13 @@ export const createInstance = async (
       // The host renders after this event returns. Waiting for another render
       // here would queue it behind this handler and deadlock the view.
     },
-    handleKeyDown(
-      key: unknown,
-      ctrlKey?: unknown,
-      metaKey?: unknown,
-      shiftKey?: unknown,
-      targetName?: unknown,
-    ): void {
+    handleKeyDown(key: unknown, ctrlKey?: unknown, metaKey?: unknown, shiftKey?: unknown, targetName?: unknown): void {
       if (targetName === 'task-list' && key === 'Tab' && !shiftKey) {
         focusArchiveRequest = !focusArchiveRequest
         void context?.requestRerender()
         return
       }
-      if (
-        key === 'Tab' &&
-        typeof targetName === 'string' &&
-        targetName.startsWith('archive-task:')
-      ) {
+      if (key === 'Tab' && typeof targetName === 'string' && targetName.startsWith('archive-task:')) {
         if (shiftKey) {
           focusTaskListRequest = !focusTaskListRequest
         } else {
@@ -1945,29 +1605,19 @@ export const createInstance = async (
         void context?.requestRerender()
         return
       }
-      if (
-        targetName === 'task-list' &&
-        (key === 'ArrowDown' || key === 'ArrowUp')
-      ) {
+      if (targetName === 'task-list' && (key === 'ArrowDown' || key === 'ArrowUp')) {
         if (state.tasks.length === 0) {
           return
         }
-        const currentIndex = state.tasks.findIndex(
-          (task) => task.id === state.focusedTaskId,
-        )
+        const currentIndex = state.tasks.findIndex((task) => task.id === state.focusedTaskId)
         const startIndex = currentIndex === -1 ? 0 : currentIndex
-        const nextIndex =
-          key === 'ArrowDown'
-            ? Math.min(state.tasks.length - 1, startIndex + 1)
-            : Math.max(0, startIndex - 1)
+        const nextIndex = key === 'ArrowDown' ? Math.min(state.tasks.length - 1, startIndex + 1) : Math.max(0, startIndex - 1)
         state.focusedTaskId = state.tasks[nextIndex].id
         void context?.requestRerender()
         return
       }
       if (targetName === 'task-list' && (key === 'Enter' || key === ' ')) {
-        const focusedTask = state.tasks.find(
-          (task) => task.id === state.focusedTaskId,
-        )
+        const focusedTask = state.tasks.find((task) => task.id === state.focusedTaskId)
         if (focusedTask) {
           void openTask(focusedTask.id)
         }
@@ -2004,8 +1654,7 @@ export const createInstance = async (
         state.draft = value
         preserveComposerValue = true
         void saveDraft().catch((error: unknown) => {
-          state.errorMessage =
-            error instanceof Error ? error.message : String(error)
+          state.errorMessage = error instanceof Error ? error.message : String(error)
           void context?.requestRerender()
         })
       }
@@ -2031,13 +1680,7 @@ export const createInstance = async (
       sessionsSashDrag = undefined
       delete state.sessionsWidth
     },
-    handleSessionsSashPointerDown(
-      clientX: number,
-      containerWidth: number,
-      containerLeft: number,
-      sessionsLeft: number,
-      sessionsWidth: number,
-    ): void {
+    handleSessionsSashPointerDown(clientX: number, containerWidth: number, containerLeft: number, sessionsLeft: number, sessionsWidth: number): void {
       if (
         !Number.isFinite(clientX) ||
         !Number.isFinite(containerWidth) ||
@@ -2061,32 +1704,16 @@ export const createInstance = async (
         return
       }
       const minimumWidth = Math.min(160, drag.containerWidth / 2)
-      const maximumWidth = Math.max(
-        minimumWidth,
-        drag.containerWidth - Math.min(320, drag.containerWidth / 2),
-      )
+      const maximumWidth = Math.max(minimumWidth, drag.containerWidth - Math.min(320, drag.containerWidth / 2))
       const pointerDelta = clientX - drag.startPointerX
-      const width =
-        drag.startWidth + (drag.isRight ? -pointerDelta : pointerDelta)
-      state.sessionsWidth = Math.max(
-        minimumWidth,
-        Math.min(maximumWidth, width),
-      )
+      const width = drag.startWidth + (drag.isRight ? -pointerDelta : pointerDelta)
+      state.sessionsWidth = Math.max(minimumWidth, Math.min(maximumWidth, width))
     },
     handleSessionsSashPointerUp(): void {
       sessionsSashDrag = undefined
     },
-    async handleTaskClick(
-      name: unknown,
-      button: unknown,
-      detail: unknown,
-    ): Promise<void> {
-      if (
-        typeof name !== 'string' ||
-        state.loginRequired ||
-        !name.startsWith('task:') ||
-        (button !== 0 && detail !== 0)
-      ) {
+    async handleTaskClick(name: unknown, button: unknown, detail: unknown): Promise<void> {
+      if (typeof name !== 'string' || state.loginRequired || !name.startsWith('task:') || (button !== 0 && detail !== 0)) {
         return
       }
       await openTask(name.slice('task:'.length))
@@ -2112,11 +1739,7 @@ export const createInstance = async (
       const { selectedTask } = state
       if (selectedTask) {
         const messages = selectedTask.events
-          .filter(
-            (event) =>
-              event.type === 'assistant-message' ||
-              event.type === 'user-message',
-          )
+          .filter((event) => event.type === 'assistant-message' || event.type === 'user-message')
           .map((event) => event.text)
         if (selectedTask.streamingText) {
           messages.push(selectedTask.streamingText)
@@ -2154,46 +1777,24 @@ export const createInstance = async (
       imageCache.retain([
         ...state.tasks.flatMap(getTaskImages),
         ...(state.selectedTask ? getTaskImages(state.selectedTask) : []),
-        ...state.composerImages.flatMap((image) =>
-          image.attachment ? [image.attachment] : [],
-        ),
+        ...state.composerImages.flatMap((image) => (image.attachment ? [image.attachment] : [])),
         ...(state.imagePreview ? [state.imagePreview] : []),
       ])
-      return render(
-        { ...state, preserveComposerValue },
-        mathRenderCache.rendered,
-        mathStylesheet,
-      )
+      return render({ ...state, preserveComposerValue }, mathRenderCache.rendered, mathStylesheet)
     },
-    renderFocus(
-      oldContext: Readonly<Record<string, boolean>>,
-      newContext: Readonly<Record<string, boolean>>,
-    ): string {
-      if (
-        (oldContext['chat2.focusTaskListRequest'] ?? false) !==
-        (newContext['chat2.focusTaskListRequest'] ?? false)
-      ) {
+    renderFocus(oldContext: Readonly<Record<string, boolean>>, newContext: Readonly<Record<string, boolean>>): string {
+      if ((oldContext['chat2.focusTaskListRequest'] ?? false) !== (newContext['chat2.focusTaskListRequest'] ?? false)) {
         return '.ChatTaskList'
       }
-      if (
-        (oldContext['chat2.focusArchiveRequest'] ?? false) !==
-        (newContext['chat2.focusArchiveRequest'] ?? false)
-      ) {
-        const taskId = state.tasks.some(
-          (task) => task.id === state.focusedTaskId,
-        )
-          ? state.focusedTaskId
-          : state.tasks[0]?.id
+      if ((oldContext['chat2.focusArchiveRequest'] ?? false) !== (newContext['chat2.focusArchiveRequest'] ?? false)) {
+        const taskId = state.tasks.some((task) => task.id === state.focusedTaskId) ? state.focusedTaskId : state.tasks[0]?.id
         return taskId ? `button[name="archive-task:${taskId}"]` : ''
       }
-      return (oldContext['chat2.focusComposerRequest'] ?? false) ===
-        (newContext['chat2.focusComposerRequest'] ?? false)
+      return (oldContext['chat2.focusComposerRequest'] ?? false) === (newContext['chat2.focusComposerRequest'] ?? false)
         ? ''
         : 'textarea[name="composer"]'
     },
-    renderScrollPosition():
-      | readonly []
-      | readonly [selector: string, scrollTop: number] {
+    renderScrollPosition(): readonly [] | readonly [selector: string, scrollTop: number] {
       if (state.focusMode) {
         if (!scrollToLatestTurn) {
           return []
@@ -2203,9 +1804,7 @@ export const createInstance = async (
       return [messagesSelector, maxScrollTop]
     },
     renderTitle(): string {
-      return state.selectedTask
-        ? `Chat 2: ${state.selectedTask.title}`
-        : 'Chat 2'
+      return state.selectedTask ? `Chat 2: ${state.selectedTask.title}` : 'Chat 2'
     },
     renderWorkbenchLayout() {
       const layout = pendingWorkbenchLayout
@@ -2232,9 +1831,7 @@ export const createInstance = async (
       })
       const task = state.selectedTask
       const needsImageResolution =
-        [...state.tasks, ...(task ? [task] : [])].some(
-          hasUnresolvedTaskImages,
-        ) || hasUnresolvedComposerImages(state.composerImages)
+        [...state.tasks, ...(task ? [task] : [])].some(hasUnresolvedTaskImages) || hasUnresolvedComposerImages(state.composerImages)
       if (!needsImageResolution) {
         syncWorkingTimer(state.selectedTask)
         return
@@ -2258,11 +1855,7 @@ export const createInstance = async (
           ChatTask | undefined,
           readonly ChatComposerImage[],
         ]) => {
-          if (
-            disposed ||
-            resolutionRequest !== stateResolutionRequest ||
-            state.selectedTask?.id !== task?.id
-          ) {
+          if (disposed || resolutionRequest !== stateResolutionRequest || state.selectedTask?.id !== task?.id) {
             return
           }
           state.tasks = resolvedTasks
@@ -2296,9 +1889,7 @@ export const createInstance = async (
       state.errorMessage = message
       void context?.requestRerender()
     }
-    taskChangeChannel.onmessage = (
-      event: Readonly<{ data: Readonly<Record<string, unknown>> }>,
-    ): void => {
+    taskChangeChannel.onmessage = (event: Readonly<{ data: Readonly<Record<string, unknown>> }>): void => {
       if (
         taskRefreshTimeout !== undefined ||
         !event.data ||

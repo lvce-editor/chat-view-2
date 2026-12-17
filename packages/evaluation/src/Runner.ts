@@ -3,11 +3,7 @@ import { spawn } from 'node:child_process'
 import { access, readFile, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import type {
-  EvaluationScenario,
-  EvaluationTranscript,
-  ScenarioCheck,
-} from './Types.ts'
+import type { EvaluationScenario, EvaluationTranscript, ScenarioCheck } from './Types.ts'
 import { createEvaluationBrowser, type EvaluationBrowser } from './Browser.ts'
 import { startEvaluationProxy } from './Proxy.ts'
 import { loadScenario, prepareScenarioWorkspace } from './Scenario.ts'
@@ -33,9 +29,7 @@ export interface EvaluationRunResult {
   readonly scenarioId: string
 }
 
-const getScenarioIds = async (
-  directory: string,
-): Promise<readonly string[]> => {
+const getScenarioIds = async (directory: string): Promise<readonly string[]> => {
   const entries = await readdir(directory, { withFileTypes: true })
   return entries
     .filter((entry) => entry.isDirectory())
@@ -48,23 +42,13 @@ const windowsDriveRegex = /^[a-zA-Z]:/
 const validateCheckPath = (path: string): string => {
   const normalized = path.replaceAll('\\', '/')
   const segments = normalized.split('/').filter(Boolean)
-  if (
-    !normalized ||
-    normalized.startsWith('/') ||
-    windowsDriveRegex.test(normalized) ||
-    normalized.includes('://') ||
-    segments.includes('..')
-  ) {
+  if (!normalized || normalized.startsWith('/') || windowsDriveRegex.test(normalized) || normalized.includes('://') || segments.includes('..')) {
     throw new Error(`Check path must stay inside the workspace: ${path}`)
   }
   return segments.join('/')
 }
 
-const runCommand = async (
-  command: string,
-  workspace: string,
-  timeoutMs: number,
-): Promise<string> => {
+const runCommand = async (command: string, workspace: string, timeoutMs: number): Promise<string> => {
   const child = spawn(command, {
     cwd: workspace,
     env: process.env,
@@ -102,11 +86,7 @@ const runCommand = async (
   return text
 }
 
-const runCheck = async (
-  check: ScenarioCheck,
-  scenario: EvaluationScenario,
-  workspace: string,
-): Promise<void> => {
+const runCheck = async (check: ScenarioCheck, scenario: EvaluationScenario, workspace: string): Promise<void> => {
   if (check.type === 'command') {
     await runCommand(check.command, workspace, scenario.timeoutMs)
     return
@@ -127,43 +107,26 @@ const runCheck = async (
     throw new Error(`Expected file to contain text: ${check.path}`)
   }
   if (!content.includes(check.text)) {
-    throw new Error(
-      `Expected ${check.path} to contain ${JSON.stringify(check.text)}`,
-    )
+    throw new Error(`Expected ${check.path} to contain ${JSON.stringify(check.text)}`)
   }
 }
 
-const getResult = async (
-  transcriptPath: string,
-  scenarioId: string,
-): Promise<EvaluationRunResult> => {
-  const transcript = JSON.parse(
-    await readFile(transcriptPath, 'utf8'),
-  ) as EvaluationTranscript
+const getResult = async (transcriptPath: string, scenarioId: string): Promise<EvaluationRunResult> => {
+  const transcript = JSON.parse(await readFile(transcriptPath, 'utf8')) as EvaluationTranscript
   return {
-    cacheHits: transcript.exchanges.filter(({ source }) => source === 'cache')
-      .length,
-    recordedResponses: transcript.exchanges.filter(
-      ({ source }) => source === 'upstream',
-    ).length,
+    cacheHits: transcript.exchanges.filter(({ source }) => source === 'cache').length,
+    recordedResponses: transcript.exchanges.filter(({ source }) => source === 'upstream').length,
     scenarioId,
   }
 }
 
-const runScenario = async (
-  scenarioId: string,
-  options: RunEvaluationsOptions,
-): Promise<EvaluationRunResult> => {
+const runScenario = async (scenarioId: string, options: RunEvaluationsOptions): Promise<EvaluationRunResult> => {
   const scenario = await loadScenario(options.scenariosDirectory, scenarioId)
   await rm(join(options.workspacesDirectory, scenarioId), {
     force: true,
     recursive: true,
   })
-  const workspace = await prepareScenarioWorkspace(
-    options.scenariosDirectory,
-    options.workspacesDirectory,
-    scenarioId,
-  )
+  const workspace = await prepareScenarioWorkspace(options.scenariosDirectory, options.workspacesDirectory, scenarioId)
   const transcriptPath = join(options.resultsDirectory, `${scenarioId}.json`)
   await rm(transcriptPath, { force: true })
   if (!options.browser) {
@@ -195,9 +158,7 @@ const runScenario = async (
     })
   } catch (error) {
     if (signal.aborted) {
-      throw new Error(
-        `Scenario ${scenarioId} timed out after ${scenario.timeoutMs}ms`,
-      )
+      throw new Error(`Scenario ${scenarioId} timed out after ${scenario.timeoutMs}ms`)
     }
     throw error
   } finally {
@@ -220,9 +181,7 @@ const formatSources = (result: EvaluationRunResult): string => {
   return sources.join(', ') || 'no model responses'
 }
 
-export const runEvaluations = async (
-  options: RunEvaluationsOptions,
-): Promise<readonly EvaluationRunResult[]> => {
+export const runEvaluations = async (options: RunEvaluationsOptions): Promise<readonly EvaluationRunResult[]> => {
   const scenarioIds = await getScenarioIds(options.scenariosDirectory)
   if (scenarioIds.length === 0) {
     throw new Error('No evaluation scenarios found')

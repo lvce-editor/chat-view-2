@@ -2,15 +2,7 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'chat2.component-state.copy-command'
 
-export const test: Test = async ({
-  Command,
-  ComponentState,
-  expect,
-  Locator,
-  Main,
-  QuickPick,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, ComponentState, expect, Locator, Main, QuickPick, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
@@ -20,13 +12,9 @@ export const test: Test = async ({
   const components = await ComponentState.getComponents()
   const component = components.find((item) => item.moduleId === 'ExtensionView')
   if (!component) {
-    throw new Error(
-      `Expected a Chat 2 component, got ${JSON.stringify(components)}`,
-    )
+    throw new Error(`Expected a Chat 2 component, got ${JSON.stringify(components)}`)
   }
-  const initialState = await ComponentState.getState<Record<string, unknown>>(
-    component.uid,
-  )
+  const initialState = await ComponentState.getState<Record<string, unknown>>(component.uid)
   await ComponentState.setState(component.uid, {
     ...initialState,
     draft: 'Copy this live state',
@@ -37,9 +25,7 @@ export const test: Test = async ({
   await QuickPick.setValue('>copy component state')
   await QuickPick.selectItem('Chat 2: Copy Component State')
 
-  const { draft } = await ComponentState.getState<{ readonly draft: string }>(
-    component.uid,
-  )
+  const { draft } = await ComponentState.getState<{ readonly draft: string }>(component.uid)
   if (draft !== 'Copy this live state') {
     throw new Error(`Expected the copied draft to remain live, got ${draft}`)
   }

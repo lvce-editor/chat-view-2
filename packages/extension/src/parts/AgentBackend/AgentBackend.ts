@@ -1,15 +1,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type {
-  AgentToolCall,
-  AgentToolDefinition,
-  AgentToolModelOutput,
-} from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
-import type {
-  ChatAllowance,
-  ChatImageAttachment,
-  ChatModel,
-  ChatTokenUsage,
-} from '../ChatApi/ChatApi.ts'
+import type { AgentToolCall, AgentToolDefinition, AgentToolModelOutput } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
+import type { ChatAllowance, ChatImageAttachment, ChatModel, ChatTokenUsage } from '../ChatApi/ChatApi.ts'
 
 export interface AgentInputMessage {
   readonly attachments?: readonly ChatImageAttachment[]
@@ -48,12 +39,9 @@ export interface AgentStepResult {
 
 export interface AgentBackend {
   readonly generateTitle?: (message: string, modelId: string) => Promise<string>
-  readonly getAllowance?: (
-    modelId: string,
-  ) => Promise<ChatAllowance | undefined>
+  readonly getAllowance?: (modelId: string) => Promise<ChatAllowance | undefined>
   readonly listModels: () => Promise<readonly ChatModel[]>
   readonly runStep: (options: AgentStepOptions) => Promise<AgentStepResult>
 }
 
-export const isConnectedClaudeModel = (id: string): boolean =>
-  id.startsWith('claude/')
+export const isConnectedClaudeModel = (id: string): boolean => id.startsWith('claude/')

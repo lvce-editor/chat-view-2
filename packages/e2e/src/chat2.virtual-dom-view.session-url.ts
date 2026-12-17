@@ -3,14 +3,7 @@ import { openChatTask } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.session-url'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.useMockBackend': true,
@@ -44,9 +37,7 @@ export const test: Test = async ({
   await expect(selectedTaskButton).toContainText('Add worker memory usage')
   await openChatTask(Command, secondTask)
   await expect(selectedTask).toHaveCount(1)
-  await expect(selectedTaskButton).toContainText(
-    'Fix quickpick beforeinput crash',
-  )
+  await expect(selectedTaskButton).toContainText('Fix quickpick beforeinput crash')
 
   let href = (await Command.execute('Layout.getHref')) as string
   if (!href.includes('#mock-task-2')) {

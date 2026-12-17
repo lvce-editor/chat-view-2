@@ -1,11 +1,7 @@
 import { beforeEach, expect, jest, test } from '@jest/globals'
-import {
-  getWorkspaceDiagnosticsWithCommand,
-  hasWorkspaceDiagnosticsWithCommand,
-} from '../src/parts/ChatToolWorker/WorkspaceDiagnostics.ts'
+import { getWorkspaceDiagnosticsWithCommand, hasWorkspaceDiagnosticsWithCommand } from '../src/parts/ChatToolWorker/WorkspaceDiagnostics.ts'
 
-const executeCommand =
-  jest.fn<(command: string, ...args: readonly unknown[]) => Promise<unknown>>()
+const executeCommand = jest.fn<(command: string, ...args: readonly unknown[]) => Promise<unknown>>()
 
 beforeEach(() => {
   executeCommand.mockReset()
@@ -27,11 +23,7 @@ test('reads diagnostics through the diagnostics consumer api', async () => {
     { message: 'missing position', uri: 'file:///workspace/a.ts' },
   ])
 
-  await expect(
-    getWorkspaceDiagnosticsWithCommand(executeCommand, [
-      'file:///workspace/a.ts',
-    ]),
-  ).resolves.toEqual([
+  await expect(getWorkspaceDiagnosticsWithCommand(executeCommand, ['file:///workspace/a.ts'])).resolves.toEqual([
     {
       columnIndex: 6,
       message: 'Type error',
@@ -41,24 +33,14 @@ test('reads diagnostics through the diagnostics consumer api', async () => {
       uri: 'file:///workspace/a.ts',
     },
   ])
-  expect(executeCommand).toHaveBeenCalledWith('Diagnostics.getDiagnostics', [
-    'file:///workspace/a.ts',
-  ])
+  expect(executeCommand).toHaveBeenCalledWith('Diagnostics.getDiagnostics', ['file:///workspace/a.ts'])
 })
 
 test('detects whether the diagnostics consumer api exists', async () => {
   executeCommand.mockResolvedValueOnce([])
-  await expect(
-    hasWorkspaceDiagnosticsWithCommand(executeCommand),
-  ).resolves.toBe(true)
+  await expect(hasWorkspaceDiagnosticsWithCommand(executeCommand)).resolves.toBe(true)
   expect(executeCommand).toHaveBeenCalledWith('Diagnostics.getDiagnostics', [])
 
-  executeCommand.mockRejectedValueOnce(
-    new Error(
-      'Command "Diagnostics.getDiagnostics" not found (renderer worker)',
-    ),
-  )
-  await expect(
-    hasWorkspaceDiagnosticsWithCommand(executeCommand),
-  ).resolves.toBe(false)
+  executeCommand.mockRejectedValueOnce(new Error('Command "Diagnostics.getDiagnostics" not found (renderer worker)'))
+  await expect(hasWorkspaceDiagnosticsWithCommand(executeCommand)).resolves.toBe(false)
 })

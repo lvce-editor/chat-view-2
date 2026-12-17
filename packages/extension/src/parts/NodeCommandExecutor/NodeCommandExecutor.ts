@@ -3,10 +3,7 @@ import type {
   AgentCommandOptions,
   AgentCommandResult,
 } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
-import type {
-  spawnSync as spawnProcessSync,
-  spawn as spawnProcess,
-} from 'node:child_process'
+import type { spawnSync as spawnProcessSync, spawn as spawnProcess } from 'node:child_process'
 import type { fileURLToPath as fileUrlToPath } from 'node:url'
 import { getWorkspaceFolder } from '@lvce-editor/api'
 
@@ -46,10 +43,7 @@ const hasUriScheme = (value: string): boolean => {
   return uriSchemePattern.test(value)
 }
 
-const getWorkspacePath = async (
-  getWorkspace: () => Promise<string>,
-  getBuiltinModule: (id: string) => unknown,
-): Promise<string> => {
+const getWorkspacePath = async (getWorkspace: () => Promise<string>, getBuiltinModule: (id: string) => unknown): Promise<string> => {
   const workspace = await getWorkspace()
   if (!workspace) {
     throw new Error('Open a workspace before running a Bash command')
@@ -99,8 +93,7 @@ export const createNodeCommandExecutor = ({
       child.stdout.setEncoding('utf8')
       child.stderr.setEncoding('utf8')
 
-      const { promise, reject, resolve } =
-        Promise.withResolvers<AgentCommandResult>()
+      const { promise, reject, resolve } = Promise.withResolvers<AgentCommandResult>()
       try {
         let output = ''
         let stopReason: 'aborted' | 'timeout' | undefined
@@ -143,11 +136,7 @@ export const createNodeCommandExecutor = ({
 
         const killChild = (force = false): void => {
           if (runtime.platform === 'win32' && child.pid) {
-            const killer = spawn(
-              'taskkill',
-              ['/pid', String(child.pid), '/T', '/F'],
-              { stdio: 'ignore' },
-            )
+            const killer = spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
             killer.once('error', child.kill.bind(child))
             return
           }
@@ -226,7 +215,7 @@ export const createNodeCommandExecutor = ({
       } catch (error) {
         reject(error)
       }
-      return await promise
+      return promise
     },
   }
 }

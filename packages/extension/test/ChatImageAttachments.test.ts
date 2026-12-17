@@ -3,8 +3,7 @@ import { loadImageAttachment } from '../src/parts/ChatImageAttachments/ChatImage
 
 test('encodes image bytes as a MIME-aware data URL', async () => {
   const file = {
-    arrayBuffer: async (): Promise<ArrayBuffer> =>
-      new TextEncoder().encode('hello').buffer,
+    arrayBuffer: async (): Promise<ArrayBuffer> => new TextEncoder().encode('hello').buffer,
     name: 'hello.png',
     type: 'image/png',
   }

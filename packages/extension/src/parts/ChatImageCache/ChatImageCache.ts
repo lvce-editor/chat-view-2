@@ -11,10 +11,7 @@ const getImageResponse = (image: ChatImageAttachment): Response => {
   const metadata = image.dataUrl.slice(0, separator)
   const content = image.dataUrl.slice(separator + 1)
   const bytes = metadata.endsWith(';base64')
-    ? Uint8Array.from(
-        atob(content),
-        (character) => character.codePointAt(0) || 0,
-      )
+    ? Uint8Array.from(atob(content), (character) => character.codePointAt(0) || 0)
     : new TextEncoder().encode(decodeURIComponent(content))
   return new Response(new Blob([bytes], { type: image.mimeType }))
 }
@@ -24,21 +21,11 @@ const getCacheUrl = async (dataUrl: string): Promise<string> => {
   let hash: string
   try {
     const digest = await crypto.subtle.digest('SHA-256', bytes)
-    hash = Array.from(new Uint8Array(digest), (byte) =>
-      byte.toString(16).padStart(2, '0'),
-    ).join('')
+    hash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   } catch {
-    hash = [...bytes]
-      .reduce(
-        (value, byte) => Math.imul(value ^ byte, 16_777_619) >>> 0,
-        2_166_136_261,
-      )
-      .toString(16)
+    hash = [...bytes].reduce((value, byte) => Math.imul(value ^ byte, 16_777_619) >>> 0, 2_166_136_261).toString(16)
   }
-  const baseUrl =
-    typeof location === 'undefined'
-      ? 'https://chat-view-2.invalid'
-      : location.href
+  const baseUrl = typeof location === 'undefined' ? 'https://chat-view-2.invalid' : location.href
   return new URL(`${cachePath}${hash}`, baseUrl).href
 }
 
@@ -53,9 +40,7 @@ export const createChatImageCache = (): ChatImageCache => {
   const pending = new Map<string, Promise<ChatImageAttachment>>()
   let disposed = false
 
-  const resolve = async (
-    image: ChatImageAttachment,
-  ): Promise<ChatImageAttachment> => {
+  const resolve = async (image: ChatImageAttachment): Promise<ChatImageAttachment> => {
     const existingUrl = objectUrls.get(image.dataUrl)
     if (existingUrl) {
       return { ...image, objectUrl: existingUrl }
@@ -69,10 +54,7 @@ export const createChatImageCache = (): ChatImageCache => {
         const cacheUrl = await getCacheUrl(image.dataUrl)
         let cache: Cache | undefined
         try {
-          cache =
-            typeof caches === 'undefined'
-              ? undefined
-              : await caches.open(cacheName)
+          cache = typeof caches === 'undefined' ? undefined : await caches.open(cacheName)
         } catch {
           cache = undefined
         }

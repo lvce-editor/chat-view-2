@@ -3,16 +3,7 @@ import { openChatTask, runChatViewCommand } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.rename-task'
 
-export const test: Test = async ({
-  Command,
-  ContextMenu,
-  expect,
-  KeyBoard,
-  Locator,
-  Main,
-  QuickPick,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, ContextMenu, expect, KeyBoard, Locator, Main, QuickPick, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.aiNativeTheme': 'default',
@@ -28,13 +19,7 @@ export const test: Test = async ({
   const titleMenuButton = Locator('button[name="title-menu"]')
   await expect(titleMenuButton).toBeVisible()
   const renameMenuItem = Locator('.MenuItem')
-  await runChatViewCommand(
-    Command,
-    'handleViewCommand',
-    'handleTitleMenuClick',
-    0,
-    0,
-  )
+  await runChatViewCommand(Command, 'handleViewCommand', 'handleTitleMenuClick', 0, 0)
   await expect(renameMenuItem).toContainText('Rename')
   await ContextMenu.selectItem('Rename')
   const input = Locator('input[name="QuickPickInput"]')

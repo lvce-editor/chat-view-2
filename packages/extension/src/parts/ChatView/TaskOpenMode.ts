@@ -9,9 +9,7 @@ export const normalizeTaskOpenMode = (value: unknown): TaskOpenMode => {
   return value === 'click' ? 'click' : 'mousedown'
 }
 
-export const readTaskOpenMode = async (
-  readPreference: ReadPreference = getPreference,
-): Promise<TaskOpenMode> => {
+export const readTaskOpenMode = async (readPreference: ReadPreference = getPreference): Promise<TaskOpenMode> => {
   try {
     return normalizeTaskOpenMode(await readPreference(taskOpenModePreference))
   } catch {

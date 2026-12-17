@@ -2,9 +2,7 @@
 import { expect, jest, test } from '@jest/globals'
 import { resolveBackendConfiguration } from '../src/parts/BackendConfiguration/BackendConfiguration.ts'
 
-type BackendConfigurationHost = NonNullable<
-  Parameters<typeof resolveBackendConfiguration>[0]
->
+type BackendConfigurationHost = NonNullable<Parameters<typeof resolveBackendConfiguration>[0]>
 
 const createHost = ({
   accessToken = 'editor-token',
@@ -47,9 +45,7 @@ const createHost = ({
       if (key === 'chat2.titleModelId') {
         return titleModelId
       }
-      return key === 'chat2.useMockBackend'
-        ? useMockBackend
-        : configuredBackendUrl
+      return key === 'chat2.useMockBackend' ? useMockBackend : configuredBackendUrl
     }),
   }
 }
@@ -90,21 +86,16 @@ test('uses editor authentication for an equivalent configured backend URL', asyn
   })
 })
 
-test.each(['default', 'http', 'invalid'])(
-  'uses HTTP for the %s response method preference, including the editor backend',
-  async (responseMethod) => {
-    const host = createHost({ responseMethod })
-    const configuration = await resolveBackendConfiguration(host)
+test.each(['default', 'http', 'invalid'])('uses HTTP for the %s response method preference, including the editor backend', async (responseMethod) => {
+  const host = createHost({ responseMethod })
+  const configuration = await resolveBackendConfiguration(host)
 
-    expect(configuration.responseMethod).toBe('http')
-    expect(configuration.accessToken).toBe('editor-token')
-  },
-)
+  expect(configuration.responseMethod).toBe('http')
+  expect(configuration.accessToken).toBe('editor-token')
+})
 
 test('ignores the legacy streaming preference when selecting the transport', async () => {
-  const configuration = await resolveBackendConfiguration(
-    createHost({ supportsStreaming: true }),
-  )
+  const configuration = await resolveBackendConfiguration(createHost({ supportsStreaming: true }))
 
   expect(configuration.responseMethod).toBe('http')
 })
@@ -112,9 +103,7 @@ test('ignores the legacy streaming preference when selecting the transport', asy
 test('prefers prompt authentication for the editor backend', async () => {
   const host = createHost()
 
-  await expect(
-    resolveBackendConfiguration(host, 'prompt-access-token'),
-  ).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host, 'prompt-access-token')).resolves.toEqual({
     accessToken: 'prompt-access-token',
     accountStorage: true,
     baseUrl: 'https://lvce-editor.dev',
@@ -131,9 +120,7 @@ test('does not expose editor authentication to a custom backend', async () => {
     configuredBackendUrl: 'https://backend.example.com',
   })
 
-  await expect(
-    resolveBackendConfiguration(host, 'editor-access-token'),
-  ).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host, 'editor-access-token')).resolves.toEqual({
     accessToken: '',
     baseUrl: 'https://backend.example.com',
     openAiWebSearch: true,
@@ -197,9 +184,7 @@ test('uses WebSockets for a custom backend only when explicitly configured', asy
 })
 
 test('requires login only for the editor backend without an access token', async () => {
-  await expect(
-    resolveBackendConfiguration(createHost({ accessToken: '' })),
-  ).resolves.toEqual({
+  await expect(resolveBackendConfiguration(createHost({ accessToken: '' }))).resolves.toEqual({
     accessToken: '',
     accountStorage: true,
     baseUrl: 'https://lvce-editor.dev',
@@ -214,13 +199,9 @@ test('requires login only for the editor backend without an access token', async
 test('forces refresh only through the editor backend configuration', async () => {
   const host = createHost()
   const configuration = await resolveBackendConfiguration(host)
-  await expect(configuration.refreshAccessToken?.()).resolves.toBe(
-    'editor-token',
-  )
+  await expect(configuration.refreshAccessToken?.()).resolves.toBe('editor-token')
   expect(host.getAccessToken).toHaveBeenLastCalledWith({ refresh: 'always' })
-  const custom = await resolveBackendConfiguration(
-    createHost({ configuredBackendUrl: 'https://custom.example' }),
-  )
+  const custom = await resolveBackendConfiguration(createHost({ configuredBackendUrl: 'https://custom.example' }))
   expect(custom.refreshAccessToken).toBeUndefined()
 })
 
@@ -238,39 +219,26 @@ test('shares one refresh so a rotated refresh token is never reused', async () =
   const backendRefresh = configuration.refreshAccessToken?.('expired-token')
   const storeRefresh = configuration.refreshAccessToken?.('expired-token')
   renewal.resolve('fresh-token')
-  await expect(Promise.all([backendRefresh, storeRefresh])).resolves.toEqual([
-    'fresh-token',
-    'fresh-token',
-  ])
+  await expect(Promise.all([backendRefresh, storeRefresh])).resolves.toEqual(['fresh-token', 'fresh-token'])
   // A client that still held the old token reuses the renewed one.
-  await expect(
-    configuration.refreshAccessToken?.('expired-token'),
-  ).resolves.toBe('fresh-token')
+  await expect(configuration.refreshAccessToken?.('expired-token')).resolves.toBe('fresh-token')
   expect(refreshModes).toEqual(['if-needed', 'always'])
 })
 
 test('preserves an explicit false web-search preference', async () => {
-  const configuration = await resolveBackendConfiguration(
-    createHost({ openAiWebSearch: false }),
-  )
+  const configuration = await resolveBackendConfiguration(createHost({ openAiWebSearch: false }))
 
   expect(configuration.openAiWebSearch).toBe(false)
 })
 
 test('uses the selected title model and rejects unsupported model values', async () => {
-  await expect(
-    resolveBackendConfiguration(createHost({ titleModelId: 'gpt-5.6-luna' })),
-  ).resolves.toMatchObject({ titleModelId: 'gpt-5.6-luna' })
-  await expect(
-    resolveBackendConfiguration(createHost({ titleModelId: 'gpt-5.6-sol' })),
-  ).resolves.toMatchObject({ titleModelId: 'gpt-6-luna' })
+  await expect(resolveBackendConfiguration(createHost({ titleModelId: 'gpt-5.6-luna' }))).resolves.toMatchObject({ titleModelId: 'gpt-5.6-luna' })
+  await expect(resolveBackendConfiguration(createHost({ titleModelId: 'gpt-5.6-sol' }))).resolves.toMatchObject({ titleModelId: 'gpt-6-luna' })
 })
 
 test('resolves configured providers with API keys from secret storage', async () => {
   const host = createHost()
-  const getSecret = jest.fn(async (key: string) =>
-    key === 'chat2.provider.example.apiKey' ? ' sk-secret ' : undefined,
-  )
+  const getSecret = jest.fn(async (key: string) => (key === 'chat2.provider.example.apiKey' ? ' sk-secret ' : undefined))
   const { getPreference } = host
   const providerHost: BackendConfigurationHost = {
     ...host,
@@ -304,10 +272,7 @@ test('resolves configured providers with API keys from secret storage', async ()
     },
   ])
   expect(configuration.baseUrl).toBe('https://lvce-editor.dev')
-  expect(getSecret.mock.calls).toEqual([
-    ['chat2.provider.example.apiKey'],
-    ['chat2.provider.ollama.apiKey'],
-  ])
+  expect(getSecret.mock.calls).toEqual([['chat2.provider.example.apiKey'], ['chat2.provider.ollama.apiKey']])
 })
 
 test('uses providers without keys when secret storage is unavailable', async () => {
@@ -315,16 +280,11 @@ test('uses providers without keys when secret storage is unavailable', async () 
   const { getPreference } = host
   const configuration = await resolveBackendConfiguration({
     ...host,
-    getPreference: async (key: string) =>
-      key === 'chat2.providers'
-        ? [{ id: 'ollama', kind: 'ollama' }]
-        : getPreference(key),
+    getPreference: async (key: string) => (key === 'chat2.providers' ? [{ id: 'ollama', kind: 'ollama' }] : getPreference(key)),
     getSecret: async () => {
       throw new Error('Secret storage is unavailable')
     },
   })
 
-  expect(configuration.providers).toEqual([
-    expect.not.objectContaining({ apiKey: expect.anything() }),
-  ])
+  expect(configuration.providers).toEqual([expect.not.objectContaining({ apiKey: expect.anything() })])
 })

@@ -1,9 +1,7 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 import { runChatAction } from './_ChatCommands.ts'
 
-const prepareChat = async (
-  api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>,
-): Promise<void> => {
+const prepareChat = async (api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>): Promise<void> => {
   await api.Main.closeAllEditors()
   await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
@@ -14,22 +12,14 @@ const prepareChat = async (
 
 export const name = 'chat2.additional.model-option-05'
 
-export const test: Test = async ({
-  Command: testCommand,
-  expect,
-  Locator,
-  Main: testMain,
-  Settings: testSettings,
-}) => {
+export const test: Test = async ({ Command: testCommand, expect, Locator, Main: testMain, Settings: testSettings }) => {
   await prepareChat({
     Command: testCommand,
     Main: testMain,
     Settings: testSettings,
   })
   await runChatAction(testCommand, 'model-picker')
-  const option = Locator(
-    'button[name="model:openrouter/test/api-bad-response"]',
-  )
+  const option = Locator('button[name="model:openrouter/test/api-bad-response"]')
   await expect(option).toBeVisible()
   await expect(option).toContainText('OpenRouter test: invalid response')
 }

@@ -1,9 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-import type {
-  AgentBackend,
-  AgentInput,
-  AgentInputMessage,
-} from '../AgentBackend/AgentBackend.ts'
+import type { AgentBackend, AgentInput, AgentInputMessage } from '../AgentBackend/AgentBackend.ts'
 import type { ChatTaskEvent, ChatTokenUsage } from '../ChatApi/ChatApi.ts'
 
 // Compact once the next request is expected to use this share of the window,
@@ -39,21 +35,15 @@ export const getContextWindow = (modelId: string): number => {
   return defaultContextWindow
 }
 
-const estimateTextTokens = (text: string): number =>
-  Math.ceil(text.length / charsPerToken)
+const estimateTextTokens = (text: string): number => Math.ceil(text.length / charsPerToken)
 
 export const estimateInputTokens = (input: readonly AgentInput[]): number => {
   let tokens = 0
   for (const item of input) {
     if ('output' in item) {
-      tokens +=
-        typeof item.output === 'string'
-          ? estimateTextTokens(item.output)
-          : item.output.length * imageTokenEstimate
+      tokens += typeof item.output === 'string' ? estimateTextTokens(item.output) : item.output.length * imageTokenEstimate
     } else {
-      tokens +=
-        estimateTextTokens(item.content) +
-        (item.attachments?.length || 0) * imageTokenEstimate
+      tokens += estimateTextTokens(item.content) + (item.attachments?.length || 0) * imageTokenEstimate
     }
   }
   return tokens
@@ -67,16 +57,11 @@ export interface CompactionCheck {
 
 // The previous response's input and output are replayed or chained into the
 // next request, so together with the new input they estimate its size.
-export const shouldCompact = ({
-  contextWindow,
-  input,
-  usage,
-}: CompactionCheck): boolean => {
+export const shouldCompact = ({ contextWindow, input, usage }: CompactionCheck): boolean => {
   if (!usage) {
     return false
   }
-  const expectedTokens =
-    usage.inputTokens + usage.outputTokens + estimateInputTokens(input)
+  const expectedTokens = usage.inputTokens + usage.outputTokens + estimateInputTokens(input)
   return expectedTokens >= contextWindow * compactionThreshold
 }
 
@@ -91,18 +76,13 @@ const shortenToolOutput = (output: string): string =>
 // Tool outputs answer calls from the previous response and must be sent before
 // any other message. Long outputs are shortened because only the summary needs
 // them. Other pending user messages are kept for the compacted request.
-export const getSummaryRequestInput = (
-  input: readonly AgentInput[],
-): readonly AgentInput[] => [
+export const getSummaryRequestInput = (input: readonly AgentInput[]): readonly AgentInput[] => [
   ...input.flatMap((item): readonly AgentInput[] =>
     'output' in item
       ? [
           {
             ...item,
-            output:
-              typeof item.output === 'string'
-                ? shortenToolOutput(item.output)
-                : item.output,
+            output: typeof item.output === 'string' ? shortenToolOutput(item.output) : item.output,
           },
         ]
       : [],
@@ -110,16 +90,11 @@ export const getSummaryRequestInput = (
   { content: summaryInstructions, role: 'user' },
 ]
 
-const shortenUserMessage = (text: string): string =>
-  text.length > maxRecentUserMessageChars
-    ? `${text.slice(0, maxRecentUserMessageChars)}…`
-    : text
+const shortenUserMessage = (text: string): string => (text.length > maxRecentUserMessageChars ? `${text.slice(0, maxRecentUserMessageChars)}…` : text)
 
 // Keeps the latest user messages verbatim (newest first within a budget) so
 // the user's own words survive compaction.
-export const getRecentUserMessages = (
-  events: readonly ChatTaskEvent[],
-): readonly string[] => {
+export const getRecentUserMessages = (events: readonly ChatTaskEvent[]): readonly string[] => {
   const messages: string[] = []
   let length = 0
   for (let index = events.length - 1; index >= 0; index--) {
@@ -128,10 +103,7 @@ export const getRecentUserMessages = (
       continue
     }
     const text = shortenUserMessage(event.text)
-    if (
-      messages.length > 0 &&
-      length + text.length > maxRecentUserMessagesChars
-    ) {
+    if (messages.length > 0 && length + text.length > maxRecentUserMessagesChars) {
       break
     }
     messages.unshift(text)
@@ -152,29 +124,14 @@ export interface CompactedInputOptions {
 
 // Builds a single user message so every provider receives a valid, fresh
 // conversation: no tool call or tool output from the compacted history remains.
-export const getCompactedInput = ({
-  events,
-  input,
-  summary,
-  workspaceContext,
-}: CompactedInputOptions): readonly AgentInput[] => {
-  const pendingMessages = input.filter(
-    (item): item is AgentInputMessage => !('output' in item),
-  )
+export const getCompactedInput = ({ events, input, summary, workspaceContext }: CompactedInputOptions): readonly AgentInput[] => {
+  const pendingMessages = input.filter((item): item is AgentInputMessage => !('output' in item))
   const recentUserMessages = getRecentUserMessages(events)
-  const attachments = pendingMessages.flatMap(
-    (message) => message.attachments || [],
-  )
+  const attachments = pendingMessages.flatMap((message) => message.attachments || [])
   const content = [
     workspaceContext,
     `Summary of the earlier conversation (older messages and tool results were compacted to fit the model context window):\n${summary.trim()}`,
-    ...(recentUserMessages.length > 0
-      ? [
-          `Recent user messages:\n${recentUserMessages
-            .map((text) => JSON.stringify(text))
-            .join('\n')}`,
-        ]
-      : []),
+    ...(recentUserMessages.length > 0 ? [`Recent user messages:\n${recentUserMessages.map((text) => JSON.stringify(text)).join('\n')}`] : []),
     // Pending tool outputs (or no new message) mean a step was interrupted.
     pendingMessages.length < input.length || pendingMessages.length === 0
       ? 'Continue the unfinished task from this summary. Inspect current files instead of assuming earlier edits or results.'
@@ -230,17 +187,7 @@ export const createContextCompactor = ({
 }: {
   readonly getContextWindow?: (modelId: string) => number
 } = {}): ContextCompactor => ({
-  async compact({
-    backend,
-    events,
-    input,
-    modelId,
-    previousResponseId,
-    responseHistory,
-    signal,
-    usage,
-    workspaceContext,
-  }): Promise<CompactResult> {
+  async compact({ backend, events, input, modelId, previousResponseId, responseHistory, signal, usage, workspaceContext }): Promise<CompactResult> {
     const result = await backend.runStep({
       input: getSummaryRequestInput(input),
       modelId,

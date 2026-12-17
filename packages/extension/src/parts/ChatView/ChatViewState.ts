@@ -1,10 +1,4 @@
-import type {
-  ChatAllowance,
-  ChatImageAttachment,
-  ChatModel,
-  ChatTask,
-  ChatUserMessageEvent,
-} from '../ChatApi/ChatApi.ts'
+import type { ChatAllowance, ChatImageAttachment, ChatModel, ChatTask, ChatUserMessageEvent } from '../ChatApi/ChatApi.ts'
 import type { AiNativeTheme } from './AiNativeTheme.ts'
 import type { TaskOpenMode } from './TaskOpenMode.ts'
 

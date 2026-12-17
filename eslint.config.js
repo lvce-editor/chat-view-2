@@ -31,8 +31,7 @@ export default defineConfig([
           ],
           patterns: [
             {
-              regex:
-                '^(?!@lvce-editor/test-with-playwright$|\\./_ChatCommands\\.ts$)',
+              regex: '^(?!@lvce-editor/test-with-playwright$|\\./_ChatCommands\\.ts$)',
             },
           ],
         },

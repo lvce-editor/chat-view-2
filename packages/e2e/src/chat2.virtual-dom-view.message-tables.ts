@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.message-tables'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
@@ -34,9 +28,7 @@ export const test: Test = async ({
   const bodyRows = Locator('.ChatMessageUser .ChatMessageTable tbody tr')
   const boldCountry = Locator('.ChatMessageUser .ChatMessageTable strong')
   const countryLink = Locator('.ChatMessageUser .ChatMessageTable a')
-  const rightAlignedCell = Locator(
-    '.ChatMessageUser .ChatMessageTableCell-right',
-  )
+  const rightAlignedCell = Locator('.ChatMessageUser .ChatMessageTableCell-right')
   const injectedImage = Locator('.ChatMessageUser .ChatMessageText img')
   const messageText = Locator('.ChatMessageUser .ChatMessageText')
   await expect(table).toHaveCount(1)
@@ -48,7 +40,5 @@ export const test: Test = async ({
   await expect(firstRightAlignedCell).toHaveCSS('text-align', 'right')
   await expect(container).toHaveCSS('overflow-x', 'auto')
   await expect(injectedImage).toHaveCount(0)
-  await expect(messageText).toContainText(
-    'A literal <img src=x onerror=alert(1)> stays text.',
-  )
+  await expect(messageText).toContainText('A literal <img src=x onerror=alert(1)> stays text.')
 }

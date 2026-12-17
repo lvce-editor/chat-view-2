@@ -5,10 +5,7 @@ import type {
   AgentToolResult,
 } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import { createRpc } from '@lvce-editor/api'
-import type {
-  AgentBackend,
-  AgentStepResult,
-} from '../AgentBackend/AgentBackend.ts'
+import type { AgentBackend, AgentStepResult } from '../AgentBackend/AgentBackend.ts'
 import type { ChatTraceMessage } from '../ChatApi/ChatApi.ts'
 import type { SubagentResult, WorkerStep } from './SubagentProtocol.ts'
 
@@ -28,12 +25,7 @@ interface WorkerJob extends WorkerOptions {
 }
 
 const jobs = new Map<string, WorkerJob>()
-const allowedTools = new Set([
-  'execute_typescript',
-  'get_workspace_uri',
-  'read_file',
-  'search_workspace',
-])
+const allowedTools = new Set(['execute_typescript', 'get_workspace_uri', 'read_file', 'search_workspace'])
 const getJob = (id: string): WorkerJob => {
   const job = jobs.get(id)
   if (!job) {
@@ -44,10 +36,7 @@ const getJob = (id: string): WorkerJob => {
 }
 
 const commandMap = {
-  'ChatAgentHost.executeTool'(
-    id: string,
-    call: AgentToolCall,
-  ): AgentToolResult | Promise<AgentToolResult> {
+  'ChatAgentHost.executeTool'(id: string, call: AgentToolCall): AgentToolResult | Promise<AgentToolResult> {
     const job = getJob(id)
     if (job.tools.every((tool) => tool.name !== call.name)) {
       return {
@@ -57,10 +46,7 @@ const commandMap = {
     }
     return job.toolHost.execute(call, job.signal)
   },
-  'ChatAgentHost.runStep'(
-    id: string,
-    step: WorkerStep,
-  ): Promise<AgentStepResult> {
+  'ChatAgentHost.runStep'(id: string, step: WorkerStep): Promise<AgentStepResult> {
     const job = getJob(id)
     return job.backend.runStep({
       ...step,
@@ -70,10 +56,7 @@ const commandMap = {
       tools: job.tools,
     })
   },
-  'ChatAgentHost.trace'(
-    id: string,
-    event: ChatTraceMessage,
-  ): void | Promise<void> {
+  'ChatAgentHost.trace'(id: string, event: ChatTraceMessage): void | Promise<void> {
     return getJob(id).onTrace(event)
   },
 }
@@ -93,18 +76,14 @@ export const runSubagentWorker = async (
   options: WorkerOptions,
 ): Promise<SubagentResult> => {
   const timeout = AbortSignal.timeout(15 * 60_000)
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, timeout])
-    : timeout
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout
   signal.throwIfAborted()
   const id = crypto.randomUUID()
   const { toolHost } = options
   await toolHost.beginTurn(id)
   const definitions = await toolHost.getDefinitions()
   const tools = definitions.filter((tool) => allowedTools.has(tool.name))
-  const workspace = options.readWorkspace
-    ? await toolHost.getWorkspaceContext()
-    : 'Workspace read access is disabled.'
+  const workspace = options.readWorkspace ? await toolHost.getWorkspaceContext() : 'Workspace read access is disabled.'
   signal.throwIfAborted()
   jobs.set(id, { ...options, signal, tools })
   const connection = createRpc({

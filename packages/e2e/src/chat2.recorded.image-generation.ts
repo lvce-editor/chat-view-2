@@ -2,23 +2,12 @@ import type { Test } from '@lvce-editor/test-with-playwright'
 
 export const name = 'chat2.recorded.image-generation'
 
-export const test: Test = async ({
-  Command,
-  ComponentState,
-  expect,
-  FileSystem,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-  Workspace,
-}) => {
+export const test: Test = async ({ Command, ComponentState, expect, FileSystem, KeyBoard, Locator, Main, Settings, Workspace }) => {
   await Main.closeAllEditors()
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase('lvce-chat-2')
     request.onsuccess = (): void => resolve()
-    request.onerror = (): void =>
-      reject(request.error || new Error('Unable to clear chat test state'))
+    request.onerror = (): void => reject(request.error || new Error('Unable to clear chat test state'))
     request.onblocked = (): void => reject(new Error('Chat database is in use'))
   })
   await FileSystem.mkdir('memfs:///recorded-workspace/')
@@ -32,9 +21,7 @@ export const test: Test = async ({
   })
   await Command.execute('SideBar.show', 'chat2.views.chat', true)
   const components = await ComponentState.getComponents()
-  const view = components.find(
-    (component) => component.moduleId === 'ExtensionView',
-  )
+  const view = components.find((component) => component.moduleId === 'ExtensionView')
   if (!view) throw new Error('Chat 2 view is not mounted')
   const state = await ComponentState.getState<{
     readonly models: readonly Readonly<Record<string, unknown>>[]
@@ -52,9 +39,7 @@ export const test: Test = async ({
   })
   const targetLocator = Locator('button[name="thinking-mode-picker"]')
   await expect(targetLocator).toContainText('Medium')
-  await Locator('textarea[name="composer"]').type(
-    'Generate a simple flat illustration of a blue circle on a white background.',
-  )
+  await Locator('textarea[name="composer"]').type('Generate a simple flat illustration of a blue circle on a white background.')
   const targetLocator2 = Locator('button[name="submit"]')
   await expect(targetLocator2).toHaveAttribute('disabled', null)
   await KeyBoard.press('Enter')
@@ -70,9 +55,7 @@ export const test: Test = async ({
     }
     readonly tasks?: readonly Readonly<Record<string, unknown>>[]
   }>(view.uid)
-  const imageSource = imageState.selectedTask?.events
-    .flatMap((event) => event.images || [])
-    .at(0)?.objectUrl
+  const imageSource = imageState.selectedTask?.events.flatMap((event) => event.images || []).at(0)?.objectUrl
   if (!imageSource?.startsWith('blob:')) {
     throw new Error(
       `Expected a blob image URL; selected task: ${JSON.stringify(imageState.selectedTask)}; tasks: ${JSON.stringify(imageState.tasks)}; error: ${JSON.stringify(imageState.errorMessage)}`,
@@ -88,9 +71,7 @@ export const test: Test = async ({
   await Command.execute('SideBar.show', 'chat2.views.chat', true)
   await expect(image).toBeVisible()
   const restoredComponents = await ComponentState.getComponents()
-  const restoredView = restoredComponents.find(
-    (component) => component.moduleId === 'ExtensionView',
-  )
+  const restoredView = restoredComponents.find((component) => component.moduleId === 'ExtensionView')
   if (!restoredView) throw new Error('Chat 2 view was not restored')
   const restoredState = await ComponentState.getState<{
     readonly selectedTask?: {
@@ -99,13 +80,9 @@ export const test: Test = async ({
       }[]
     }
   }>(restoredView.uid)
-  const restoredImageSource = restoredState.selectedTask?.events
-    .flatMap((event) => event.images || [])
-    .at(0)?.objectUrl
+  const restoredImageSource = restoredState.selectedTask?.events.flatMap((event) => event.images || []).at(0)?.objectUrl
   if (!restoredImageSource?.startsWith('blob:')) {
-    throw new Error(
-      `Expected a restored blob image URL, got ${restoredImageSource}`,
-    )
+    throw new Error(`Expected a restored blob image URL, got ${restoredImageSource}`)
   }
   await expect(image).toHaveAttribute('src', restoredImageSource)
   await expect(image).toHaveJSProperty('naturalWidth', 1)

@@ -3,13 +3,9 @@ const chatPathRegex = /(?:^|\/)chat\/?$/
 const boardPathRegex = /(?:^|\/)(?:boards|board)\/?$/
 const layoutPathSuffixRegex = /\/(?:chat|boards|board)\/?$/
 
-export type ChatTaskHash =
-  | { readonly id: string; readonly type: 'task' }
-  | { readonly type: 'invalid' | 'none' }
+export type ChatTaskHash = { readonly id: string; readonly type: 'task' } | { readonly type: 'invalid' | 'none' }
 
-export type BoardHash =
-  | { readonly id: string; readonly type: 'board' }
-  | { readonly type: 'invalid' | 'none' }
+export type BoardHash = { readonly id: string; readonly type: 'board' } | { readonly type: 'invalid' | 'none' }
 
 export const getUrl = (href: string): URL | undefined => {
   if (!URL.canParse(href)) {

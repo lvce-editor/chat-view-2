@@ -23,9 +23,7 @@ test('uses model-family context windows with a conservative default', () => {
 test('compacts only when the expected request crosses 80% of the window', () => {
   const input = [{ content: 'x'.repeat(4000), role: 'user' as const }]
   expect(estimateInputTokens(input)).toBe(1000)
-  expect(
-    shouldCompact({ contextWindow: 10_000, input, usage: undefined }),
-  ).toBe(false)
+  expect(shouldCompact({ contextWindow: 10_000, input, usage: undefined })).toBe(false)
   expect(
     shouldCompact({
       contextWindow: 10_000,
@@ -64,9 +62,7 @@ test('summary input answers pending tool calls before asking for a summary', () 
 
 test('keeps the newest user messages within a budget', () => {
   const events = [
-    ...Array.from({ length: 5 }, (_, index) =>
-      createEvent({ text: `old ${index} `.repeat(1000), type: 'user-message' }),
-    ),
+    ...Array.from({ length: 5 }, (_, index) => createEvent({ text: `old ${index} `.repeat(1000), type: 'user-message' })),
     createEvent({ text: 'Answer', type: 'assistant-message' }),
     createEvent({ text: 'middle '.repeat(200), type: 'user-message' }),
     createEvent({ text: 'Latest request', type: 'user-message' }),
@@ -102,11 +98,7 @@ test('creates one fresh user message with the summary and pending messages', () 
   const [message] = compacted
   expect(message).toMatchObject({ attachments: [attachment], role: 'user' })
   const { content } = message as { readonly content: string }
-  expect(
-    content.startsWith(
-      'Workspace: file:///repo/\n\nSummary of the earlier conversation',
-    ),
-  ).toBe(true)
+  expect(content.startsWith('Workspace: file:///repo/\n\nSummary of the earlier conversation')).toBe(true)
   expect(content).toContain('Edited src/a.ts. Build still fails.')
   expect(content).toContain('Recent user messages:\n"Fix the build"')
   expect(content).toContain('Continue the unfinished task from this summary.')

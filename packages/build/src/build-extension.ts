@@ -6,28 +6,9 @@ import { root } from './root.ts'
 
 const extension = path.join(root, 'packages', 'extension')
 const entryPoint = path.join(extension, 'src', 'chatMain.ts')
-const workerEntryPoint = path.join(
-  root,
-  'packages',
-  'typescript-evaluation-worker',
-  'src',
-  'typeScriptEvaluationWorkerMain.ts',
-)
-const chatToolWorkerEntryPoint = path.join(
-  root,
-  'packages',
-  'chat-tool-worker',
-  'src',
-  'chatToolWorkerMain.ts',
-)
-const chatMathWorkerEntryPoint = path.join(
-  root,
-  'node_modules',
-  '@lvce-editor',
-  'chat-math-worker',
-  'dist',
-  'chatMathWorkerMain.js',
-)
+const workerEntryPoint = path.join(root, 'packages', 'typescript-evaluation-worker', 'src', 'typeScriptEvaluationWorkerMain.ts')
+const chatToolWorkerEntryPoint = path.join(root, 'packages', 'chat-tool-worker', 'src', 'chatToolWorkerMain.ts')
+const chatMathWorkerEntryPoint = path.join(root, 'node_modules', '@lvce-editor', 'chat-math-worker', 'dist', 'chatMathWorkerMain.js')
 const outdir = path.join(extension, 'dist')
 
 fs.rmSync(outdir, { recursive: true, force: true })

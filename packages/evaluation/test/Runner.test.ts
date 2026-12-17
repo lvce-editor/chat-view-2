@@ -11,11 +11,7 @@ import { runEvaluations } from '../src/Runner.ts'
 const temporaryDirectories: string[] = []
 
 afterEach(async () => {
-  await Promise.all(
-    temporaryDirectories.map((path) =>
-      rm(path, { force: true, recursive: true }),
-    ),
-  )
+  await Promise.all(temporaryDirectories.map((path) => rm(path, { force: true, recursive: true })))
   temporaryDirectories.length = 0
 })
 
@@ -35,8 +31,7 @@ void test('runs scenarios, records misses, and replays matching requests', async
       checks: [
         { path: 'index.html', text: 'Hello World', type: 'fileContains' },
         {
-          command:
-            "node -e \"const fs = require('node:fs'); if (!fs.readFileSync('index.html', 'utf8').includes('Hello World')) process.exit(1)\"",
+          command: "node -e \"const fs = require('node:fs'); if (!fs.readFileSync('index.html', 'utf8').includes('Hello World')) process.exit(1)\"",
           type: 'command',
         },
       ],
@@ -49,9 +44,7 @@ void test('runs scenarios, records misses, and replays matching requests', async
   )
   await writeFile(join(scenarioDirectory, 'fixture', '.gitkeep'), '')
 
-  const responseBody = toEventStream([
-    { response: { id: 'response-1' }, type: 'response.completed' },
-  ])
+  const responseBody = toEventStream([{ response: { id: 'response-1' }, type: 'response.completed' }])
   let upstreamRequests = 0
   const upstream = createServer((_request, response) => {
     response.setHeader('Content-Type', 'text/event-stream')
@@ -88,10 +81,7 @@ void test('runs scenarios, records misses, and replays matching requests', async
         method: 'POST',
       })
       strictEqual(await response.text(), responseBody)
-      await writeFile(
-        join(options.workspace, 'index.html'),
-        '<h1>Hello World</h1>\n',
-      )
+      await writeFile(join(options.workspace, 'index.html'), '<h1>Hello World</h1>\n')
     },
   }
   const recorded = await runEvaluations({
@@ -101,24 +91,14 @@ void test('runs scenarios, records misses, and replays matching requests', async
     mode: 'record',
     upstreamBaseUrl,
   })
-  deepStrictEqual(recorded, [
-    { cacheHits: 0, recordedResponses: 1, scenarioId: 'hello' },
-  ])
+  deepStrictEqual(recorded, [{ cacheHits: 0, recordedResponses: 1, scenarioId: 'hello' }])
   strictEqual(upstreamRequests, 1)
 
   const replayed = await runEvaluations({ ...paths, browser, upstreamBaseUrl })
-  deepStrictEqual(replayed, [
-    { cacheHits: 1, recordedResponses: 0, scenarioId: 'hello' },
-  ])
+  deepStrictEqual(replayed, [{ cacheHits: 1, recordedResponses: 0, scenarioId: 'hello' }])
   strictEqual(upstreamRequests, 1)
   strictEqual(prepareCalls, 2)
-  strictEqual(
-    await readFile(
-      join(paths.workspacesDirectory, 'hello', 'index.html'),
-      'utf8',
-    ),
-    '<h1>Hello World</h1>\n',
-  )
+  strictEqual(await readFile(join(paths.workspacesDirectory, 'hello', 'index.html'), 'utf8'), '<h1>Hello World</h1>\n')
   const closed = Promise.withResolvers<void>()
   upstream.close((error) => (error ? closed.reject(error) : closed.resolve()))
   await closed.promise

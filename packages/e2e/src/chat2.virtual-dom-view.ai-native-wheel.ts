@@ -26,9 +26,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   await Command.execute('Layout.handleActivityBarWheel', -100)
   await expect(workbench).toHaveCount(1)
   await expect(aiLayout).toBeVisible()
-  await expect(composer).toHaveValue(
-    'Keep this draft when returning to the IDE',
-  )
+  await expect(composer).toHaveValue('Keep this draft when returning to the IDE')
 
   await Command.execute('Layout.handleActivityBarWheel', 100)
   await expect(workbench).toHaveCount(0)
@@ -37,7 +35,5 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   await Command.execute('Layout.handleActivityBarWheel', -100)
   await expect(workbench).toHaveCount(1)
   await expect(aiLayout).toBeVisible()
-  await expect(composer).toHaveValue(
-    'Keep this draft when returning to the IDE',
-  )
+  await expect(composer).toHaveValue('Keep this draft when returning to the IDE')
 }

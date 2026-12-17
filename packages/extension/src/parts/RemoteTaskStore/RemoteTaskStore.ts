@@ -43,10 +43,7 @@ export const createAccountTaskStore = async ({
   const root = `${baseUrl.replace(trailingSlash, '')}/api/chat-storage`
   let token = accessToken
   const identity: { owner?: string } = {}
-  const requireLoginAgain = (
-    rejection: TokenRejection,
-    failure: RefreshFailure,
-  ): never => {
+  const requireLoginAgain = (rejection: TokenRejection, failure: RefreshFailure): never => {
     const reason = getLoginRequiredReason(rejection, failure)
     onLoginRequired?.(reason)
     throw Object.assign(new Error(reason), { code: accessTokenRejectedCode })
@@ -67,10 +64,7 @@ export const createAccountTaskStore = async ({
     }
     return renewed
   }
-  const authenticated = async (
-    path: string,
-    init: RequestInit = {},
-  ): Promise<Response> => {
+  const authenticated = async (path: string, init: RequestInit = {}): Promise<Response> => {
     const send = (): Promise<Response> =>
       request(`${root}${path}`, {
         ...init,
@@ -95,14 +89,9 @@ export const createAccountTaskStore = async ({
           },
         })
         const account = (await accountResponse.json()) as Account
-        if (!accountResponse.ok || account.userId !== identity.owner)
-          throw new Error(
-            'Chat account changed. Reopen chat before continuing.',
-          )
+        if (!accountResponse.ok || account.userId !== identity.owner) throw new Error('Chat account changed. Reopen chat before continuing.')
         if (!account.enabled && init.method && init.method !== 'GET')
-          throw new Error(
-            'Chat storage was disabled. Your unsynced copy is kept on this device.',
-          )
+          throw new Error('Chat storage was disabled. Your unsynced copy is kept on this device.')
       }
       response = await send()
       if (response.status === 401) {
@@ -117,14 +106,10 @@ export const createAccountTaskStore = async ({
   // Never upload anonymous local history, nor probe custom OpenAI providers.
   const configuration = await authenticated('')
   if (configuration.status === 404) return createLocalStore()
-  if (!configuration.ok)
-    throw new Error(
-      'Unable to read chat storage settings. Retry after signing in.',
-    )
+  if (!configuration.ok) throw new Error('Unable to read chat storage settings. Retry after signing in.')
   const account = (await configuration.json()) as Account
   if (!account.enabled) return createLocalStore()
-  if (typeof account.userId !== 'string' || !account.userId)
-    throw new Error('Invalid chat storage account')
+  if (typeof account.userId !== 'string' || !account.userId) throw new Error('Invalid chat storage account')
   const owner = account.userId
   identity.owner = owner
   const localOnly = createLocalStore()
@@ -152,10 +137,7 @@ export const createAccountTaskStore = async ({
   const remember = (task: ChatTask): ChatTask => {
     // Another browser cannot own this process's live execution. Show its durable
     // conversation as resumable without writing a synthetic interruption remotely.
-    return ['running', 'stopping'].includes(task.status) &&
-      !locallyRunning.has(task.id)
-      ? { ...task, status: 'interrupted' }
-      : task
+    return ['running', 'stopping'].includes(task.status) && !locallyRunning.has(task.id) ? { ...task, status: 'interrupted' } : task
   }
   const advance = (id: string, from: number, to: number): void => {
     if (from !== to) aliases(id).set(from, to)
@@ -176,13 +158,9 @@ export const createAccountTaskStore = async ({
 
   const enabled = async (): Promise<boolean> => {
     const response = await authenticated('')
-    if (!response.ok)
-      throw new Error(
-        'Unable to read chat storage settings. Your unsynced copy is kept on this device.',
-      )
+    if (!response.ok) throw new Error('Unable to read chat storage settings. Your unsynced copy is kept on this device.')
     const current = (await response.json()) as Account
-    if (current.userId !== owner)
-      throw new Error('Chat account changed. Reopen chat before continuing.')
+    if (current.userId !== owner) throw new Error('Chat account changed. Reopen chat before continuing.')
     return current.enabled
   }
   const call = async (path: string, init?: RequestInit): Promise<Result> => {
@@ -191,11 +169,7 @@ export const createAccountTaskStore = async ({
     const result = (await response.json()) as Result & {
       readonly error?: string
     }
-    if (!response.ok)
-      throw new Error(
-        result.error ||
-          'Chat could not be synced. Your unsynced copy is kept on this device.',
-      )
+    if (!response.ok) throw new Error(result.error || 'Chat could not be synced. Your unsynced copy is kept on this device.')
     return result
   }
   // Serializing this instance also protects overlapping title generation and turn saves.
@@ -228,11 +202,7 @@ export const createAccountTaskStore = async ({
           method: 'POST',
         })
         if (result.task) {
-          advance(
-            id,
-            result.task.storageRevision! - 1,
-            result.task.storageRevision!,
-          )
+          advance(id, result.task.storageRevision! - 1, result.task.storageRevision!)
         }
       }),
     get: (id) =>
@@ -250,20 +220,15 @@ export const createAccountTaskStore = async ({
         const { tasks = [] } = await call(`/chats?limit=${boundedLimit}`)
         const unsynced = await recovery.list(limit)
         const remoteIds = new Set(tasks.map((task) => task.id))
-        return [
-          ...tasks.map(remember),
-          ...unsynced.filter((task) => !remoteIds.has(task.id)),
-        ]
+        return [...tasks.map(remember), ...unsynced.filter((task) => !remoteIds.has(task.id))]
           .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
           .slice(0, Math.max(0, limit))
       }),
     rename: (id, title, onlyIfNotGenerated = false) =>
       serial(async () => {
-        if (!(await enabled()))
-          return localOnly.rename(id, title, onlyIfNotGenerated)
+        if (!(await enabled())) return localOnly.rename(id, title, onlyIfNotGenerated)
         const local = await recovery.get(id)
-        if (local && !local.archived)
-          return recovery.rename(id, title, onlyIfNotGenerated)
+        if (local && !local.archived) return recovery.rename(id, title, onlyIfNotGenerated)
         const { task } = await call(`/chats/${encodeURIComponent(id)}`, {
           body: JSON.stringify({ action: 'rename', onlyIfNotGenerated, title }),
           method: 'POST',
@@ -275,8 +240,7 @@ export const createAccountTaskStore = async ({
       }),
     save: (task) =>
       serial(async () => {
-        if (['running', 'stopping'].includes(task.status))
-          locallyRunning.add(task.id)
+        if (['running', 'stopping'].includes(task.status)) locallyRunning.add(task.id)
         else locallyRunning.delete(task.id)
         // Keep a durable, account-isolated recovery copy before the network request.
         const copyId = recoveryId(task.id)
@@ -301,8 +265,7 @@ export const createAccountTaskStore = async ({
           body: JSON.stringify({ action: 'save', revision, task }),
           method: 'POST',
         })
-        if (typeof result.revision !== 'number')
-          throw new TypeError('Invalid chat storage acknowledgement')
+        if (typeof result.revision !== 'number') throw new TypeError('Invalid chat storage acknowledgement')
         advance(task.id, revision, result.revision)
         await recovery.remove?.(copyId)
         recoveryIds.delete(task.id)

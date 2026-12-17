@@ -3,10 +3,7 @@ import { createRpc } from '@lvce-editor/api'
 
 interface Rpc {
   readonly dispose: () => Promise<void> | void
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 type CreateRpc = (options: { readonly id: string }) => Promise<Rpc>
@@ -31,14 +28,9 @@ const getRpc = (): Promise<Rpc> => {
   return newRpcPromise
 }
 
-export const executeTypeScript = async (
-  code: string,
-): Promise<TypeScriptExecutionResult> => {
+export const executeTypeScript = async (code: string): Promise<TypeScriptExecutionResult> => {
   const rpc = await getRpc()
-  return (await rpc.invoke(
-    'TypeScriptEvaluation.execute',
-    code,
-  )) as TypeScriptExecutionResult
+  return (await rpc.invoke('TypeScriptEvaluation.execute', code)) as TypeScriptExecutionResult
 }
 
 export const dispose = async (): Promise<void> => {

@@ -1,4 +1,4 @@
-/* eslint-disable prefer-destructuring, unicorn/no-break-in-nested-loop, unicorn/prefer-minimal-ternary */
+/* eslint-disable prefer-destructuring, unicorn/no-break-in-nested-loop */
 import type {
   ChatActivityEvent,
   ChatAssistantMessageEvent,
@@ -17,30 +17,15 @@ export interface ChatTaskSummary {
   readonly changedFiles: readonly ChatChangedFile[]
   readonly checksPassed: number
   readonly errorMessage: string
-  readonly messages: readonly (
-    | Extract<ChatTaskEvent, { type: 'assistant-message' }>
-    | Extract<ChatTaskEvent, { type: 'user-message' }>
-  )[]
+  readonly messages: readonly (Extract<ChatTaskEvent, { type: 'assistant-message' }> | Extract<ChatTaskEvent, { type: 'user-message' }>)[]
 }
 
-export function createEvent(
-  event: Omit<ChatActivityEvent, 'id' | 'timestamp'>,
-): ChatActivityEvent
-export function createEvent(
-  event: Omit<ChatAssistantMessageEvent, 'id' | 'timestamp'>,
-): ChatAssistantMessageEvent
-export function createEvent(
-  event: Omit<ChatChangesEvent, 'id' | 'timestamp'>,
-): ChatChangesEvent
-export function createEvent(
-  event: Omit<ChatErrorEvent, 'id' | 'timestamp'>,
-): ChatErrorEvent
-export function createEvent(
-  event: Omit<ChatStatusEvent, 'id' | 'timestamp'>,
-): ChatStatusEvent
-export function createEvent(
-  event: Omit<ChatUserMessageEvent, 'id' | 'timestamp'>,
-): ChatUserMessageEvent
+export function createEvent(event: Omit<ChatActivityEvent, 'id' | 'timestamp'>): ChatActivityEvent
+export function createEvent(event: Omit<ChatAssistantMessageEvent, 'id' | 'timestamp'>): ChatAssistantMessageEvent
+export function createEvent(event: Omit<ChatChangesEvent, 'id' | 'timestamp'>): ChatChangesEvent
+export function createEvent(event: Omit<ChatErrorEvent, 'id' | 'timestamp'>): ChatErrorEvent
+export function createEvent(event: Omit<ChatStatusEvent, 'id' | 'timestamp'>): ChatStatusEvent
+export function createEvent(event: Omit<ChatUserMessageEvent, 'id' | 'timestamp'>): ChatUserMessageEvent
 export function createEvent(
   event:
     | Omit<ChatActivityEvent, 'id' | 'timestamp'>
@@ -67,10 +52,7 @@ export const appendEvent = (task: ChatTask, event: ChatTaskEvent): ChatTask => {
   }
 }
 
-export const replaceActivity = (
-  task: ChatTask,
-  activity: Extract<ChatTaskEvent, { type: 'activity' }>,
-): ChatTask => {
+export const replaceActivity = (task: ChatTask, activity: Extract<ChatTaskEvent, { type: 'activity' }>): ChatTask => {
   const index = task.events.findIndex((event) => event.id === activity.id)
   if (index === -1) {
     return appendEvent(task, activity)

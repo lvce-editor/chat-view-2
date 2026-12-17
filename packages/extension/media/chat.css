@@ -1,78 +1,32 @@
 .ChatView {
   --ChatBackground: var(--SideBarBackground, var(--MainBackground, #181a1b));
-  --ChatForeground: var(
-    --MarkdownForeground,
-    var(--SideBarForeground, var(--WorkbenchForeground, #cccccc))
-  );
-  --ChatMutedForeground: color-mix(
-    in srgb,
-    var(--ChatForeground) 62%,
-    transparent
-  );
-  --ChatBorder: var(
-    --SideBarBorder,
-    color-mix(in srgb, var(--ChatForeground) 18%, transparent)
-  );
-  --ChatHoverBackground: var(
-    --ListHoverBackground,
-    color-mix(in srgb, var(--ChatForeground) 8%, transparent)
-  );
-  --ChatInputBackground: var(
-    --InputBoxBackground,
-    var(
-      --InputBackground,
-      color-mix(in srgb, var(--ChatForeground) 7%, var(--ChatBackground))
-    )
-  );
-  --ChatInputForeground: var(
-    --InputBoxForeground,
-    var(--InputForeground, var(--ChatForeground))
-  );
-  --ChatInputPlaceholderForeground: var(
-    --InputBoxPlaceholderForeground,
-    var(--ChatMutedForeground)
-  );
+  --ChatForeground: var(--MarkdownForeground, var(--SideBarForeground, var(--WorkbenchForeground, #cccccc)));
+  --ChatMutedForeground: color-mix(in srgb, var(--ChatForeground) 62%, transparent);
+  --ChatBorder: var(--SideBarBorder, color-mix(in srgb, var(--ChatForeground) 18%, transparent));
+  --ChatHoverBackground: var(--ListHoverBackground, color-mix(in srgb, var(--ChatForeground) 8%, transparent));
+  --ChatInputBackground: var(--InputBoxBackground, var(--InputBackground, color-mix(in srgb, var(--ChatForeground) 7%, var(--ChatBackground))));
+  --ChatInputForeground: var(--InputBoxForeground, var(--InputForeground, var(--ChatForeground)));
+  --ChatInputPlaceholderForeground: var(--InputBoxPlaceholderForeground, var(--ChatMutedForeground));
   --ChatFocusBorder: var(--FocusOutline, var(--FocusBorder, #3794ff));
   --ChatCodeKey: #9cdcfe;
   --ChatCodeString: #ce9178;
   --ChatCodeNumber: #b5cea8;
   --ChatCodeLiteral: #569cd6;
   --ChatCodePunctuation: var(--ChatForeground);
-  --ChatButtonBackground: var(
-    --SplitButtonBackground,
-    var(--ButtonBackground, #0e639c)
-  );
-  --ChatButtonForeground: var(
-    --SplitButtonForeground,
-    var(--ButtonForeground, #ffffff)
-  );
-  --ChatButtonHoverBackground: var(
-    --SplitButtonHoverBackground,
-    var(--ButtonHoverBackground, #1177bb)
-  );
+  --ChatButtonBackground: var(--SplitButtonBackground, var(--ButtonBackground, #0e639c));
+  --ChatButtonForeground: var(--SplitButtonForeground, var(--ButtonForeground, #ffffff));
+  --ChatButtonHoverBackground: var(--SplitButtonHoverBackground, var(--ButtonHoverBackground, #1177bb));
   --ChatErrorForeground: var(--ErrorForeground, #f48771);
   --ChatAddedForeground: var(--GitDecorationAddedResourceForeground, #73c991);
-  --ChatDeletedForeground: var(
-    --GitDecorationDeletedResourceForeground,
-    #f14c4c
-  );
+  --ChatDeletedForeground: var(--GitDecorationDeletedResourceForeground, #f14c4c);
   --ChatScrollbarThumb: var(
     --vscode-scrollbarSlider-background,
-    var(
-      --EditorScrollBarBackground,
-      color-mix(in srgb, var(--ChatForeground) 35%, transparent)
-    )
+    var(--EditorScrollBarBackground, color-mix(in srgb, var(--ChatForeground) 35%, transparent))
   );
-  --ChatScrollbarThumbHover: var(
-    --vscode-scrollbarSlider-hoverBackground,
-    color-mix(in srgb, var(--ChatForeground) 55%, transparent)
-  );
+  --ChatScrollbarThumbHover: var(--vscode-scrollbarSlider-hoverBackground, color-mix(in srgb, var(--ChatForeground) 55%, transparent));
   --ChatScrollbarThumbActive: var(
     --vscode-scrollbarSlider-activeBackground,
-    var(
-      --ScrollBarThumbActiveBackground,
-      color-mix(in srgb, var(--ChatForeground) 70%, transparent)
-    )
+    var(--ScrollBarThumbActiveBackground, color-mix(in srgb, var(--ChatForeground) 70%, transparent))
   );
   --ChatScrollbarTrack: var(--ChatBackground);
 
@@ -397,12 +351,7 @@
   margin: 8px;
   border: 1px solid var(--ChatBorder);
   border-radius: 8px;
-  background: linear-gradient(
-    110deg,
-    var(--ChatInputBackground) 8%,
-    var(--ChatBorder) 18%,
-    var(--ChatInputBackground) 33%
-  );
+  background: linear-gradient(110deg, var(--ChatInputBackground) 8%, var(--ChatBorder) 18%, var(--ChatInputBackground) 33%);
   background-size: 200% 100%;
   animation: ChatImageGenerationShimmer 1.5s linear infinite;
 }
@@ -1198,8 +1147,7 @@
   margin: 0 8px;
   color: var(--ChatErrorForeground);
   background: color-mix(in srgb, var(--ChatErrorForeground) 8%, transparent);
-  border: 1px solid
-    color-mix(in srgb, var(--ChatErrorForeground) 35%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ChatErrorForeground) 35%, transparent);
   border-radius: 6px;
 }
 
@@ -1365,11 +1313,7 @@
 .ChatSessions {
   display: flex;
   flex-direction: column;
-  flex: 0 0
-    min(
-      var(--ChatSessionsWidth, min(280px, 32%)),
-      max(0px, calc(100% - min(320px, 50%)))
-    );
+  flex: 0 0 min(var(--ChatSessionsWidth, min(280px, 32%)), max(0px, calc(100% - min(320px, 50%))));
   min-width: 0;
   min-height: 0;
   background: var(--ChatSessionsBackground, #fafafa);

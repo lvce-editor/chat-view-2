@@ -1,15 +1,5 @@
-import {
-  executeCommand,
-  getAccessToken,
-  getPreference,
-  getSecret,
-} from '@lvce-editor/api'
-import {
-  type CustomProvider,
-  getProviderApiKeySecretName,
-  parseCustomProviders,
-  providersPreferenceKey,
-} from '../CustomProviders/CustomProviders.ts'
+import { executeCommand, getAccessToken, getPreference, getSecret } from '@lvce-editor/api'
+import { type CustomProvider, getProviderApiKeySecretName, parseCustomProviders, providersPreferenceKey } from '../CustomProviders/CustomProviders.ts'
 
 export interface BackendConfiguration {
   readonly accessToken: string
@@ -29,13 +19,8 @@ export interface BackendConfiguration {
 }
 
 interface BackendConfigurationHost {
-  readonly executeCommand: (
-    id: string,
-    ...args: readonly unknown[]
-  ) => Promise<unknown>
-  readonly getAccessToken: (options: {
-    readonly refresh: 'if-needed' | 'always'
-  }) => Promise<unknown>
+  readonly executeCommand: (id: string, ...args: readonly unknown[]) => Promise<unknown>
+  readonly getAccessToken: (options: { readonly refresh: 'if-needed' | 'always' }) => Promise<unknown>
   readonly getPreference: (key: string) => Promise<unknown>
   readonly getSecret?: (key: string) => Promise<string | undefined>
 }
@@ -47,13 +32,9 @@ const defaultHost: BackendConfigurationHost = {
   getSecret,
 }
 
-const getString = (value: unknown): string =>
-  typeof value === 'string' ? value.trim() : ''
+const getString = (value: unknown): string => (typeof value === 'string' ? value.trim() : '')
 
-const getPreferenceString = async (
-  host: BackendConfigurationHost,
-  key: string,
-): Promise<string> => {
+const getPreferenceString = async (host: BackendConfigurationHost, key: string): Promise<string> => {
   try {
     return getString(await host.getPreference(key))
   } catch {
@@ -61,10 +42,7 @@ const getPreferenceString = async (
   }
 }
 
-const getPreferenceValue = async (
-  host: BackendConfigurationHost,
-  key: string,
-): Promise<unknown> => {
+const getPreferenceValue = async (host: BackendConfigurationHost, key: string): Promise<unknown> => {
   try {
     return await host.getPreference(key)
   } catch {
@@ -72,11 +50,7 @@ const getPreferenceValue = async (
   }
 }
 
-const getPreferenceBoolean = async (
-  host: BackendConfigurationHost,
-  key: string,
-  defaultValue = false,
-): Promise<boolean> => {
+const getPreferenceBoolean = async (host: BackendConfigurationHost, key: string, defaultValue = false): Promise<boolean> => {
   try {
     const value = await host.getPreference(key)
     return typeof value === 'boolean' ? value : defaultValue
@@ -85,10 +59,7 @@ const getPreferenceBoolean = async (
   }
 }
 
-const executeStringCommand = async (
-  host: BackendConfigurationHost,
-  id: string,
-): Promise<string> => {
+const executeStringCommand = async (host: BackendConfigurationHost, id: string): Promise<string> => {
   try {
     return getString(await host.executeCommand(id))
   } catch {
@@ -96,9 +67,7 @@ const executeStringCommand = async (
   }
 }
 
-const resolveAccessToken = async (
-  host: BackendConfigurationHost,
-): Promise<string> => {
+const resolveAccessToken = async (host: BackendConfigurationHost): Promise<string> => {
   try {
     return getString(
       await host.getAccessToken({
@@ -110,10 +79,7 @@ const resolveAccessToken = async (
   }
 }
 
-const createAccessTokenRefresher = (
-  host: BackendConfigurationHost,
-  initialAccessToken: string,
-): ((rejectedToken?: string) => Promise<string>) => {
+const createAccessTokenRefresher = (host: BackendConfigurationHost, initialAccessToken: string): ((rejectedToken?: string) => Promise<string>) => {
   let latestAccessToken = initialAccessToken
   let pending: Promise<string> | undefined
   return async (rejectedToken?: string): Promise<string> => {
@@ -121,18 +87,12 @@ const createAccessTokenRefresher = (
       return pending
     }
     // Another client already replaced the rejected token.
-    if (
-      rejectedToken !== undefined &&
-      latestAccessToken &&
-      latestAccessToken !== rejectedToken
-    ) {
+    if (rejectedToken !== undefined && latestAccessToken && latestAccessToken !== rejectedToken) {
       return latestAccessToken
     }
     pending = (async (): Promise<string> => {
       try {
-        latestAccessToken = getString(
-          await host.getAccessToken({ refresh: 'always' }),
-        )
+        latestAccessToken = getString(await host.getAccessToken({ refresh: 'always' }))
         return latestAccessToken
       } finally {
         pending = undefined
@@ -142,26 +102,17 @@ const createAccessTokenRefresher = (
   }
 }
 
-const readProviderApiKey = async (
-  host: BackendConfigurationHost,
-  providerId: string,
-): Promise<string> => {
+const readProviderApiKey = async (host: BackendConfigurationHost, providerId: string): Promise<string> => {
   try {
-    return getString(
-      await host.getSecret?.(getProviderApiKeySecretName(providerId)),
-    )
+    return getString(await host.getSecret?.(getProviderApiKeySecretName(providerId)))
   } catch {
     // Hosts without secret storage can still use providers without a key.
     return ''
   }
 }
 
-export const resolveCustomProviders = async (
-  host: BackendConfigurationHost = defaultHost,
-): Promise<readonly CustomProvider[]> => {
-  const settings = parseCustomProviders(
-    await getPreferenceValue(host, providersPreferenceKey),
-  )
+export const resolveCustomProviders = async (host: BackendConfigurationHost = defaultHost): Promise<readonly CustomProvider[]> => {
+  const settings = parseCustomProviders(await getPreferenceValue(host, providersPreferenceKey))
   return Promise.all(
     settings.map(async (provider): Promise<CustomProvider> => {
       const apiKey = await readProviderApiKey(host, provider.id)
@@ -189,15 +140,7 @@ export const resolveBackendConfiguration = async (
   host: BackendConfigurationHost = defaultHost,
   providedAccessToken = '',
 ): Promise<BackendConfiguration> => {
-  const [
-    configuredBaseUrl,
-    editorBaseUrl,
-    configuredResponseMethod,
-    useMockBackend,
-    openAiWebSearch,
-    titleModelId,
-    providers,
-  ] = await Promise.all([
+  const [configuredBaseUrl, editorBaseUrl, configuredResponseMethod, useMockBackend, openAiWebSearch, titleModelId, providers] = await Promise.all([
     getPreferenceString(host, 'chat2.backendUrl'),
     executeStringCommand(host, 'Layout.getBackendUrl'),
     getPreferenceString(host, 'chat2.responseMethod'),
@@ -211,23 +154,15 @@ export const resolveBackendConfiguration = async (
       accessToken: '',
       baseUrl: '',
       openAiWebSearch,
-      responseMethod:
-        configuredResponseMethod === 'websocket' ? 'websocket' : 'http',
+      responseMethod: configuredResponseMethod === 'websocket' ? 'websocket' : 'http',
       titleModelId: getTitleModelId(titleModelId),
       useMockBackend: true,
     }
   }
   const baseUrl = configuredBaseUrl || editorBaseUrl
-  const usesEditorBackend = Boolean(
-    baseUrl &&
-    editorBaseUrl &&
-    normalizeBackendUrl(baseUrl) === normalizeBackendUrl(editorBaseUrl),
-  )
-  const accessToken = usesEditorBackend
-    ? providedAccessToken || (await resolveAccessToken(host))
-    : ''
-  const responseMethod =
-    configuredResponseMethod === 'websocket' ? 'websocket' : 'http'
+  const usesEditorBackend = Boolean(baseUrl && editorBaseUrl && normalizeBackendUrl(baseUrl) === normalizeBackendUrl(editorBaseUrl))
+  const accessToken = usesEditorBackend ? providedAccessToken || (await resolveAccessToken(host)) : ''
+  const responseMethod = configuredResponseMethod === 'websocket' ? 'websocket' : 'http'
   return {
     accessToken,
     baseUrl,

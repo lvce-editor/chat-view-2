@@ -1,9 +1,5 @@
 import { expect, jest, test } from '@jest/globals'
-import type {
-  ChatApi,
-  ChatTask,
-  ChatTraceMessage,
-} from '../src/parts/ChatApi/ChatApi.ts'
+import type { ChatApi, ChatTask, ChatTraceMessage } from '../src/parts/ChatApi/ChatApi.ts'
 import { createHeadlessChatCommands } from '../src/parts/HeadlessChat/HeadlessChat.ts'
 
 const sessionIdRegex = /^session-/
@@ -42,16 +38,8 @@ test('creates a session and sends messages through the real chat API surface', a
   expect(sessionId.startsWith('session-')).toBe(true)
   expect(created).toBe(firstTask)
   expect(continued).toBe(secondTask)
-  expect(api.createTask).toHaveBeenCalledWith(
-    'First message',
-    'test-model',
-    expect.objectContaining({ onTrace: expect.any(Function) }),
-  )
-  expect(api.sendMessage).toHaveBeenCalledWith(
-    firstTask,
-    'Second message',
-    expect.objectContaining({ onTrace: expect.any(Function) }),
-  )
+  expect(api.createTask).toHaveBeenCalledWith('First message', 'test-model', expect.objectContaining({ onTrace: expect.any(Function) }))
+  expect(api.sendMessage).toHaveBeenCalledWith(firstTask, 'Second message', expect.objectContaining({ onTrace: expect.any(Function) }))
 })
 
 test('rejects unavailable models and unknown sessions', async () => {
@@ -60,12 +48,8 @@ test('rejects unavailable models and unknown sessions', async () => {
   } as unknown as ChatApi
   const commands = createHeadlessChatCommands(async () => api)
 
-  await expect(commands.createSession('missing-model')).rejects.toThrow(
-    'Chat model is not available: missing-model',
-  )
-  await expect(
-    commands.sendMessage('missing-session', 'Hello'),
-  ).rejects.toThrow('Headless chat session was not found: missing-session')
+  await expect(commands.createSession('missing-model')).rejects.toThrow('Chat model is not available: missing-model')
+  await expect(commands.sendMessage('missing-session', 'Hello')).rejects.toThrow('Headless chat session was not found: missing-session')
 })
 
 test('propagates a failed agent task through the command boundary', async () => {
@@ -95,19 +79,13 @@ test('propagates a failed agent task through the command boundary', async () => 
   const commands = createHeadlessChatCommands(async () => api)
 
   await commands.createSession('test-model')
-  await expect(commands.sendMessage('Hello')).rejects.toThrow(
-    'Model request failed',
-  )
+  await expect(commands.sendMessage('Hello')).rejects.toThrow('Model request failed')
 })
 
 test('returns a complete prompt result with collected trace messages', async () => {
   const task = completedTask('task-1')
   const api = {
-    async createTask(
-      _message: string,
-      _modelId: string,
-      options?: { readonly onTrace?: (message: unknown) => void },
-    ) {
+    async createTask(_message: string, _modelId: string, options?: { readonly onTrace?: (message: unknown) => void }) {
       options?.onTrace?.({
         content: 'Fix the tests',
         role: 'user',
@@ -193,8 +171,7 @@ test('fails closed for an unsupported file system sandbox root', async () => {
   })
 
   expect(result).toEqual({
-    error:
-      'fileSystemAccess must specify root "." and boolean allowRead/allowWrite values',
+    error: 'fileSystemAccess must specify root "." and boolean allowRead/allowWrite values',
     errorCode: 'E_UNKNOWN',
     sessionId: '',
     status: 'failed',
@@ -298,13 +275,7 @@ test('delivers trace messages before the headless task finishes', async () => {
   } as unknown as ChatApi
   const commands = createHeadlessChatCommands(async () => api)
 
-  const result = await commands.runPrompt(
-    'Inspect the control curve',
-    'test-model',
-    undefined,
-    undefined,
-    onTrace,
-  )
+  const result = await commands.runPrompt('Inspect the control curve', 'test-model', undefined, undefined, onTrace)
 
   expect(result.status).toBe('completed')
   expect(result.trace).toEqual([traceMessage])

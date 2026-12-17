@@ -5,9 +5,7 @@ const workspace = 'memfs:///recorded-workspace/'
 
 const replayUrl = 'http://127.0.0.1:8787'
 
-const openChat = async (
-  api: Pick<TestApi, 'Locator' | 'QuickPick' | 'expect'>,
-): Promise<void> => {
+const openChat = async (api: Pick<TestApi, 'Locator' | 'QuickPick' | 'expect'>): Promise<void> => {
   await api.QuickPick.open()
   await api.QuickPick.setValue('>toggle ai')
   await api.QuickPick.selectItem('View: Toggle AI-Native / IDE Layout')
@@ -22,10 +20,8 @@ const prepareChat = async (
   await new Promise<void>((resolve, reject) => {
     const request = indexedDB.deleteDatabase('lvce-chat-2')
     request.onsuccess = (): void => resolve()
-    request.onerror = (): void =>
-      reject(request.error || new Error('Unable to clear chat test state'))
-    request.onblocked = (): void =>
-      reject(new Error('Previous test retained the chat database'))
+    request.onerror = (): void => reject(request.error || new Error('Unable to clear chat test state'))
+    request.onblocked = (): void => reject(new Error('Previous test retained the chat database'))
   })
   if (files) {
     try {
@@ -39,9 +35,7 @@ const prepareChat = async (
     for (const [path, content] of Object.entries(files)) {
       const parts = path.split('/')
       if (parts.length > 1) {
-        await api.FileSystem.mkdir(
-          `${workspace}${parts.slice(0, -1).join('/')}`,
-        )
+        await api.FileSystem.mkdir(`${workspace}${parts.slice(0, -1).join('/')}`)
       }
       await api.FileSystem.writeFile(`${workspace}${path}`, content)
     }
@@ -56,10 +50,7 @@ const prepareChat = async (
   })
 }
 
-const controlReplay = async (
-  api: Pick<TestApi, 'Command' | 'Settings'>,
-  action: 'pause' | 'resume',
-): Promise<void> => {
+const controlReplay = async (api: Pick<TestApi, 'Command' | 'Settings'>, action: 'pause' | 'resume'): Promise<void> => {
   // The test worker has no external fetch capability. Use a catalog-only
   // session to control the local replay server without generating a response.
   await api.Settings.update({
@@ -67,10 +58,7 @@ const controlReplay = async (
     'chat2.computerUseEnabled': false,
   })
   try {
-    await api.Command.executeExtensionCommand(
-      'chat2.createSession',
-      'gpt-5.4-mini',
-    )
+    await api.Command.executeExtensionCommand('chat2.createSession', 'gpt-5.4-mini')
   } finally {
     await api.Settings.update({
       'chat2.backendUrl': replayUrl,
@@ -79,33 +67,16 @@ const controlReplay = async (
   }
 }
 
-const startMessage = async (
-  api: Pick<TestApi, 'KeyBoard' | 'Locator' | 'expect'>,
-  message: string,
-): Promise<void> => {
+const startMessage = async (api: Pick<TestApi, 'KeyBoard' | 'Locator' | 'expect'>, message: string): Promise<void> => {
   await api.Locator('textarea[name="composer"]').type(message)
-  await api
-    .expect(api.Locator('button[name="submit"]'))
-    .toHaveAttribute('disabled', null)
+  await api.expect(api.Locator('button[name="submit"]')).toHaveAttribute('disabled', null)
   await api.KeyBoard.press('Enter')
-  await api
-    .expect(api.Locator('.ChatMessageUser').nth(0))
-    .toContainText(message)
+  await api.expect(api.Locator('.ChatMessageUser').nth(0)).toContainText(message)
 }
 
 export const name = 'chat2.recorded.concurrent'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  FileSystem,
-  KeyBoard,
-  Locator,
-  Main,
-  QuickPick,
-  Settings,
-  Workspace,
-}) => {
+export const test: Test = async ({ Command, expect, FileSystem, KeyBoard, Locator, Main, QuickPick, Settings, Workspace }) => {
   await prepareChat(
     {
       FileSystem,

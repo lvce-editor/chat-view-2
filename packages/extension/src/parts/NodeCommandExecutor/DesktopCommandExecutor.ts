@@ -8,9 +8,7 @@ const processState: { rpcPromise?: ReturnType<typeof createNodeRpc> } = {}
 processState keeps a single command process per extension host.
 */
 
-export const hasCommandExecutor = async (
-  workspaceUri?: string,
-): Promise<boolean> => {
+export const hasCommandExecutor = async (workspaceUri?: string): Promise<boolean> => {
   if (workspaceUri && !workspaceUri.startsWith('file://')) {
     return false
   }
@@ -21,9 +19,7 @@ export const hasCommandExecutor = async (
   return platform === 'electron'
 }
 
-export const getCommandExecutor = async (
-  workspaceUri: string,
-): Promise<AgentCommandExecutor> => {
+export const getCommandExecutor = async (workspaceUri: string): Promise<AgentCommandExecutor> => {
   const local = createNodeCommandExecutor({
     getWorkspaceFolder: async () => workspaceUri,
   })
@@ -53,13 +49,10 @@ export const getCommandExecutor = async (
       }
       options.signal?.addEventListener('abort', cancel, { once: true })
       try {
-        return (await rpc.invoke(
-          'ChatCommand.execute',
-          id,
-          workspaceUri,
-          command,
-          { outputLimit: options.outputLimit, timeoutMs: options.timeoutMs },
-        )) as { readonly exitCode: number; readonly output: string }
+        return (await rpc.invoke('ChatCommand.execute', id, workspaceUri, command, {
+          outputLimit: options.outputLimit,
+          timeoutMs: options.timeoutMs,
+        })) as { readonly exitCode: number; readonly output: string }
       } finally {
         options.signal?.removeEventListener('abort', cancel)
       }

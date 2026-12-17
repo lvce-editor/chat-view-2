@@ -6,12 +6,9 @@ export interface ImageFile {
   readonly type: string
 }
 
-export const isImageFile = (file: ImageFile): boolean =>
-  file.type.startsWith('image/')
+export const isImageFile = (file: ImageFile): boolean => file.type.startsWith('image/')
 
-export const loadImageAttachment = async (
-  file: ImageFile,
-): Promise<ChatImageAttachment> => {
+export const loadImageAttachment = async (file: ImageFile): Promise<ChatImageAttachment> => {
   if (!isImageFile(file)) {
     throw new TypeError('Only image files can be attached to Chat 2')
   }

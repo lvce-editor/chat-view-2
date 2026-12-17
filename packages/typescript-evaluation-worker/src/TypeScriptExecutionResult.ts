@@ -8,6 +8,4 @@ export interface TypeScriptExecutionFailure {
   readonly success: false
 }
 
-export type TypeScriptExecutionResult =
-  | TypeScriptExecutionFailure
-  | TypeScriptExecutionSuccess
+export type TypeScriptExecutionResult = TypeScriptExecutionFailure | TypeScriptExecutionSuccess

@@ -6,13 +6,7 @@ import { root } from './root.ts'
 
 const require = createRequire(import.meta.url)
 const katex = dirname(require.resolve('katex/package.json'))
-const cssWorker = join(
-  root,
-  'packages',
-  'extension',
-  'src',
-  'chatMathCssWorkerMain.ts',
-)
+const cssWorker = join(root, 'packages', 'extension', 'src', 'chatMathCssWorkerMain.ts')
 
 export const buildMathAssets = async (extensionDir: string): Promise<void> => {
   const media = join(extensionDir, 'media', 'katex')

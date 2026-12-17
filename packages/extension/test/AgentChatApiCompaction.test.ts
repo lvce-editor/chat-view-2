@@ -4,10 +4,7 @@ import { expect, jest, test } from '@jest/globals'
 import type { AgentBackend } from '../src/parts/AgentBackend/AgentBackend.ts'
 import type { ChatTask } from '../src/parts/ChatApi/ChatApi.ts'
 import { createAgentChatApi } from '../src/parts/AgentChatApi/AgentChatApi.ts'
-import {
-  createContextCompactor,
-  summaryInstructions,
-} from '../src/parts/ContextCompaction/ContextCompaction.ts'
+import { createContextCompactor, summaryInstructions } from '../src/parts/ContextCompaction/ContextCompaction.ts'
 import { createResponsesBackend } from '../src/parts/ResponsesBackend/ResponsesBackend.ts'
 import { createMemoryTaskStore } from '../src/parts/TaskStore/TaskStore.ts'
 
@@ -49,11 +46,7 @@ const contextCompactor = createContextCompactor({
 })
 
 const getCompactionEvents = (task: ChatTask) =>
-  task.events.filter(
-    (event) =>
-      event.type === 'activity' &&
-      event.label === 'Compacting conversation context',
-  )
+  task.events.filter((event) => event.type === 'activity' && event.label === 'Compacting conversation context')
 
 test('resets an OpenAI response chain with a summary near the context window', async () => {
   const trace: unknown[] = []
@@ -210,8 +203,7 @@ test('keeps the full history when the summary request fails', async () => {
     previousResponseId: 'response-1',
   })
   expect(getCompactionEvents(task).at(-1)).toMatchObject({
-    detail:
-      'Kept the full conversation because summarizing failed: Model request failed (502)',
+    detail: 'Kept the full conversation because summarizing failed: Model request failed (502)',
     status: 'failed',
   })
 })
@@ -377,17 +369,10 @@ test('replays a compacted Claude history without orphaned tool items', async () 
       usage: { input_tokens: 400, output_tokens: 5 },
     },
   ]
-  const fetchMock = jest
-    .fn<typeof fetch>()
-    .mockImplementation(async (_url, init) => {
-      bodies.push(
-        JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<
-          string,
-          unknown
-        >,
-      )
-      return Response.json(responses[bodies.length - 1])
-    })
+  const fetchMock = jest.fn<typeof fetch>().mockImplementation(async (_url, init) => {
+    bodies.push(JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<string, unknown>)
+    return Response.json(responses[bodies.length - 1])
+  })
   const api = createAgentChatApi({
     backend: createResponsesBackend({
       baseUrl: 'https://backend.example.com',
@@ -403,13 +388,7 @@ test('replays a compacted Claude history without orphaned tool items', async () 
   expect(task.status).toBe('completed')
   expect(bodies).toHaveLength(3)
   const summaryInput = bodies[1].input as readonly Record<string, unknown>[]
-  expect(summaryInput.map((item) => item.type || item.role)).toEqual([
-    'user',
-    'reasoning',
-    'function_call',
-    'function_call_output',
-    'user',
-  ])
+  expect(summaryInput.map((item) => item.type || item.role)).toEqual(['user', 'reasoning', 'function_call', 'function_call_output', 'user'])
   expect(bodies[1].tools).toEqual([])
   const compactedInput = bodies[2].input as readonly Record<string, unknown>[]
   expect(compactedInput).toHaveLength(1)
@@ -417,10 +396,7 @@ test('replays a compacted Claude history without orphaned tool items', async () 
   expect(JSON.stringify(compactedInput)).toContain('Summary: a.ts was read.')
   expect(JSON.stringify(compactedInput)).not.toContain('function_call')
   expect(bodies[2].previous_response_id).toBeUndefined()
-  expect(task.responseHistory?.map((item) => item.type || item.role)).toEqual([
-    'user',
-    'message',
-  ])
+  expect(task.responseHistory?.map((item) => item.type || item.role)).toEqual(['user', 'message'])
   expect(task.contextUsage).toEqual({
     inputTokens: 400,
     modelId: 'claude/claude-sonnet-4-5',

@@ -6,10 +6,7 @@ import type { AgentStepOptions } from '../src/parts/AgentBackend/AgentBackend.ts
 import type { ChatTraceMessage } from '../src/parts/ChatApi/ChatApi.ts'
 import type { CustomProvider } from '../src/parts/CustomProviders/CustomProviders.ts'
 import { createAgentChatApi } from '../src/parts/AgentChatApi/AgentChatApi.ts'
-import {
-  createOpenAiCompatibleBackend,
-  toChatMessages,
-} from '../src/parts/OpenAiCompatibleBackend/OpenAiCompatibleBackend.ts'
+import { createOpenAiCompatibleBackend, toChatMessages } from '../src/parts/OpenAiCompatibleBackend/OpenAiCompatibleBackend.ts'
 import { createProviderRoutingBackend } from '../src/parts/ProviderRoutingBackend/ProviderRoutingBackend.ts'
 import { createMemoryTaskStore } from '../src/parts/TaskStore/TaskStore.ts'
 
@@ -27,17 +24,13 @@ const provider: CustomProvider = {
 const getInstructions = (): string => 'System instructions'
 
 const createSse = (chunks: readonly unknown[]): Response => {
-  const body = chunks
-    .map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`)
-    .join('')
+  const body = chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join('')
   return new Response(`${body}data: [DONE]\n\n`, {
     headers: { 'Content-Type': 'text/event-stream' },
   })
 }
 
-const createStepOptions = (
-  overrides: Partial<AgentStepOptions> = {},
-): AgentStepOptions => ({
+const createStepOptions = (overrides: Partial<AgentStepOptions> = {}): AgentStepOptions => ({
   input: [{ content: 'Hello', role: 'user' }],
   modelId: 'custom/example/coder-1',
   onTextDelta: (): void => {},
@@ -45,10 +38,7 @@ const createStepOptions = (
   ...overrides,
 })
 
-const getRequest = (
-  fetchMock: jest.Mock<typeof fetch>,
-  index = 0,
-): { readonly body: Record<string, unknown>; readonly init: RequestInit } => {
+const getRequest = (fetchMock: jest.Mock<typeof fetch>, index = 0): { readonly body: Record<string, unknown>; readonly init: RequestInit } => {
   const init = fetchMock.mock.calls[index]?.[1] || {}
   return {
     body: typeof init.body === 'string' ? JSON.parse(init.body) : {},
@@ -57,9 +47,7 @@ const getRequest = (
 }
 
 test('lists models from an OpenAI-compatible /models endpoint', async () => {
-  const fetchMock = jest.fn<typeof fetch>(async () =>
-    Response.json({ data: [{ id: 'coder-1' }, { id: 'coder-2' }] }),
-  )
+  const fetchMock = jest.fn<typeof fetch>(async () => Response.json({ data: [{ id: 'coder-1' }, { id: 'coder-2' }] }))
   const backend = createOpenAiCompatibleBackend({
     fetch: fetchMock,
     getInstructions,
@@ -118,9 +106,7 @@ test('lists local Ollama models from /api/tags', async () => {
 })
 
 test('lists LM Studio models from its OpenAI-compatible endpoint', async () => {
-  const fetchMock = jest.fn<typeof fetch>(async () =>
-    Response.json({ data: [{ id: 'qwen2.5-coder-7b', object: 'model' }] }),
-  )
+  const fetchMock = jest.fn<typeof fetch>(async () => Response.json({ data: [{ id: 'qwen2.5-coder-7b', object: 'model' }] }))
   const backend = createOpenAiCompatibleBackend({
     fetch: fetchMock,
     getInstructions,
@@ -133,9 +119,7 @@ test('lists LM Studio models from its OpenAI-compatible endpoint', async () => {
     },
   })
 
-  await expect(backend.listModels()).resolves.toEqual([
-    expect.objectContaining({ id: 'custom/lmstudio/qwen2.5-coder-7b' }),
-  ])
+  await expect(backend.listModels()).resolves.toEqual([expect.objectContaining({ id: 'custom/lmstudio/qwen2.5-coder-7b' })])
   expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:1234/v1/models')
 })
 
@@ -147,9 +131,7 @@ test('uses configured models without requesting a model list', async () => {
     provider: { ...provider, models: ['fixed-model'] },
   })
 
-  await expect(backend.listModels()).resolves.toEqual([
-    expect.objectContaining({ id: 'custom/example/fixed-model' }),
-  ])
+  await expect(backend.listModels()).resolves.toEqual([expect.objectContaining({ id: 'custom/example/fixed-model' })])
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
@@ -183,19 +165,12 @@ test('reports model list timeouts', async () => {
     provider,
   })
 
-  await expect(backend.listModels()).rejects.toThrow(
-    'Example AI did not respond within 3 seconds.',
-  )
+  await expect(backend.listModels()).rejects.toThrow('Example AI did not respond within 3 seconds.')
 })
 
 test('reports rejected keys without echoing the key', async () => {
   const backend = createOpenAiCompatibleBackend({
-    fetch: jest.fn<typeof fetch>(async () =>
-      Response.json(
-        { error: { message: `Incorrect API key provided: ${apiKey}` } },
-        { status: 401 },
-      ),
-    ),
+    fetch: jest.fn<typeof fetch>(async () => Response.json({ error: { message: `Incorrect API key provided: ${apiKey}` } }, { status: 401 })),
     getInstructions,
     provider,
   })
@@ -207,9 +182,7 @@ test('reports rejected keys without echoing the key', async () => {
     message = error instanceof Error ? error.message : String(error)
   }
 
-  expect(message).toBe(
-    'Example AI model list request failed (401): Incorrect API key provided: [redacted]. Check the API key for Example AI.',
-  )
+  expect(message).toBe('Example AI model list request failed (401): Incorrect API key provided: [redacted]. Check the API key for Example AI.')
   expect(message).not.toContain(apiKey)
 })
 
@@ -268,9 +241,7 @@ test('streams text and tool calls from chat completions', async () => {
     }),
   )
 
-  expect(fetchMock.mock.calls[0]?.[0]).toBe(
-    'https://api.example.com/v1/chat/completions',
-  )
+  expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.com/v1/chat/completions')
   const { body, init } = getRequest(fetchMock)
   expect(init.headers).toEqual({
     'api-key': apiKey,
@@ -314,9 +285,7 @@ test('streams text and tool calls from chat completions', async () => {
     ],
     responseId: '',
     text: 'Let me check.',
-    toolCalls: [
-      { arguments: '{"uri":"a.ts"}', callId: 'call-1', name: 'read_file' },
-    ],
+    toolCalls: [{ arguments: '{"uri":"a.ts"}', callId: 'call-1', name: 'read_file' }],
     usage: { inputTokens: 11, outputTokens: 7 },
   })
 })
@@ -339,13 +308,9 @@ test('sends Ollama chats to its OpenAI-compatible endpoint', async () => {
     },
   })
 
-  const result = await backend.runStep(
-    createStepOptions({ modelId: 'custom/ollama/llama3.2:latest' }),
-  )
+  const result = await backend.runStep(createStepOptions({ modelId: 'custom/ollama/llama3.2:latest' }))
 
-  expect(fetchMock.mock.calls[0]?.[0]).toBe(
-    'http://localhost:11434/v1/chat/completions',
-  )
+  expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:11434/v1/chat/completions')
   expect(getRequest(fetchMock).body.model).toBe('llama3.2:latest')
   expect(result.text).toBe('Local reply')
 })
@@ -441,9 +406,7 @@ test('refuses to continue a conversation stored only on the Lvce backend', async
     provider,
   })
 
-  await expect(
-    backend.runStep(createStepOptions({ previousResponseId: 'resp_1' })),
-  ).rejects.toThrow(
+  await expect(backend.runStep(createStepOptions({ previousResponseId: 'resp_1' }))).rejects.toThrow(
     'Example AI cannot continue a conversation stored by another backend. Start a new chat.',
   )
   expect(fetchMock).not.toHaveBeenCalled()
@@ -451,16 +414,12 @@ test('refuses to continue a conversation stored only on the Lvce backend', async
 
 test('reports streamed provider errors', async () => {
   const backend = createOpenAiCompatibleBackend({
-    fetch: jest.fn<typeof fetch>(async () =>
-      createSse([{ error: { message: 'model overloaded' } }]),
-    ),
+    fetch: jest.fn<typeof fetch>(async () => createSse([{ error: { message: 'model overloaded' } }])),
     getInstructions,
     provider,
   })
 
-  await expect(backend.runStep(createStepOptions())).rejects.toThrow(
-    'Example AI returned an error: model overloaded',
-  )
+  await expect(backend.runStep(createStepOptions())).rejects.toThrow('Example AI returned an error: model overloaded')
 })
 
 test('propagates aborts instead of reporting an unreachable provider', async () => {
@@ -474,9 +433,7 @@ test('propagates aborts instead of reporting an unreachable provider', async () 
     provider,
   })
 
-  await expect(
-    backend.runStep(createStepOptions({ signal: controller.signal })),
-  ).rejects.toMatchObject({ name: 'AbortError' })
+  await expect(backend.runStep(createStepOptions({ signal: controller.signal }))).rejects.toMatchObject({ name: 'AbortError' })
 })
 
 test('keeps the API key out of stored chats and traces', async () => {
@@ -501,12 +458,8 @@ test('keeps the API key out of stored chats and traces', async () => {
         },
       ]),
     )
-    .mockResolvedValueOnce(
-      createSse([{ choices: [{ delta: { content: 'Done.' } }] }]),
-    )
-    .mockResolvedValueOnce(
-      createSse([{ choices: [{ delta: { content: 'You are welcome.' } }] }]),
-    )
+    .mockResolvedValueOnce(createSse([{ choices: [{ delta: { content: 'Done.' } }] }]))
+    .mockResolvedValueOnce(createSse([{ choices: [{ delta: { content: 'You are welcome.' } }] }]))
   const generateTitle = jest.fn(async () => 'Title')
   const backend = createProviderRoutingBackend(
     {
@@ -562,15 +515,11 @@ test('keeps the API key out of stored chats and traces', async () => {
     toolHost,
   })
 
-  const task = await api.createTask(
-    'List the files',
-    'custom/example/coder-1',
-    {
-      onTrace(message) {
-        trace.push(message)
-      },
+  const task = await api.createTask('List the files', 'custom/example/coder-1', {
+    onTrace(message) {
+      trace.push(message)
     },
-  )
+  })
   const followUp = await api.sendMessage(task, 'Thanks')
 
   expect(task.status).toBe('completed')

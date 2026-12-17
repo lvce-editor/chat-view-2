@@ -1,24 +1,17 @@
-import {
-  mergeClassNames,
-  type VirtualDomNode,
-} from '@lvce-editor/virtual-dom-worker'
+import { mergeClassNames, type VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import type { ChatViewState } from './ChatViewState.ts'
 import { summarizeTask } from '../ChatTask/ChatTask.ts'
 
 // Layout classes depend on view state, so moving a component within the tree
 // does not change its styling. Keep the IDE view's base classes unchanged.
-export const applyLayoutClasses = (
-  state: Readonly<ChatViewState>,
-  dom: readonly VirtualDomNode[],
-): readonly VirtualDomNode[] => {
+export const applyLayoutClasses = (state: Readonly<ChatViewState>, dom: readonly VirtualDomNode[]): readonly VirtualDomNode[] => {
   const { focusMode } = state
   if (!focusMode) {
     return dom
   }
   const { aiNativeTheme, selectedTask, sessionsVisible } = state
   const active = !!selectedTask
-  const hasChanges =
-    !!selectedTask && summarizeTask(selectedTask).changedFiles.length > 0
+  const hasChanges = !!selectedTask && summarizeTask(selectedTask).changedFiles.length > 0
   const classes: Readonly<Record<string, string>> = {
     ChatBackButton: 'ChatBackButtonAiNative',
     ChatChanges: active ? 'ChatChangesActive ChatComposerFade' : '',
@@ -45,8 +38,6 @@ export const applyLayoutClasses = (
       .split(' ')
       .map((className) => classes[className])
       .filter(Boolean)
-    return additions.length > 0
-      ? { ...node, className: mergeClassNames(node.className, ...additions) }
-      : node
+    return additions.length > 0 ? { ...node, className: mergeClassNames(node.className, ...additions) } : node
   })
 }

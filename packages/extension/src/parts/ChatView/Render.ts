@@ -1,15 +1,6 @@
 import { AriaRoles } from '@lvce-editor/virtual-dom-worker'
-import {
-  mergeClassNames,
-  VirtualDomElements,
-  type VirtualDomNode,
-} from '@lvce-editor/virtual-dom-worker'
-import type {
-  ChatChangedFile,
-  ChatModel,
-  ChatTask,
-  ChatTaskEvent,
-} from '../ChatApi/ChatApi.ts'
+import { mergeClassNames, VirtualDomElements, type VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
+import type { ChatChangedFile, ChatModel, ChatTask, ChatTaskEvent } from '../ChatApi/ChatApi.ts'
 /* eslint-disable sonarjs/no-nested-conditional, unicorn/max-nested-calls, unicorn/prefer-iterator-to-array */
 import type { ChatViewState } from './ChatViewState.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
@@ -27,24 +18,16 @@ const dialogRole = 'dialog'
 const regionRole = 'region'
 
 const fileUriPattern = /^(?:file|memfs|remote-ssh|html|opfs):\/\//u
-const fileCitationPattern =
-  /cite((?:file|memfs|remote-ssh|html|opfs):\/\/[^\s]+)/gu
+const fileCitationPattern = /cite((?:file|memfs|remote-ssh|html|opfs):\/\/[^\s]+)/gu
 const fileCitationLabelBrackets = /[[\]]/gu
 const relativeFilePattern = /^(?:\.\/)?[\w.-]+\/[\w./%#:-]+$/u
-const toCssClassToken = (value: string): string =>
-  Array.from(value, (character) => character.codePointAt(0)?.toString(16)).join(
-    '_',
-  )
+const toCssClassToken = (value: string): string => Array.from(value, (character) => character.codePointAt(0)?.toString(16)).join('_')
 
-const getTaskListStyleClass = (fontFamily: string, fontSize: string): string =>
-  `ChatTaskListStyle-${toCssClassToken(fontFamily + '-' + fontSize)}`
+const getTaskListStyleClass = (fontFamily: string, fontSize: string): string => `ChatTaskListStyle-${toCssClassToken(fontFamily + '-' + fontSize)}`
 
-const getSessionsWidthClass = (width: number): string =>
-  `ChatSessionsWidth-${width}`
+const getSessionsWidthClass = (width: number): string => `ChatSessionsWidth-${width}`
 
-type RenderedMath = Readonly<
-  ReadonlyMap<string, readonly Readonly<VirtualDomNode>[]>
->
+type RenderedMath = Readonly<ReadonlyMap<string, readonly Readonly<VirtualDomNode>[]>>
 
 const isRunning = (task: ChatTask | undefined): boolean => {
   return task?.status === 'running' || task?.status === 'stopping'
@@ -79,20 +62,13 @@ const renderTask = (
   return [
     {
       childCount: 2,
-      className: mergeClassNames(
-        'ChatTaskItem',
-        focused ? 'ChatTaskFocused' : '',
-        selected ? 'ChatTaskSelected' : '',
-      ),
+      className: mergeClassNames('ChatTaskItem', focused ? 'ChatTaskFocused' : '', selected ? 'ChatTaskSelected' : ''),
       role: AriaRoles.TreeItem,
       type: VirtualDomElements.Div,
     },
     {
       buttonType: 'button',
-      className: mergeClassNames(
-        'ChatTaskButton',
-        `ChatTaskStatus-${task.status}`,
-      ),
+      className: mergeClassNames('ChatTaskButton', `ChatTaskStatus-${task.status}`),
       id: `chat-task-${task.id}`,
       name: `task:${task.id}`,
       onClick: EventHandlers.handleTaskClick,
@@ -131,27 +107,17 @@ const renderTaskList = (
   if (tasks.length === 0) {
     return Dom.div('ChatEmptyState', [
       Dom.heading(2, 'ChatEmptyTitle', 'Start with a programming task'),
-      Dom.div('ChatEmptyText', [
-        Dom.textNode(
-          'Chat 2 will inspect the workspace, make changes, and verify them.',
-        ),
-      ]),
+      Dom.div('ChatEmptyText', [Dom.textNode('Chat 2 will inspect the workspace, make changes, and verify them.')]),
     ])
   }
-  const activeTaskId =
-    tasks.find((task) => task.id === focusedTaskId)?.id || tasks[0].id
-  const children: readonly Dom.Node[] = tasks.map((task) =>
-    renderTask(task, taskOpenMode, activeTaskId, selectedTaskId),
-  )
+  const activeTaskId = tasks.find((task) => task.id === focusedTaskId)?.id || tasks[0].id
+  const children: readonly Dom.Node[] = tasks.map((task) => renderTask(task, taskOpenMode, activeTaskId, selectedTaskId))
   return [
     {
       'aria-activedescendant': `chat-task-${activeTaskId}`,
       ariaLabel,
       childCount: children.length,
-      className: mergeClassNames(
-        'ChatTaskList',
-        getTaskListStyleClass(fontFamily, fontSize),
-      ),
+      className: mergeClassNames('ChatTaskList', getTaskListStyleClass(fontFamily, fontSize)),
       name: 'task-list',
       role: AriaRoles.Tree,
       tabIndex: sequentialTabIndex,
@@ -250,45 +216,29 @@ const renderMessageTextWithUrls = (text: string): readonly Dom.Node[] => {
 }
 
 const renderMessageTextWithoutBold = (text: string): readonly Dom.Node[] => {
-  const normalizedText = text.replaceAll(
-    fileCitationPattern,
-    (_marker: string, destination: string) => {
-      const label = destination
-        .slice(destination.lastIndexOf('/') + 1)
-        .replaceAll(fileCitationLabelBrackets, '')
-      const uri = destination.replaceAll('(', '%28').replaceAll(')', '%29')
-      return `[${label || 'Source'}](${uri})`
-    },
-  )
+  const normalizedText = text.replaceAll(fileCitationPattern, (_marker: string, destination: string) => {
+    const label = destination.slice(destination.lastIndexOf('/') + 1).replaceAll(fileCitationLabelBrackets, '')
+    const uri = destination.replaceAll('(', '%28').replaceAll(')', '%29')
+    return `[${label || 'Source'}](${uri})`
+  })
   const children: Dom.Node[] = []
   let previousIndex = 0
   let link = findNextMarkdownLink(normalizedText, previousIndex)
   while (link) {
     const matchIndex = link.index
     if (matchIndex > previousIndex) {
-      children.push(
-        ...renderMessageTextWithUrls(
-          normalizedText.slice(previousIndex, matchIndex),
-        ),
-      )
+      children.push(...renderMessageTextWithUrls(normalizedText.slice(previousIndex, matchIndex)))
     }
     children.push(
-      link.destination.startsWith('http://') ||
-        link.destination.startsWith('https://')
+      link.destination.startsWith('http://') || link.destination.startsWith('https://')
         ? Dom.link(link.destination, link.label, 'ChatMessageLink')
-        : Dom.button(
-            `open-file:${encodeURIComponent(link.destination)}`,
-            link.label,
-            'ChatMessageLink ChatFileLink',
-          ),
+        : Dom.button(`open-file:${encodeURIComponent(link.destination)}`, link.label, 'ChatMessageLink ChatFileLink'),
     )
     previousIndex = link.endIndex
     link = findNextMarkdownLink(normalizedText, previousIndex)
   }
   if (previousIndex < normalizedText.length) {
-    children.push(
-      ...renderMessageTextWithUrls(normalizedText.slice(previousIndex)),
-    )
+    children.push(...renderMessageTextWithUrls(normalizedText.slice(previousIndex)))
   }
   return children
 }
@@ -354,13 +304,7 @@ const parseMarkdownHeading = (line: string): MarkdownHeading | undefined => {
     markerEnd++
   }
   const level = markerEnd - markerStart
-  if (
-    level === 0 ||
-    level > 6 ||
-    (markerEnd < line.length &&
-      line[markerEnd] !== ' ' &&
-      line[markerEnd] !== '\t')
-  ) {
+  if (level === 0 || level > 6 || (markerEnd < line.length && line[markerEnd] !== ' ' && line[markerEnd] !== '\t')) {
     return undefined
   }
   let text = line.slice(markerEnd).trim()
@@ -368,11 +312,7 @@ const parseMarkdownHeading = (line: string): MarkdownHeading | undefined => {
   while (text[closingMarkerStart - 1] === '#') {
     closingMarkerStart--
   }
-  if (
-    closingMarkerStart < text.length &&
-    (text[closingMarkerStart - 1] === ' ' ||
-      text[closingMarkerStart - 1] === '\t')
-  ) {
+  if (closingMarkerStart < text.length && (text[closingMarkerStart - 1] === ' ' || text[closingMarkerStart - 1] === '\t')) {
     text = text.slice(0, closingMarkerStart).trimEnd()
   }
   return {
@@ -394,19 +334,10 @@ const renderMarkdownHeadingLine = (
 } => {
   const children: Dom.Node[] = []
   if (lineStart > previousOffset) {
-    children.push(
-      ...renderMessageInlineText(
-        text.slice(previousOffset, lineStart),
-        renderedMath,
-      ),
-    )
+    children.push(...renderMessageInlineText(text.slice(previousOffset, lineStart), renderedMath))
   }
   children.push(
-    Dom.heading(
-      heading.level,
-      `ChatMessageHeading ChatMessageHeading-${heading.level}`,
-      renderMessageInlineText(heading.text, renderedMath),
-    ),
+    Dom.heading(heading.level, `ChatMessageHeading ChatMessageHeading-${heading.level}`, renderMessageInlineText(heading.text, renderedMath)),
   )
   const lineEnd = lineStart + line.length
   return {
@@ -415,19 +346,10 @@ const renderMarkdownHeadingLine = (
   }
 }
 
-const isTableDelimiter = (cell: string): boolean =>
-  tableDelimiterPattern.test(cell)
+const isTableDelimiter = (cell: string): boolean => tableDelimiterPattern.test(cell)
 
-const renderTableCell = (
-  cell: string,
-  type: number,
-  alignment: string,
-  renderedMath: RenderedMath,
-): Dom.Node => {
-  const children: readonly Dom.Node[] = renderMessageInlineText(
-    cell,
-    renderedMath,
-  )
+const renderTableCell = (cell: string, type: number, alignment: string, renderedMath: RenderedMath): Dom.Node => {
+  const children: readonly Dom.Node[] = renderMessageInlineText(cell, renderedMath)
   return [
     {
       className: mergeClassNames(
@@ -450,13 +372,8 @@ const renderMarkdownTable = (
   renderedMath: RenderedMath,
 ): Dom.Node => {
   const renderRow = (row: MarkdownTableRow, type: number): Dom.Node => {
-    const children: readonly Dom.Node[] = row.cells.map((cell, index) =>
-      renderTableCell(cell, type, alignments[index], renderedMath),
-    )
-    return [
-      { childCount: children.length, type: VirtualDomElements.Tr },
-      ...children.flat(),
-    ]
+    const children: readonly Dom.Node[] = row.cells.map((cell, index) => renderTableCell(cell, type, alignments[index], renderedMath))
+    return [{ childCount: children.length, type: VirtualDomElements.Tr }, ...children.flat()]
   }
   return Dom.div('ChatMessageTableContainer', [
     [
@@ -475,11 +392,7 @@ const jsonLiteralPattern = /(?:true|false|null)\b/y
 const jsonKeySuffixPattern = /^\s*:/u
 const languageWhitespacePattern = /\s+/u
 
-const getFenceMarkerEnd = (
-  text: string,
-  lineStart: number,
-  minimumLength: number,
-): number | undefined => {
+const getFenceMarkerEnd = (text: string, lineStart: number, minimumLength: number): number | undefined => {
   let index = lineStart
   let indentation = 0
   while (text[index] === ' ' && indentation < 4) {
@@ -504,11 +417,7 @@ const isFenceLineEnd = (text: string, start: number): boolean => {
   return index === text.length || text[index] === '\n'
 }
 
-const findClosingFence = (
-  text: string,
-  start: number,
-  minimumLength: number,
-): { readonly end: number; readonly index: number } | undefined => {
+const findClosingFence = (text: string, start: number, minimumLength: number): { readonly end: number; readonly index: number } | undefined => {
   let lineStart = start
   while (lineStart <= text.length) {
     const markerEnd = getFenceMarkerEnd(text, lineStart, minimumLength)
@@ -556,11 +465,7 @@ const findNextOpeningFence = (
         markerStart++
       }
       const fenceLength = markerEnd - markerStart
-      const language = text
-        .slice(markerEnd, lineEnd)
-        .trim()
-        .split(languageWhitespacePattern, 1)[0]
-        .toLowerCase()
+      const language = text.slice(markerEnd, lineEnd).trim().split(languageWhitespacePattern, 1)[0].toLowerCase()
       return {
         contentStart: lineEnd + 1,
         fenceLength,
@@ -573,10 +478,7 @@ const findNextOpeningFence = (
   return undefined
 }
 
-export const getCodeBlockText = (
-  text: string,
-  requestedIndex: number,
-): string | undefined => {
+export const getCodeBlockText = (text: string, requestedIndex: number): string | undefined => {
   let previousIndex = 0
   let codeBlockIndex = 0
   while (previousIndex < text.length) {
@@ -584,11 +486,7 @@ export const getCodeBlockText = (
     if (!openingFence) {
       return undefined
     }
-    const closingFence = findClosingFence(
-      text,
-      openingFence.contentStart,
-      openingFence.fenceLength,
-    )
+    const closingFence = findClosingFence(text, openingFence.contentStart, openingFence.fenceLength)
     if (codeBlockIndex === requestedIndex) {
       const blockEnd = closingFence ? closingFence.index + 1 : text.length
       return text.slice(openingFence.contentStart, blockEnd)
@@ -602,18 +500,13 @@ export const getCodeBlockText = (
   return undefined
 }
 
-const createJsonToken = (
-  text: string,
-  index: number,
-): { readonly className: string; readonly length: number } | undefined => {
+const createJsonToken = (text: string, index: number): { readonly className: string; readonly length: number } | undefined => {
   const char = text[index]
   if (char === '"') {
     jsonStringPattern.lastIndex = index
     const match = jsonStringPattern.exec(text)
     if (match) {
-      const isKey = jsonKeySuffixPattern.test(
-        text.slice(index + match[0].length),
-      )
+      const isKey = jsonKeySuffixPattern.test(text.slice(index + match[0].length))
       return {
         className: isKey ? 'ChatCodeTokenKey' : 'ChatCodeTokenString',
         length: match[0].length,
@@ -667,27 +560,14 @@ const renderJsonCode = (text: string): readonly Dom.Node[] => {
   return children
 }
 
-const renderCodeBlock = (
-  text: string,
-  language: string,
-  copyName: string,
-  copied: boolean,
-): Dom.Node => {
-  const children =
-    language.toLowerCase() === 'json'
-      ? renderJsonCode(text)
-      : [Dom.textNode(text)]
+const renderCodeBlock = (text: string, language: string, copyName: string, copied: boolean): Dom.Node => {
+  const children = language.toLowerCase() === 'json' ? renderJsonCode(text) : [Dom.textNode(text)]
   return [
     chatCodeBlockNode,
-    ...Dom.button(
-      copyName,
-      '',
-      `ChatCodeCopyButton${copied ? ' ChatCodeCopyButtonCopied' : ''}`,
-      {
-        ariaLabel: copied ? 'Copied code' : 'Copy code',
-        title: copied ? 'Copied' : 'Copy code',
-      },
-    ),
+    ...Dom.button(copyName, '', `ChatCodeCopyButton${copied ? ' ChatCodeCopyButtonCopied' : ''}`, {
+      ariaLabel: copied ? 'Copied code' : 'Copy code',
+      title: copied ? 'Copied' : 'Copy code',
+    }),
     {
       childCount: children.length,
       className: 'ChatCodeContent',
@@ -697,12 +577,7 @@ const renderCodeBlock = (
   ]
 }
 
-const renderMessageTextWithCode = (
-  text: string,
-  renderedMath: RenderedMath,
-  messageId: string,
-  copiedCodeId: string,
-): readonly Dom.Node[] => {
+const renderMessageTextWithCode = (text: string, renderedMath: RenderedMath, messageId: string, copiedCodeId: string): readonly Dom.Node[] => {
   const children: Dom.Node[] = []
   let previousIndex = 0
   let codeBlockIndex = 0
@@ -711,18 +586,9 @@ const renderMessageTextWithCode = (
     if (!openingFence) {
       break
     }
-    const closingFence = findClosingFence(
-      text,
-      openingFence.contentStart,
-      openingFence.fenceLength,
-    )
+    const closingFence = findClosingFence(text, openingFence.contentStart, openingFence.fenceLength)
     if (openingFence.index > previousIndex) {
-      children.push(
-        ...renderMessageText(
-          text.slice(previousIndex, openingFence.index),
-          renderedMath,
-        ),
-      )
+      children.push(...renderMessageText(text.slice(previousIndex, openingFence.index), renderedMath))
     }
     const blockEnd = closingFence ? closingFence.index + 1 : text.length
     children.push(
@@ -751,15 +617,10 @@ const renderMessageInlineWithoutMath = (text: string): readonly Dom.Node[] => {
   for (const match of text.matchAll(boldPattern)) {
     const matchIndex = match.index
     if (matchIndex > previousIndex) {
-      children.push(
-        ...renderMessageTextWithoutBold(text.slice(previousIndex, matchIndex)),
-      )
+      children.push(...renderMessageTextWithoutBold(text.slice(previousIndex, matchIndex)))
     }
     const bold = renderMessageTextWithoutBold(match[1])
-    children.push([
-      { childCount: bold.length, type: VirtualDomElements.Strong },
-      ...bold.flat(),
-    ])
+    children.push([{ childCount: bold.length, type: VirtualDomElements.Strong }, ...bold.flat()])
     previousIndex = matchIndex + match[0].length
   }
   if (previousIndex < text.length) {
@@ -768,19 +629,12 @@ const renderMessageInlineWithoutMath = (text: string): readonly Dom.Node[] => {
   return children
 }
 
-const renderMessageInlineText = (
-  text: string,
-  renderedMath: RenderedMath,
-): readonly Dom.Node[] => {
+const renderMessageInlineText = (text: string, renderedMath: RenderedMath): readonly Dom.Node[] => {
   const children: Dom.Node[] = []
   let previousIndex = 0
   for (const match of getMathTokens(text)) {
     if (match.start > previousIndex) {
-      children.push(
-        ...renderMessageInlineWithoutMath(
-          text.slice(previousIndex, match.start),
-        ),
-      )
+      children.push(...renderMessageInlineWithoutMath(text.slice(previousIndex, match.start)))
     }
     const key = `${match.displayMode ? 'display' : 'inline'}:${match.source}`
     const rendered = renderedMath.get(key)
@@ -811,12 +665,7 @@ const getMarkdownTableAtLine = (
   | undefined => {
   const header = parseMarkdownTableRow(lines[lineIndex])
   const delimiter = parseMarkdownTableRow(lines[lineIndex + 1])
-  if (
-    !header ||
-    !delimiter ||
-    delimiter.cells.length !== header.cells.length ||
-    !delimiter.cells.every(isTableDelimiter)
-  ) {
+  if (!header || !delimiter || delimiter.cells.length !== header.cells.length || !delimiter.cells.every(isTableDelimiter)) {
     return undefined
   }
   const rows: MarkdownTableRow[] = []
@@ -839,10 +688,7 @@ const getMarkdownTableAtLine = (
   }
 }
 
-const renderMessageText = (
-  text: string,
-  renderedMath: RenderedMath,
-): readonly Dom.Node[] => {
+const renderMessageText = (text: string, renderedMath: RenderedMath): readonly Dom.Node[] => {
   const lines = text.split('\n')
   const lineStarts: number[] = []
   let offset = 0
@@ -856,44 +702,28 @@ const renderMessageText = (
   while (lineIndex < lines.length) {
     const heading = parseMarkdownHeading(lines[lineIndex])
     if (heading) {
-      const { children: headingChildren, previousOffset: nextOffset } =
-        renderMarkdownHeadingLine(
-          text,
-          heading,
-          lines[lineIndex],
-          lineStarts[lineIndex],
-          previousOffset,
-          renderedMath,
-        )
+      const { children: headingChildren, previousOffset: nextOffset } = renderMarkdownHeadingLine(
+        text,
+        heading,
+        lines[lineIndex],
+        lineStarts[lineIndex],
+        previousOffset,
+        renderedMath,
+      )
       children.push(...headingChildren)
       previousOffset = nextOffset
       lineIndex++
       continue
     }
-    const table =
-      lineIndex < lines.length - 1
-        ? getMarkdownTableAtLine(lines, lineStarts, lineIndex)
-        : undefined
+    const table = lineIndex < lines.length - 1 ? getMarkdownTableAtLine(lines, lineStarts, lineIndex) : undefined
     if (!table) {
       lineIndex++
       continue
     }
     if (lineStarts[lineIndex] > previousOffset) {
-      children.push(
-        ...renderMessageInlineText(
-          text.slice(previousOffset, lineStarts[lineIndex]),
-          renderedMath,
-        ),
-      )
+      children.push(...renderMessageInlineText(text.slice(previousOffset, lineStarts[lineIndex]), renderedMath))
     }
-    children.push(
-      renderMarkdownTable(
-        table.header,
-        table.rows,
-        table.alignments,
-        renderedMath,
-      ),
-    )
+    children.push(renderMarkdownTable(table.header, table.rows, table.alignments, renderedMath))
     const afterTableLine = lines[table.endIndex - 1]
     previousOffset = lineStarts[table.endIndex - 1] + afterTableLine.length
     if (previousOffset < text.length) {
@@ -903,21 +733,13 @@ const renderMessageText = (
     lineIndex = table.endIndex
   }
   if (previousOffset < text.length) {
-    children.push(
-      ...renderMessageInlineText(text.slice(previousOffset), renderedMath),
-    )
+    children.push(...renderMessageInlineText(text.slice(previousOffset), renderedMath))
   }
   return children
 }
 
-const renderMessageImages = (
-  message: Extract<
-    ChatTaskEvent,
-    { type: 'assistant-message' | 'user-message' }
-  >,
-): readonly Dom.Node[] => {
-  const images =
-    message.type === 'user-message' ? message.attachments : message.images
+const renderMessageImages = (message: Extract<ChatTaskEvent, { type: 'assistant-message' | 'user-message' }>): readonly Dom.Node[] => {
+  const images = message.type === 'user-message' ? message.attachments : message.images
   if (!images?.length) {
     return []
   }
@@ -948,48 +770,27 @@ const renderMessageImages = (
 }
 
 const renderMessage = (
-  message: Extract<
-    ChatTaskEvent,
-    { type: 'assistant-message' | 'user-message' }
-  >,
+  message: Extract<ChatTaskEvent, { type: 'assistant-message' | 'user-message' }>,
   copiedMessageId: string,
   copiedCodeId: string,
   renderedMath: RenderedMath,
 ): Dom.Node => {
-  const roleClass =
-    message.type === 'user-message' ? 'ChatMessageUser' : 'ChatMessageAssistant'
+  const roleClass = message.type === 'user-message' ? 'ChatMessageUser' : 'ChatMessageAssistant'
   const copied = message.id === copiedMessageId
   return Dom.div(`ChatMessage ${roleClass}`, [
-    Dom.div(
-      'ChatMessageText',
-      renderMessageTextWithCode(
-        message.text,
-        renderedMath,
-        message.id,
-        copiedCodeId,
-      ),
-    ),
+    Dom.div('ChatMessageText', renderMessageTextWithCode(message.text, renderedMath, message.id, copiedCodeId)),
     ...renderMessageImages(message),
     Dom.div('ChatMessageMetadata', [
-      Dom.div('ChatMessageTimestamp', [
-        Dom.textNode(formatMessageDate(message.timestamp)),
-      ]),
-      Dom.button(
-        `copy-message:${message.id}`,
-        '',
-        `ChatMessageCopyButton${copied ? ' ChatMessageCopyButtonCopied' : ''}`,
-        {
-          ariaLabel: copied ? 'Copied' : 'Copy message',
-          title: copied ? 'Copied' : 'Copy message',
-        },
-      ),
+      Dom.div('ChatMessageTimestamp', [Dom.textNode(formatMessageDate(message.timestamp))]),
+      Dom.button(`copy-message:${message.id}`, '', `ChatMessageCopyButton${copied ? ' ChatMessageCopyButtonCopied' : ''}`, {
+        ariaLabel: copied ? 'Copied' : 'Copy message',
+        title: copied ? 'Copied' : 'Copy message',
+      }),
     ]),
   ])
 }
 
-const renderImagePreview = (
-  image: NonNullable<ChatViewState['imagePreview']>,
-): Dom.Node => [
+const renderImagePreview = (image: NonNullable<ChatViewState['imagePreview']>): Dom.Node => [
   chatImagePreviewOverlayNode,
   ...Dom.button('close-image-preview', '×', 'ChatImagePreviewCloseButton', {
     ariaLabel: 'Close image preview',
@@ -1005,11 +806,7 @@ const renderImagePreview = (
 ]
 
 // Saved sessions can contain the raw fetch message from different browsers.
-const fetchFailureMessages = [
-  'Failed to fetch',
-  'NetworkError when attempting to fetch resource.',
-  'Load failed',
-]
+const fetchFailureMessages = ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed']
 
 const getChatErrorText = (message: string): string => {
   if (fetchFailureMessages.includes(message)) {
@@ -1018,44 +815,18 @@ const getChatErrorText = (message: string): string => {
   return message
 }
 
-const renderErrorBanners = (
-  summaryErrorMessage: string,
-  errorMessage: string,
-): readonly Dom.Node[] => [
-  ...(summaryErrorMessage
-    ? [
-        Dom.div('ChatErrorBanner', [
-          Dom.textNode(getChatErrorText(summaryErrorMessage)),
-        ]),
-      ]
-    : []),
-  ...(errorMessage
-    ? [Dom.div('ChatErrorBanner', [Dom.textNode(errorMessage)])]
-    : []),
+const renderErrorBanners = (summaryErrorMessage: string, errorMessage: string): readonly Dom.Node[] => [
+  ...(summaryErrorMessage ? [Dom.div('ChatErrorBanner', [Dom.textNode(getChatErrorText(summaryErrorMessage))])] : []),
+  ...(errorMessage ? [Dom.div('ChatErrorBanner', [Dom.textNode(errorMessage)])] : []),
 ]
 
-const renderStreamingMessage = (
-  text: string,
-  renderedMath: RenderedMath,
-  taskId: string,
-  copiedCodeId: string,
-): Dom.Node => {
+const renderStreamingMessage = (text: string, renderedMath: RenderedMath, taskId: string, copiedCodeId: string): Dom.Node => {
   return Dom.div('ChatMessage ChatMessageAssistant ChatMessageStreaming', [
-    Dom.div(
-      'ChatMessageText',
-      renderMessageTextWithCode(
-        text,
-        renderedMath,
-        `streaming:${taskId}`,
-        copiedCodeId,
-      ),
-    ),
+    Dom.div('ChatMessageText', renderMessageTextWithCode(text, renderedMath, `streaming:${taskId}`, copiedCodeId)),
   ])
 }
 
-const renderImageGenerationPlaceholder = (
-  state: Readonly<ChatViewState>,
-): Dom.Node | undefined => {
+const renderImageGenerationPlaceholder = (state: Readonly<ChatViewState>): Dom.Node | undefined => {
   const { selectedTask: task } = state
   if (!task || !isRunning(task) || !task.imageGenerationActive) {
     return undefined
@@ -1065,29 +836,17 @@ const renderImageGenerationPlaceholder = (
 
 const renderModel = (model: ChatModel): Dom.Node => {
   if (model.unavailableReason) {
-    return Dom.button(
-      `model:${model.id}`,
-      `${model.label} · ${model.unavailableReason}`,
-      'ChatModelOption ChatModelOptionError',
-      {
-        disabled: true,
-        title: model.unavailableReason,
-      },
-    )
+    return Dom.button(`model:${model.id}`, `${model.label} · ${model.unavailableReason}`, 'ChatModelOption ChatModelOptionError', {
+      disabled: true,
+      title: model.unavailableReason,
+    })
   }
   const unavailable = !model.available || !model.planEligible
   const suffix = unavailable ? ' · unavailable on this plan' : ''
-  return Dom.button(
-    `model:${model.id}`,
-    `${model.label}${suffix}`,
-    'ChatModelOption',
-    {
-      disabled: unavailable,
-      title: unavailable
-        ? 'This model is not available on your plan'
-        : model.label,
-    },
-  )
+  return Dom.button(`model:${model.id}`, `${model.label}${suffix}`, 'ChatModelOption', {
+    disabled: unavailable,
+    title: unavailable ? 'This model is not available on your plan' : model.label,
+  })
 }
 
 const renderModelPicker = (state: Readonly<ChatViewState>): Dom.Node => {
@@ -1104,43 +863,26 @@ const renderModelPicker = (state: Readonly<ChatViewState>): Dom.Node => {
   )
 }
 
-const renderThinkingModePicker = (
-  state: Readonly<ChatViewState>,
-): Dom.Node[] => {
-  const {
-    models,
-    selectedModelId,
-    selectedThinkingMode,
-    thinkingModeEnabled,
-    thinkingModePickerOpen,
-  } = state
+const renderThinkingModePicker = (state: Readonly<ChatViewState>): Dom.Node[] => {
+  const { models, selectedModelId, selectedThinkingMode, thinkingModeEnabled, thinkingModePickerOpen } = state
   const model = models.find((item) => item.id === selectedModelId)
   if (!thinkingModeEnabled || !model?.thinkingModes?.length) {
     return []
   }
   const label = `${selectedThinkingMode[0]?.toUpperCase()}${selectedThinkingMode.slice(1)}`
   return [
-    Dom.button(
-      'thinking-mode-picker',
-      `Thinking · ${label}`,
-      'ChatThinkingModeButton',
-      { ariaExpanded: thinkingModePickerOpen },
-    ),
+    Dom.button('thinking-mode-picker', `Thinking · ${label}`, 'ChatThinkingModeButton', { ariaExpanded: thinkingModePickerOpen }),
     ...(thinkingModePickerOpen
       ? [
           Dom.div(
             'ChatThinkingModePopup',
             [
-              Dom.div('ChatThinkingModePopupTitle', [
-                Dom.textNode('Thinking mode'),
-              ]),
+              Dom.div('ChatThinkingModePopupTitle', [Dom.textNode('Thinking mode')]),
               ...model.thinkingModes.map((mode) =>
                 Dom.button(
                   `thinking-mode:${mode}`,
                   `${mode[0]?.toUpperCase()}${mode.slice(1)}`,
-                  selectedThinkingMode === mode
-                    ? 'ChatThinkingModeOption ChatThinkingModeOptionSelected'
-                    : 'ChatThinkingModeOption',
+                  selectedThinkingMode === mode ? 'ChatThinkingModeOption ChatThinkingModeOptionSelected' : 'ChatThinkingModeOption',
                   {
                     ariaPressed: selectedThinkingMode === mode,
                     title: `${mode[0]?.toUpperCase()}${mode.slice(1)} thinking`,
@@ -1157,14 +899,10 @@ const renderThinkingModePicker = (
 
 const getSelectedModelLabel = (state: Readonly<ChatViewState>): string => {
   const { models, selectedModelId } = state
-  return (
-    models.find((model) => model.id === selectedModelId)?.label ||
-    'Choose model'
-  )
+  return models.find((model) => model.id === selectedModelId)?.label || 'Choose model'
 }
 
-const formatStatusTokens = (value: number): string =>
-  Math.floor(value).toLocaleString('en-US')
+const formatStatusTokens = (value: number): string => Math.floor(value).toLocaleString('en-US')
 
 const getUnreportedAllowanceText = (modelId: string): string => {
   if (modelId.startsWith('openrouter/')) {
@@ -1179,15 +917,9 @@ const getUnreportedAllowanceText = (modelId: string): string => {
   return 'Unavailable — this backend does not report an allowance'
 }
 
-const renderStatusPopup = (
-  state: Readonly<ChatViewState>,
-): readonly Dom.Node[] => {
+const renderStatusPopup = (state: Readonly<ChatViewState>): readonly Dom.Node[] => {
   const { selectedModelId, selectedTask: task, statusPopup: popup } = state
-  if (
-    !popup ||
-    popup.taskId !== task?.id ||
-    popup.modelId !== selectedModelId
-  ) {
+  if (!popup || popup.taskId !== task?.id || popup.modelId !== selectedModelId) {
     return []
   }
   const usage = task?.contextUsage
@@ -1213,10 +945,7 @@ const renderStatusPopup = (
       Dom.div('ChatStatusLabel', [Dom.textNode('Session')]),
       Dom.div('ChatStatusValue', [Dom.textNode(task?.id || 'No session yet')]),
     ]),
-    Dom.div('ChatStatusRow', [
-      Dom.div('ChatStatusLabel', [Dom.textNode('Context')]),
-      Dom.div('ChatStatusValue', [Dom.textNode(contextText)]),
-    ]),
+    Dom.div('ChatStatusRow', [Dom.div('ChatStatusLabel', [Dom.textNode('Context')]), Dom.div('ChatStatusValue', [Dom.textNode(contextText)])]),
     ...(windows.length > 0
       ? windows.map((window) => {
           const percent = Math.floor((window.remaining / window.limit) * 100)
@@ -1251,15 +980,7 @@ const renderStatusPopup = (
 }
 
 const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
-  const {
-    composerImages,
-    draft,
-    followUpBehavior,
-    modelPickerOpen,
-    preserveComposerValue = false,
-    selectedModelId,
-    selectedTask,
-  } = state
+  const { composerImages, draft, followUpBehavior, modelPickerOpen, preserveComposerValue = false, selectedModelId, selectedTask } = state
   const running = isRunning(selectedTask)
   const placeholder = running
     ? followUpBehavior === 'steer'
@@ -1288,22 +1009,10 @@ const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
                           type: VirtualDomElements.Img,
                         },
                       ]
-                    : Dom.div(
-                        `ChatComposerImageStatus${image.status === 'loading' ? ' ChatComposerImageStatusLoading' : ''}`,
-                        [
-                          Dom.textNode(
-                            image.status === 'loading'
-                              ? 'Loading image…'
-                              : 'Could not load image',
-                          ),
-                        ],
-                      ),
-                  Dom.button(
-                    `remove-image:${image.id}`,
-                    '×',
-                    'ChatComposerImageRemove',
-                    { ariaLabel: `Remove ${image.name}` },
-                  ),
+                    : Dom.div(`ChatComposerImageStatus${image.status === 'loading' ? ' ChatComposerImageStatusLoading' : ''}`, [
+                        Dom.textNode(image.status === 'loading' ? 'Loading image…' : 'Could not load image'),
+                      ]),
+                  Dom.button(`remove-image:${image.id}`, '×', 'ChatComposerImageRemove', { ariaLabel: `Remove ${image.name}` }),
                 ]),
               ),
             ),
@@ -1318,12 +1027,7 @@ const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
       Dom.div('ChatComposerControls', [
         ...renderThinkingModePicker(state),
         Dom.div('ChatComposerSpacer', []),
-        Dom.button(
-          'model-picker',
-          getSelectedModelLabel(state),
-          'ChatModelButton',
-          { ariaExpanded: modelPickerOpen },
-        ),
+        Dom.button('model-picker', getSelectedModelLabel(state), 'ChatModelButton', { ariaExpanded: modelPickerOpen }),
         running && !draft.trim() && composerImages.length === 0
           ? Dom.button('stop', '■', 'ChatSubmitButton', {
               ariaLabel: 'Stop task',
@@ -1342,67 +1046,38 @@ const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
   ])
 }
 
-const renderFocusModeButton = (
-  state: Readonly<ChatViewState>,
-): readonly Dom.Node[] => {
+const renderFocusModeButton = (state: Readonly<ChatViewState>): readonly Dom.Node[] => {
   const { focusMode, focusModeEnabled } = state
   if (!focusModeEnabled || focusMode) {
     return []
   }
   return [
-    Dom.button(
-      'toggle-focus-mode',
-      focusMode ? 'IDE' : 'Focus',
-      'ChatFocusModeButton',
-      {
-        ariaLabel: focusMode
-          ? 'Return to IDE layout'
-          : 'Focus entirely on chat',
-        title: focusMode ? 'Return to IDE layout' : 'Focus entirely on chat',
-      },
-    ),
+    Dom.button('toggle-focus-mode', focusMode ? 'IDE' : 'Focus', 'ChatFocusModeButton', {
+      ariaLabel: focusMode ? 'Return to IDE layout' : 'Focus entirely on chat',
+      title: focusMode ? 'Return to IDE layout' : 'Focus entirely on chat',
+    }),
   ]
 }
 
-const getRootClassName = (
-  state: Readonly<ChatViewState>,
-  viewClassName: string,
-): string => {
+const getRootClassName = (state: Readonly<ChatViewState>, viewClassName: string): string => {
   const { focusMode } = state
   return `ChatView ${viewClassName}${focusMode ? ' ChatFocusMode' : ''}`
 }
 
-const getAiNativeLayoutClassName = (
-  theme: ChatViewState['aiNativeTheme'],
-): string => {
-  return theme === 'default'
-    ? 'ChatAiNativeLayout'
-    : `ChatAiNativeLayout ChatAiNativeLayoutTheme-${theme}`
+const getAiNativeLayoutClassName = (theme: ChatViewState['aiNativeTheme']): string => {
+  return theme === 'default' ? 'ChatAiNativeLayout' : `ChatAiNativeLayout ChatAiNativeLayoutTheme-${theme}`
 }
 
-const getAiNativeLayoutViewClassName = (
-  theme: ChatViewState['aiNativeTheme'],
-  sessionsVisible: boolean,
-): string => {
+const getAiNativeLayoutViewClassName = (theme: ChatViewState['aiNativeTheme'], sessionsVisible: boolean): string => {
   return `ChatView ${getAiNativeLayoutClassName(theme)}${sessionsVisible ? ' ChatSessionsVisible' : ''}`
 }
 
-const getAiNativeThemeClassName = (
-  theme: ChatViewState['aiNativeTheme'],
-): string => {
+const getAiNativeThemeClassName = (theme: ChatViewState['aiNativeTheme']): string => {
   return theme === 'default' ? '' : ` ChatAiNativeLayoutTheme-${theme}`
 }
 
 const renderListView = (state: Readonly<ChatViewState>): Dom.Node => {
-  const {
-    errorMessage,
-    focusedTaskId,
-    fontFamily,
-    fontSize,
-    selectedTask,
-    taskOpenMode,
-    tasks,
-  } = state
+  const { errorMessage, focusedTaskId, fontFamily, fontSize, selectedTask, taskOpenMode, tasks } = state
   return Dom.div(
     getRootClassName(state, 'ChatListView'),
     [
@@ -1410,24 +1085,10 @@ const renderListView = (state: Readonly<ChatViewState>): Dom.Node => {
         Dom.heading(1, 'ChatTitle', 'Tasks'),
         Dom.div('ChatHeaderSpacer', []),
         ...renderFocusModeButton(state),
-        Dom.div('ChatTaskCount', [
-          Dom.textNode(
-            `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`,
-          ),
-        ]),
+        Dom.div('ChatTaskCount', [Dom.textNode(`${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'}`)]),
       ]),
-      ...(errorMessage
-        ? [Dom.div('ChatErrorBanner', [Dom.textNode(errorMessage)])]
-        : []),
-      renderTaskList(
-        tasks,
-        fontFamily,
-        fontSize,
-        taskOpenMode,
-        focusedTaskId,
-        selectedTask?.id,
-        'Tasks',
-      ),
+      ...(errorMessage ? [Dom.div('ChatErrorBanner', [Dom.textNode(errorMessage)])] : []),
+      renderTaskList(tasks, fontFamily, fontSize, taskOpenMode, focusedTaskId, selectedTask?.id, 'Tasks'),
       renderComposer(state),
     ],
     {
@@ -1473,9 +1134,7 @@ const renderActivity = (state: Readonly<ChatViewState>): Dom.Node => {
       ? activities.map((activity) =>
           Dom.div(`ChatActivityItem ChatActivity-${activity.status}`, [
             Dom.div('ChatActivityLabel', [Dom.textNode(activity.label)]),
-            ...(activity.detail
-              ? [Dom.div('ChatActivityDetail', [Dom.textNode(activity.detail)])]
-              : []),
+            ...(activity.detail ? [Dom.div('ChatActivityDetail', [Dom.textNode(activity.detail)])] : []),
           ]),
         )
       : []),
@@ -1484,28 +1143,15 @@ const renderActivity = (state: Readonly<ChatViewState>): Dom.Node => {
 
 const visibleChangedFileCount = 3
 
-const renderChangedFile = (
-  file: ChatChangedFile,
-  index: number,
-  expanded: boolean,
-): Dom.Node => {
-  return Dom.div(
-    `ChatChangedFile ChatChangedFile-${file.status}${index > 0 ? ' ChatChangedFileFollowing' : ''}`,
-    [
-      Dom.div('ChatChangedFileName', [Dom.textNode(file.path)]),
-      ...(expanded && file.diff
-        ? [Dom.div('ChatFileDiff', [Dom.textNode(file.diff)])]
-        : []),
-      Dom.div('ChatChangedFileStats', [
-        Dom.div('ChatChangedFileAdditions', [
-          Dom.textNode(`+${file.additions || 0}`),
-        ]),
-        Dom.div('ChatChangedFileDeletions', [
-          Dom.textNode(`-${file.deletions || 0}`),
-        ]),
-      ]),
-    ],
-  )
+const renderChangedFile = (file: ChatChangedFile, index: number, expanded: boolean): Dom.Node => {
+  return Dom.div(`ChatChangedFile ChatChangedFile-${file.status}${index > 0 ? ' ChatChangedFileFollowing' : ''}`, [
+    Dom.div('ChatChangedFileName', [Dom.textNode(file.path)]),
+    ...(expanded && file.diff ? [Dom.div('ChatFileDiff', [Dom.textNode(file.diff)])] : []),
+    Dom.div('ChatChangedFileStats', [
+      Dom.div('ChatChangedFileAdditions', [Dom.textNode(`+${file.additions || 0}`)]),
+      Dom.div('ChatChangedFileDeletions', [Dom.textNode(`-${file.deletions || 0}`)]),
+    ]),
+  ])
 }
 
 const renderChanges = (state: Readonly<ChatViewState>): Dom.Node => {
@@ -1523,32 +1169,17 @@ const renderChanges = (state: Readonly<ChatViewState>): Dom.Node => {
   const deletions = changedFiles.reduce((total, file) => {
     return total + (file.deletions || 0)
   }, 0)
-  const hiddenFileCount = Math.max(
-    0,
-    changedFiles.length - visibleChangedFileCount,
-  )
-  const files = changesExpanded
-    ? changedFiles
-    : changedFiles.slice(0, visibleChangedFileCount)
+  const hiddenFileCount = Math.max(0, changedFiles.length - visibleChangedFileCount)
+  const files = changesExpanded ? changedFiles : changedFiles.slice(0, visibleChangedFileCount)
   return Dom.div('ChatChanges', [
     Dom.div('ChatChangesHeader', [
       Dom.div('ChatChangesIcon', [Dom.textNode('+')]),
       Dom.div('ChatChangesSummary', [
-        Dom.div('ChatChangesTitle', [
-          Dom.textNode(
-            `Edited ${changedFiles.length} ${changedFiles.length === 1 ? 'file' : 'files'}`,
-          ),
-        ]),
+        Dom.div('ChatChangesTitle', [Dom.textNode(`Edited ${changedFiles.length} ${changedFiles.length === 1 ? 'file' : 'files'}`)]),
         Dom.div('ChatChangesMeta', [
           Dom.div('ChatChangeAdditions', [Dom.textNode(`+${additions}`)]),
           Dom.div('ChatChangeDeletions', [Dom.textNode(`-${deletions}`)]),
-          ...(checksPassed > 0
-            ? [
-                Dom.div('ChatChecksPassed', [
-                  Dom.textNode(`✓ ${checksPassed} checks passed`),
-                ]),
-              ]
-            : []),
+          ...(checksPassed > 0 ? [Dom.div('ChatChecksPassed', [Dom.textNode(`✓ ${checksPassed} checks passed`)])] : []),
         ]),
       ]),
       Dom.div('ChatChangesActions', [
@@ -1559,36 +1190,16 @@ const renderChanges = (state: Readonly<ChatViewState>): Dom.Node => {
     ]),
     Dom.div(
       'ChatChangedFiles',
-      files.map((file, index) =>
-        renderChangedFile(file, index, changesExpanded),
-      ),
+      files.map((file, index) => renderChangedFile(file, index, changesExpanded)),
     ),
     ...(!changesExpanded && hiddenFileCount > 0
-      ? [
-          Dom.button(
-            'toggle-changes',
-            `Show ${hiddenFileCount} more ${hiddenFileCount === 1 ? 'file' : 'files'}  ⌄`,
-            'ChatShowMoreButton',
-          ),
-        ]
+      ? [Dom.button('toggle-changes', `Show ${hiddenFileCount} more ${hiddenFileCount === 1 ? 'file' : 'files'}  ⌄`, 'ChatShowMoreButton')]
       : []),
   ])
 }
 
-const renderDetailView = (
-  state: Readonly<ChatViewState>,
-  renderedMath: RenderedMath,
-): Dom.Node => {
-  const {
-    copiedCodeId,
-    copiedMessageId,
-    errorMessage,
-    focusMode,
-    imagePreview,
-    queuedMessages = [],
-    selectedTask: task,
-    sessionsVisible,
-  } = state
+const renderDetailView = (state: Readonly<ChatViewState>, renderedMath: RenderedMath): Dom.Node => {
+  const { copiedCodeId, copiedMessageId, errorMessage, focusMode, imagePreview, queuedMessages = [], selectedTask: task, sessionsVisible } = state
   if (!task) {
     return renderListView(state)
   }
@@ -1612,12 +1223,8 @@ const renderDetailView = (
     }),
     ...(focusMode ? [] : [Dom.button('new-task', 'New', 'ChatNewTaskButton')]),
   ])
-  const renderedMessages = summary.messages.map((message) =>
-    renderMessage(message, copiedMessageId, copiedCodeId, renderedMath),
-  )
-  const lastUserMessageIndex = summary.messages.findLastIndex(
-    (message) => message.type === 'user-message',
-  )
+  const renderedMessages = summary.messages.map((message) => renderMessage(message, copiedMessageId, copiedCodeId, renderedMath))
+  const lastUserMessageIndex = summary.messages.findLastIndex((message) => message.type === 'user-message')
   const currentTurnStart = Math.max(0, lastUserMessageIndex)
   const previousMessages = renderedMessages.slice(0, currentTurnStart)
   const imageGenerationPlaceholder = renderImageGenerationPlaceholder(state)
@@ -1625,16 +1232,7 @@ const renderDetailView = (
     ...renderedMessages.slice(currentTurnStart, currentTurnStart + 1),
     renderActivity(state),
     ...renderedMessages.slice(currentTurnStart + 1),
-    ...(task.streamingText
-      ? [
-          renderStreamingMessage(
-            task.streamingText,
-            renderedMath,
-            task.id,
-            copiedCodeId,
-          ),
-        ]
-      : []),
+    ...(task.streamingText ? [renderStreamingMessage(task.streamingText, renderedMath, task.id, copiedCodeId)] : []),
     ...(imageGenerationPlaceholder ? [imageGenerationPlaceholder] : []),
     ...renderErrorBanners(summary.errorMessage, errorMessage),
   ]
@@ -1655,12 +1253,7 @@ const renderDetailView = (
           .filter((item) => item.taskId === task.id)
           .map((item) =>
             Dom.div('ChatQueuedMessage', [
-              renderMessage(
-                item.event,
-                copiedMessageId,
-                copiedCodeId,
-                renderedMath,
-              ),
+              renderMessage(item.event, copiedMessageId, copiedCodeId, renderedMath),
               Dom.div('ChatQueuedMessageLabel', [Dom.textNode('Queued')]),
             ]),
           ),
@@ -1671,11 +1264,7 @@ const renderDetailView = (
   if (focusMode) {
     return Dom.div(
       getRootClassName(state, 'ChatDetailView'),
-      [
-        header,
-        Dom.div('ChatConversationBody', [messages, changes, composer]),
-        ...(imagePreview ? [renderImagePreview(imagePreview)] : []),
-      ],
+      [header, Dom.div('ChatConversationBody', [messages, changes, composer]), ...(imagePreview ? [renderImagePreview(imagePreview)] : [])],
       {
         onClick: 'handleModelPickerOutsideClick',
         onDragOver: 'handleDragOver',
@@ -1686,13 +1275,7 @@ const renderDetailView = (
   }
   return Dom.div(
     getRootClassName(state, 'ChatDetailView'),
-    [
-      header,
-      messages,
-      changes,
-      composer,
-      ...(imagePreview ? [renderImagePreview(imagePreview)] : []),
-    ],
+    [header, messages, changes, composer, ...(imagePreview ? [renderImagePreview(imagePreview)] : [])],
     {
       onClick: 'handleModelPickerOutsideClick',
       onDragOver: 'handleDragOver',
@@ -1702,59 +1285,23 @@ const renderDetailView = (
   )
 }
 
-const renderAiNativeSessions = (
-  state: Readonly<ChatViewState>,
-): readonly Dom.Node[] => {
-  const {
-    focusedTaskId,
-    fontFamily,
-    fontSize,
-    selectedTask,
-    sessionsListVisible,
-    sessionsWidth,
-    taskOpenMode,
-    tasks,
-  } = state
+const renderAiNativeSessions = (state: Readonly<ChatViewState>): readonly Dom.Node[] => {
+  const { focusedTaskId, fontFamily, fontSize, selectedTask, sessionsListVisible, sessionsWidth, taskOpenMode, tasks } = state
   if (!sessionsListVisible) {
     return []
   }
-  const sessionsClassName =
-    sessionsWidth === undefined
-      ? 'ChatSessions'
-      : `ChatSessions ${getSessionsWidthClass(sessionsWidth)}`
+  const sessionsClassName = sessionsWidth === undefined ? 'ChatSessions' : `ChatSessions ${getSessionsWidthClass(sessionsWidth)}`
   return [
     Dom.div(sessionsClassName, [
-      Dom.div('ChatTaskListHeader', [
-        Dom.heading(1, 'ChatTitle', 'Sessions'),
-        Dom.button('new-task', 'New chat', 'ChatNewTaskButton'),
-      ]),
-      renderTaskList(
-        tasks,
-        fontFamily,
-        fontSize,
-        taskOpenMode,
-        focusedTaskId,
-        selectedTask?.id,
-        'Chat sessions',
-      ),
+      Dom.div('ChatTaskListHeader', [Dom.heading(1, 'ChatTitle', 'Sessions'), Dom.button('new-task', 'New chat', 'ChatNewTaskButton')]),
+      renderTaskList(tasks, fontFamily, fontSize, taskOpenMode, focusedTaskId, selectedTask?.id, 'Chat sessions'),
     ]),
     [chatSessionsSashNode],
   ]
 }
 
-const renderDom = (
-  state: Readonly<ChatViewState>,
-  renderedMath: RenderedMath,
-): readonly VirtualDomNode[] => {
-  const {
-    aiNativeTheme,
-    errorMessage,
-    focusMode,
-    loginPending,
-    loginRequired,
-    selectedTask,
-    sessionsVisible,
-  } = state
+const renderDom = (state: Readonly<ChatViewState>, renderedMath: RenderedMath): readonly VirtualDomNode[] => {
+  const { aiNativeTheme, errorMessage, focusMode, loginPending, loginRequired, selectedTask, sessionsVisible } = state
   if (loginRequired) {
     return Dom.div(
       `${getRootClassName(state, 'ChatLoggedOut')}${focusMode ? getAiNativeThemeClassName(aiNativeTheme) : ''}`,
@@ -1762,21 +1309,9 @@ const renderDom = (
         ...renderFocusModeButton(state),
         Dom.div('ChatLoginContent', [
           Dom.heading(1, 'ChatLoginTitle', 'Log in to Chat 2'),
-          [
-            chatLoginDescriptionNode,
-            ...Dom.textNode(
-              'Get help with code, edit your workspace, and verify changes.',
-            ),
-          ],
-          Dom.button(
-            'login',
-            loginPending ? 'Logging in…' : 'Log in',
-            'ChatLoginButton',
-            { disabled: loginPending },
-          ),
-          ...(errorMessage && !loginPending
-            ? [[chatLoginErrorNode, ...Dom.textNode(errorMessage)]]
-            : []),
+          [chatLoginDescriptionNode, ...Dom.textNode('Get help with code, edit your workspace, and verify changes.')],
+          Dom.button('login', loginPending ? 'Logging in…' : 'Log in', 'ChatLoginButton', { disabled: loginPending }),
+          ...(errorMessage && !loginPending ? [[chatLoginErrorNode, ...Dom.textNode(errorMessage)]] : []),
         ]),
       ],
       {
@@ -1792,23 +1327,12 @@ const renderDom = (
       : Dom.div(
           'ChatView ChatDetailView',
           [
-            Dom.button(
-              'toggle-sessions',
-              'Sessions',
-              'ChatSessionsToggleButton ChatWelcomeSessionsToggleButton',
-              { ariaExpanded: sessionsVisible },
-            ),
+            Dom.button('toggle-sessions', 'Sessions', 'ChatSessionsToggleButton ChatWelcomeSessionsToggleButton', { ariaExpanded: sessionsVisible }),
             Dom.div('ChatConversationBody', [
               Dom.div('ChatMessages', [
                 Dom.div('ChatMessagesContent', [
-                  Dom.heading(
-                    2,
-                    'ChatEmptyTitle',
-                    'What would you like to work on?',
-                  ),
-                  ...(errorMessage
-                    ? [Dom.div('ChatErrorBanner', [Dom.textNode(errorMessage)])]
-                    : []),
+                  Dom.heading(2, 'ChatEmptyTitle', 'What would you like to work on?'),
+                  ...(errorMessage ? [Dom.div('ChatErrorBanner', [Dom.textNode(errorMessage)])] : []),
                 ]),
               ]),
               renderChanges(state),
@@ -1821,53 +1345,29 @@ const renderDom = (
             onDrop: 'handleImageDrop',
           },
         )
-    return Dom.div(
-      getAiNativeLayoutViewClassName(aiNativeTheme, sessionsVisible),
-      [...renderAiNativeSessions(state), conversation],
-      {
-        onClick: 'handleModelPickerOutsideClick',
-        onDragOver: 'handleDragOver',
-        onDrop: 'handleImageDrop',
-        onKeyDown: 'handleKeyDown',
-      },
-    )
+    return Dom.div(getAiNativeLayoutViewClassName(aiNativeTheme, sessionsVisible), [...renderAiNativeSessions(state), conversation], {
+      onClick: 'handleModelPickerOutsideClick',
+      onDragOver: 'handleDragOver',
+      onDrop: 'handleImageDrop',
+      onKeyDown: 'handleKeyDown',
+    })
   }
-  return selectedTask
-    ? renderDetailView(state, renderedMath)
-    : renderListView(state)
+  return selectedTask ? renderDetailView(state, renderedMath) : renderListView(state)
 }
 
-export const render = (
-  state: Readonly<ChatViewState>,
-  renderedMath: RenderedMath = new Map(),
-  mathStylesheet = '',
-): readonly VirtualDomNode[] => {
+export const render = (state: Readonly<ChatViewState>, renderedMath: RenderedMath = new Map(), mathStylesheet = ''): readonly VirtualDomNode[] => {
   const nodes = applyLayoutClasses(state, renderDom(state, renderedMath))
   if (!mathStylesheet) {
     return nodes
   }
   const root = nodes[0]
-  return [
-    { ...root, childCount: root.childCount + 1 },
-    styleNode,
-    ...Dom.textNode(mathStylesheet),
-    ...nodes.slice(1),
-  ]
+  return [{ ...root, childCount: root.childCount + 1 }, styleNode, ...Dom.textNode(mathStylesheet), ...nodes.slice(1)]
 }
 
 export const renderCss = (state: Readonly<ChatViewState>): string => {
-  const {
-    assistantMessageFontFamily,
-    fontFamily,
-    fontSize,
-    sessionsWidth,
-    userMessageFontFamily,
-  } = state
+  const { assistantMessageFontFamily, fontFamily, fontSize, sessionsWidth, userMessageFontFamily } = state
   const taskListClass = getTaskListStyleClass(fontFamily, fontSize)
-  const sessionsWidthCss =
-    sessionsWidth === undefined
-      ? ''
-      : `.${getSessionsWidthClass(sessionsWidth)}{--ChatSessionsWidth:${sessionsWidth}px}`
+  const sessionsWidthCss = sessionsWidth === undefined ? '' : `.${getSessionsWidthClass(sessionsWidth)}{--ChatSessionsWidth:${sessionsWidth}px}`
   return `.${taskListClass}{--ChatTaskFontFamily:${fontFamily};--ChatTaskFontSize:${fontSize}}.ChatMessageAssistant .ChatMessageText{font-family:${assistantMessageFontFamily}}.ChatMessageUser .ChatMessageText{font-family:${userMessageFontFamily}}${sessionsWidthCss}`
 }
 

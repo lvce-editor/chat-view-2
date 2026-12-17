@@ -14,9 +14,7 @@ test('chat messages use a theme-aware native scrollbar', async () => {
   expect(css).toContain('--vscode-scrollbarSlider-background')
   expect(css).toContain('--EditorScrollBarBackground')
   expect(css).toContain('--ChatScrollbarTrack: var(--ChatBackground);')
-  expect(css).toContain(
-    'scrollbar-color: var(--ChatScrollbarThumb) var(--ChatScrollbarTrack);',
-  )
+  expect(css).toContain('scrollbar-color: var(--ChatScrollbarThumb) var(--ChatScrollbarTrack);')
   expect(css).toContain('.ChatMessages::-webkit-scrollbar-thumb {')
   expect(css).toContain('.ChatMessages::-webkit-scrollbar-thumb:hover {')
   expect(css).toContain('.ChatMessages::-webkit-scrollbar-thumb:active {')
@@ -40,12 +38,8 @@ test('selected sessions keep a persistent visual marker across hover and focus',
   const css = await readChatCss()
 
   expect(css).toContain('.ChatTaskSelected {')
-  expect(css).toContain(
-    'box-shadow: inset 2px 0 var(--ChatFocusBorder, var(--ChatForeground));',
-  )
-  expect(css).toContain(
-    '.ChatTaskItem:hover {\n  background: color-mix(in srgb, var(--ChatHoverBackground) 55%, transparent);',
-  )
+  expect(css).toContain('box-shadow: inset 2px 0 var(--ChatFocusBorder, var(--ChatForeground));')
+  expect(css).toContain('.ChatTaskItem:hover {\n  background: color-mix(in srgb, var(--ChatHoverBackground) 55%, transparent);')
   expect(css).toContain('.ChatTaskFocused {')
   expect(css).toContain('.ChatTaskItem:focus-within {')
 })

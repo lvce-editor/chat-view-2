@@ -15,14 +15,11 @@ test('transforms typed code and returns the exported main result', async () => {
 })
 
 test('supports asynchronous main functions and independent module exports', async () => {
-  await expect(
-    executeTypeScript(
-      'export const main = async () => await Promise.resolve("first")',
-    ),
-  ).resolves.toEqual({ result: '"first"', success: true })
-  await expect(
-    executeTypeScript('export const main = () => "second"'),
-  ).resolves.toEqual({ result: '"second"', success: true })
+  await expect(executeTypeScript('export const main = async () => await Promise.resolve("first")')).resolves.toEqual({
+    result: '"first"',
+    success: true,
+  })
+  await expect(executeTypeScript('export const main = () => "second"')).resolves.toEqual({ result: '"second"', success: true })
 })
 
 test('provides reusable in-memory FileSystem and Workspace mocks', async () => {
@@ -40,10 +37,7 @@ test.each([
   ['invalid TypeScript', 'export const main = ('],
   ['missing main', 'export const notMain = () => 1'],
   ['thrown error', 'export const main = () => { throw new Error("boom") }'],
-  [
-    'rejected promise',
-    'export const main = async () => { throw new Error("rejected") }',
-  ],
+  ['rejected promise', 'export const main = async () => { throw new Error("rejected") }'],
   ['unsupported result', 'export const main = () => undefined'],
 ])('%s returns a useful error result', async (_name, code) => {
   await expect(executeTypeScript(code)).resolves.toMatchObject({
@@ -53,10 +47,6 @@ test.each([
 })
 
 test('continues executing after a failed request', async () => {
-  await expect(
-    executeTypeScript('export const main = () => { throw new Error("boom") }'),
-  ).resolves.toMatchObject({ success: false })
-  await expect(
-    executeTypeScript('export const main = () => 3'),
-  ).resolves.toEqual({ result: '3', success: true })
+  await expect(executeTypeScript('export const main = () => { throw new Error("boom") }')).resolves.toMatchObject({ success: false })
+  await expect(executeTypeScript('export const main = () => 3')).resolves.toEqual({ result: '3', success: true })
 })

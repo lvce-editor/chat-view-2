@@ -3,23 +3,13 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.ai-native-atomic-layout'
 
-const expectAiNativeLayout = async (
-  { expect, Locator }: Pick<TestApi, 'expect' | 'Locator'>,
-  theme: string,
-  side: string,
-): Promise<void> => {
+const expectAiNativeLayout = async ({ expect, Locator }: Pick<TestApi, 'expect' | 'Locator'>, theme: string, side: string): Promise<void> => {
   const chat = Locator('.ChatAiNativeLayout')
   const contentArea = Locator('.ContentArea')
   const sessions = Locator('.ChatSessions')
   await expect(chat).toBeVisible()
-  await expect(chat).toHaveCSS(
-    'flex-direction',
-    side === 'Right' ? 'row-reverse' : 'row',
-  )
-  await expect(chat).toHaveCSS(
-    'background-color',
-    theme === 'claude' ? 'rgb(250, 249, 246)' : 'rgb(255, 255, 255)',
-  )
+  await expect(chat).toHaveCSS('flex-direction', side === 'Right' ? 'row-reverse' : 'row')
+  await expect(chat).toHaveCSS('background-color', theme === 'claude' ? 'rgb(250, 249, 246)' : 'rgb(255, 255, 255)')
   await expect(contentArea).toHaveCSS('animation-name', 'none')
   await expect(sessions).toBeVisible()
 }
@@ -94,9 +84,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   await expect(composer).toHaveValue('Start a conversation in AI-native layout')
   await runChatAction(Command, 'submit')
   const userMessage = Locator('.ChatMessageUser')
-  await expect(userMessage).toContainText(
-    'Start a conversation in AI-native layout',
-  )
+  await expect(userMessage).toContainText('Start a conversation in AI-native layout')
 
   const newChatButton = Locator('.ChatSessions .ChatNewTaskButton')
   const emptyTitle = Locator('.ChatDetailView .ChatEmptyTitle')

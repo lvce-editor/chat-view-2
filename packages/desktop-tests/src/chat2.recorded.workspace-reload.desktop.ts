@@ -16,11 +16,7 @@ const folderOption = /Open Folder/u
 const reloadOption = /Window: Reload/u
 const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
 export const name = 'chat2.recorded.workspace-reload.desktop'
-export const test = async ({
-  electronApp,
-  expect,
-  page,
-}: Context): Promise<void> => {
+export const test = async ({ electronApp, expect, page }: Context): Promise<void> => {
   try {
     const workspace = process.env.CHAT_DESKTOP_WORKSPACE
     assert.ok(workspace)
@@ -35,25 +31,11 @@ export const test = async ({
     }, workspace)
     await page.keyboard.press(`${modifier}+Shift+P`)
     await page.getByRole('combobox').fill('>open folder')
-    await page
-      .getByRole('option')
-      .filter({ hasText: folderOption })
-      .first()
-      .click()
+    await page.getByRole('option').filter({ hasText: folderOption }).first().click()
     const search = async (): Promise<void> => {
-      await page
-        .getByRole('treeitem', { exact: true, name: 'fixture.txt' })
-        .click()
-      await expect(page.locator('.Editor:visible')).toContainText(
-        'workspace fixture',
-      )
-      await expect
-        .poll(() =>
-          page.evaluate(() =>
-            Boolean(globalThis.document.activeElement?.closest('.Editor')),
-          ),
-        )
-        .toBe(true)
+      await page.getByRole('treeitem', { exact: true, name: 'fixture.txt' }).click()
+      await expect(page.locator('.Editor:visible')).toContainText('workspace fixture')
+      await expect.poll(() => page.evaluate(() => Boolean(globalThis.document.activeElement?.closest('.Editor')))).toBe(true)
     }
     await search()
     process.stdout.write('workspace navigation before reload: pass\n')

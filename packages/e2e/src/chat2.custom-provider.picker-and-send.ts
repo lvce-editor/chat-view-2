@@ -6,13 +6,7 @@ const providerUrl = 'http://127.0.0.1:8789'
 
 export const name = 'chat2.custom-provider.picker-and-send'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.backendUrl': 'http://127.0.0.1:8787',
@@ -34,11 +28,7 @@ export const test: Test = async ({
     'chat2.selectedModelId': 'custom/mock/mock-coder',
     'chat2.useMockBackend': false,
   })
-  await Command.executeExtensionCommand(
-    'chat2.setProviderApiKey',
-    'mock',
-    'e2e-provider-key',
-  )
+  await Command.executeExtensionCommand('chat2.setProviderApiKey', 'mock', 'e2e-provider-key')
   await Command.executeExtensionCommand('chat2.show')
 
   const toggle = Locator('button[name="model-picker"]')
@@ -46,9 +36,7 @@ export const test: Test = async ({
   await runChatAction(Command, 'model-picker')
   const mockOption = Locator('button[name="model:custom/mock/mock-coder"]')
   await expect(mockOption).toBeVisible()
-  const localOption = Locator(
-    'button[name="model:custom/local/mock-llama:latest"]',
-  )
+  const localOption = Locator('button[name="model:custom/local/mock-llama:latest"]')
   await expect(localOption).toContainText('mock-llama:latest · Local Ollama')
   // The Lvce backend models stay available next to the direct providers.
   const lvceOption = Locator('button[name="model:gpt-5.4-mini"]')
@@ -61,7 +49,5 @@ export const test: Test = async ({
 
   const assistantMessage = Locator('.ChatMessageAssistant')
   await expect(assistantMessage).toHaveCount(1)
-  await expect(assistantMessage).toContainText(
-    'Hello from mock-coder (key ok, header ok, turn 1)',
-  )
+  await expect(assistantMessage).toContainText('Hello from mock-coder (key ok, header ok, turn 1)')
 }

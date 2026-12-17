@@ -6,17 +6,11 @@ export interface TaskStore {
   readonly get: (id: string) => Promise<ChatTask | undefined>
   readonly list: (limit: number) => Promise<readonly ChatTask[]>
   readonly remove?: (id: string) => Promise<void>
-  readonly rename: (
-    id: string,
-    title: string,
-    onlyIfNotGenerated?: boolean,
-  ) => Promise<ChatTask | undefined>
+  readonly rename: (id: string, title: string, onlyIfNotGenerated?: boolean) => Promise<ChatTask | undefined>
   readonly save: (task: ChatTask) => Promise<void>
 }
 
-export const createMemoryTaskStore = (
-  initialTasks: readonly ChatTask[] = [],
-): TaskStore => {
+export const createMemoryTaskStore = (initialTasks: readonly ChatTask[] = []): TaskStore => {
   const tasks = new Map(initialTasks.map((task) => [task.id, task]))
   return {
     async archive(id) {
@@ -39,11 +33,7 @@ export const createMemoryTaskStore = (
     },
     async rename(id, title, onlyIfNotGenerated = false) {
       const task = tasks.get(id)
-      if (
-        !task ||
-        task.archived ||
-        (onlyIfNotGenerated && task.titleGenerated)
-      ) {
+      if (!task || task.archived || (onlyIfNotGenerated && task.titleGenerated)) {
         return undefined
       }
       const renamed = {
@@ -74,9 +64,7 @@ const storeName = 'tasks'
 export const taskStoreChannelName = 'lvce-chat-2-task-store'
 
 const taskChangeChannel =
-  typeof indexedDB === 'undefined' || typeof BroadcastChannel === 'undefined'
-    ? undefined
-    : new BroadcastChannel(taskStoreChannelName)
+  typeof indexedDB === 'undefined' || typeof BroadcastChannel === 'undefined' ? undefined : new BroadcastChannel(taskStoreChannelName)
 
 const publishTaskChange = (): void => {
   taskChangeChannel?.postMessage({ type: 'tasks-changed' })
@@ -126,9 +114,7 @@ export const createIndexedDbTaskStore = (name = databaseName): TaskStore => {
         const transactionPromise = transactionToPromise(transaction)
         try {
           const store = transaction.objectStore(storeName)
-          const task = await requestToPromise<ChatTask | undefined>(
-            store.get(id),
-          )
+          const task = await requestToPromise<ChatTask | undefined>(store.get(id))
           if (task) {
             await requestToPromise(store.put({ ...task, archived: true }))
           }
@@ -152,9 +138,7 @@ export const createIndexedDbTaskStore = (name = databaseName): TaskStore => {
       const database = await openDatabase(name)
       try {
         const transaction = database.transaction(storeName, 'readonly')
-        const result = await requestToPromise<ChatTask | undefined>(
-          transaction.objectStore(storeName).get(id),
-        )
+        const result = await requestToPromise<ChatTask | undefined>(transaction.objectStore(storeName).get(id))
         return result
       } finally {
         database.close()
@@ -164,9 +148,7 @@ export const createIndexedDbTaskStore = (name = databaseName): TaskStore => {
       const database = await openDatabase(name)
       try {
         const transaction = database.transaction(storeName, 'readonly')
-        const tasks = await requestToPromise<ChatTask[]>(
-          transaction.objectStore(storeName).getAll(),
-        )
+        const tasks = await requestToPromise<ChatTask[]>(transaction.objectStore(storeName).getAll())
         return tasks
           .filter((task) => !task.archived)
           .toSorted((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -193,11 +175,7 @@ export const createIndexedDbTaskStore = (name = databaseName): TaskStore => {
         const transaction = database.transaction(storeName, 'readwrite')
         const store = transaction.objectStore(storeName)
         const task = await requestToPromise<ChatTask | undefined>(store.get(id))
-        if (
-          !task ||
-          task.archived ||
-          (onlyIfNotGenerated && task.titleGenerated)
-        ) {
+        if (!task || task.archived || (onlyIfNotGenerated && task.titleGenerated)) {
           return undefined
         }
         const renamed = {
@@ -219,9 +197,7 @@ export const createIndexedDbTaskStore = (name = databaseName): TaskStore => {
         const transactionPromise = transactionToPromise(transaction)
         try {
           const store = transaction.objectStore(storeName)
-          const existing = await requestToPromise<ChatTask | undefined>(
-            store.get(task.id),
-          )
+          const existing = await requestToPromise<ChatTask | undefined>(store.get(task.id))
           await requestToPromise(
             store.put({
               ...task,
@@ -250,31 +226,20 @@ export const createIndexedDbTaskStore = (name = databaseName): TaskStore => {
 }
 
 // Persist on input; unload callbacks cannot reliably finish asynchronous RPCs.
-export const readDraft = async (
-  workspace: string,
-  taskId?: string,
-): Promise<string | undefined> => {
+export const readDraft = async (workspace: string, taskId?: string): Promise<string | undefined> => {
   if (typeof indexedDB === 'undefined') {
     return undefined
   }
   const database = await openDatabase()
   try {
     const transaction = database.transaction('drafts', 'readonly')
-    return await requestToPromise<string | undefined>(
-      transaction
-        .objectStore('drafts')
-        .get(JSON.stringify([taskId ? '' : workspace, taskId || ''])),
-    )
+    return await requestToPromise<string | undefined>(transaction.objectStore('drafts').get(JSON.stringify([taskId ? '' : workspace, taskId || ''])))
   } finally {
     database.close()
   }
 }
 
-export const writeDraft = async (
-  workspace: string,
-  taskId: string | undefined,
-  text: string,
-): Promise<void> => {
+export const writeDraft = async (workspace: string, taskId: string | undefined, text: string): Promise<void> => {
   if (typeof indexedDB === 'undefined') {
     return
   }
@@ -282,9 +247,7 @@ export const writeDraft = async (
   try {
     const transaction = database.transaction('drafts', 'readwrite')
     const committed = transactionToPromise(transaction)
-    transaction
-      .objectStore('drafts')
-      .put(text, JSON.stringify([taskId ? '' : workspace, taskId || '']))
+    transaction.objectStore('drafts').put(text, JSON.stringify([taskId ? '' : workspace, taskId || '']))
     await committed
   } finally {
     database.close()

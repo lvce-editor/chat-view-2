@@ -11,10 +11,7 @@ const editorLinePattern = /editor line/
 // poll through renderer worker round trips instead of sleeping.
 const maxClipboardChecks = 100
 
-const waitForClipboardText = async (
-  ClipBoard: TestApi['ClipBoard'],
-  expected: RegExp,
-): Promise<void> => {
+const waitForClipboardText = async (ClipBoard: TestApi['ClipBoard'], expected: RegExp): Promise<void> => {
   for (let attempt = 1; ; attempt++) {
     try {
       await ClipBoard.shouldHaveText(expected)
@@ -29,10 +26,7 @@ const waitForClipboardText = async (
 
 // An editor copy wrongly triggered by Ctrl+C lands within the same number of
 // round trips that the positive editor copy above needs.
-const expectClipboardToKeepText = async (
-  ClipBoard: TestApi['ClipBoard'],
-  expected: string,
-): Promise<void> => {
+const expectClipboardToKeepText = async (ClipBoard: TestApi['ClipBoard'], expected: string): Promise<void> => {
   for (let attempt = 0; attempt < maxClipboardChecks; attempt++) {
     await ClipBoard.shouldHaveText(expected)
   }
@@ -40,17 +34,7 @@ const expectClipboardToKeepText = async (
 
 // Selecting part of a chat message must leave Ctrl+C to the browser. A
 // previously focused editor must not keep its copy keybinding.
-export const test: Test = async ({
-  ClipBoard,
-  Command,
-  Editor,
-  expect,
-  FileSystem,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ ClipBoard, Command, ComponentState, Editor, expect, FileSystem, KeyBoard, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await ClipBoard.enableMemoryClipBoard()
   await Settings.update({ 'chat2.useMockBackend': true })
@@ -77,7 +61,7 @@ export const test: Test = async ({
   const components: readonly {
     readonly moduleId: string
     readonly uid: number
-  }[] = await Command.execute('ComponentState.getComponents')
+  }[] = await ComponentState.getComponents()
   const chat = components.find((item) => item.moduleId === 'ExtensionView')
   if (!chat) {
     throw new Error('Expected Chat 2 to be open')

@@ -13,14 +13,9 @@ const createTask = (id: string, updatedAt: string): ChatTask => ({
 })
 
 test('lists persisted tasks newest first and applies a limit', async () => {
-  const store = createMemoryTaskStore([
-    createTask('older', '2026-01-01T00:00:00.000Z'),
-    createTask('newer', '2026-02-01T00:00:00.000Z'),
-  ])
+  const store = createMemoryTaskStore([createTask('older', '2026-01-01T00:00:00.000Z'), createTask('newer', '2026-02-01T00:00:00.000Z')])
 
-  await expect(store.list(1)).resolves.toEqual([
-    expect.objectContaining({ id: 'newer' }),
-  ])
+  await expect(store.list(1)).resolves.toEqual([expect.objectContaining({ id: 'newer' })])
 })
 
 test('archives a task without deleting its persisted data', async () => {
@@ -30,9 +25,7 @@ test('archives a task without deleting its persisted data', async () => {
   await store.archive(task.id)
 
   await expect(store.list(20)).resolves.toEqual([])
-  await expect(store.get(task.id)).resolves.toEqual(
-    expect.objectContaining({ archived: true, id: task.id }),
-  )
+  await expect(store.get(task.id)).resolves.toEqual(expect.objectContaining({ archived: true, id: task.id }))
 })
 
 test('renames a persisted task and protects the title from background updates', async () => {
@@ -51,9 +44,7 @@ test('renames a persisted task and protects the title from background updates', 
   )
   await store.save({ ...task, title: 'Late generated title' })
 
-  await expect(store.get(task.id)).resolves.toEqual(
-    expect.objectContaining({ title: 'A custom name', titleGenerated: true }),
-  )
+  await expect(store.get(task.id)).resolves.toEqual(expect.objectContaining({ title: 'A custom name', titleGenerated: true }))
 })
 
 test('does not rename an archived task', async () => {
@@ -95,16 +86,12 @@ test('generated titles preserve live execution state and cannot replace a user t
     ],
     status: 'running',
   })
-  await expect(
-    store.rename(task.id, 'Generated title', true),
-  ).resolves.toMatchObject({
+  await expect(store.rename(task.id, 'Generated title', true)).resolves.toMatchObject({
     events: [expect.objectContaining({ text: 'Working' })],
     status: 'running',
   })
   await store.rename(task.id, 'User title')
-  await expect(
-    store.rename(task.id, 'Late generated title', true),
-  ).resolves.toBeUndefined()
+  await expect(store.rename(task.id, 'Late generated title', true)).resolves.toBeUndefined()
   await expect(store.get(task.id)).resolves.toMatchObject({
     status: 'running',
     title: 'User title',

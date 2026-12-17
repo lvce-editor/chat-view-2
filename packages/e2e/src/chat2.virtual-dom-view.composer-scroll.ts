@@ -1,23 +1,12 @@
-import type {
-  ILocator,
-  ILocatorExternal,
-  Test,
-  TestApi,
-} from '@lvce-editor/test-with-playwright'
+import type { ILocator, ILocatorExternal, Test, TestApi } from '@lvce-editor/test-with-playwright'
 import { runChatAction, scrollChatContentIntoView } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.composer-scroll'
 
-const getScrollTop = async (
-  Command: TestApi['Command'],
-  messages: ILocatorExternal,
-): Promise<number> => {
-  const { actual } = await Command.execute(
-    'TestFrameWork.checkConditionError',
-    'toHaveJSProperty',
-    (messages as ILocator)._parsed,
-    { key: 'scrollTop' },
-  )
+const getScrollTop = async (Command: TestApi['Command'], messages: ILocatorExternal): Promise<number> => {
+  const { actual } = await Command.execute('TestFrameWork.checkConditionError', 'toHaveJSProperty', (messages as ILocator)._parsed, {
+    key: 'scrollTop',
+  })
   if (typeof actual !== 'number') {
     throw new TypeError('Expected the chat message scroll position')
   }
@@ -42,11 +31,7 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
     '',
     '| Row | Content |',
     '| --- | --- |',
-    ...Array.from(
-      { length: 80 },
-      (_, index) =>
-        `| ${index + 1} | ${'A long response remains readable. '.repeat(3)} |`,
-    ),
+    ...Array.from({ length: 80 }, (_, index) => `| ${index + 1} | ${'A long response remains readable. '.repeat(3)} |`),
   ].join('\n')
   await composer.type(longMessage)
   await runChatAction(Command, 'submit')
@@ -58,17 +43,12 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   await expect(composerArea).toBeVisible()
   await scrollChatContentIntoView(Command, '.ChatMessageUser')
   const initialScrollTop = await getScrollTop(Command, messages)
-  await scrollChatContentIntoView(
-    Command,
-    '.ChatMessageUser .ChatMessageTable tbody tr:last-child',
-  )
+  await scrollChatContentIntoView(Command, '.ChatMessageUser .ChatMessageTable tbody tr:last-child')
   const aiLayout = Locator('.ChatAiNativeLayout')
   await expect(aiLayout).toBeVisible()
   const scrollTop = await getScrollTop(Command, messages)
   if (scrollTop <= initialScrollTop) {
-    throw new Error(
-      `Expected chat messages to scroll down from ${initialScrollTop}, got ${scrollTop}`,
-    )
+    throw new Error(`Expected chat messages to scroll down from ${initialScrollTop}, got ${scrollTop}`)
   }
   await expect(composerArea).toBeVisible()
 }

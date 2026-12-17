@@ -26,13 +26,8 @@ const main = async (): Promise<void> => {
   const credential = LVCE_ACCESS_TOKEN?.trim()
   const credentials = credential ? { apiKey: credential } : {}
   const [command, scenarioId] = process.argv.slice(2)
-  if (
-    command !== 'run' &&
-    (!scenarioId || (command !== 'prepare' && command !== 'proxy'))
-  ) {
-    throw new Error(
-      'Usage: npm run evaluation, npm run evaluation:prepare -- <scenario>, or npm run evaluation:proxy -- <scenario>',
-    )
+  if (command !== 'run' && (!scenarioId || (command !== 'prepare' && command !== 'proxy'))) {
+    throw new Error('Usage: npm run evaluation, npm run evaluation:prepare -- <scenario>, or npm run evaluation:proxy -- <scenario>')
   }
 
   if (command === 'run') {
@@ -43,18 +38,13 @@ const main = async (): Promise<void> => {
       log: (message) => process.stdout.write(`${message}\n`),
       resultsDirectory: join(packageRoot, 'results'),
       scenariosDirectory,
-      upstreamBaseUrl:
-        process.env.EVALUATION_UPSTREAM_URL || 'http://127.0.0.1:1/api/v1',
+      upstreamBaseUrl: process.env.EVALUATION_UPSTREAM_URL || 'http://127.0.0.1:1/api/v1',
       workspacesDirectory: join(packageRoot, 'workspaces'),
     })
     return
   }
   if (command === 'prepare') {
-    const workspace = await prepareScenarioWorkspace(
-      scenariosDirectory,
-      join(packageRoot, 'workspaces'),
-      scenarioId,
-    )
+    const workspace = await prepareScenarioWorkspace(scenariosDirectory, join(packageRoot, 'workspaces'), scenarioId)
     process.stdout.write(`${workspace}\n`)
     return
   }
@@ -80,8 +70,7 @@ const main = async (): Promise<void> => {
       temperature: scenario.temperature,
     }),
     transcriptPath: join(packageRoot, 'results', `${scenario.id}.json`),
-    upstreamBaseUrl:
-      process.env.EVALUATION_UPSTREAM_URL || 'http://127.0.0.1:1/api/v1',
+    upstreamBaseUrl: process.env.EVALUATION_UPSTREAM_URL || 'http://127.0.0.1:1/api/v1',
   })
   process.stdout.write(`Evaluation proxy: ${proxy.origin}\n`)
   process.stdout.write(`Set chat2.backendUrl to ${proxy.origin}\n`)

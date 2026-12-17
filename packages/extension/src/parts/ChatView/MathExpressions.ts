@@ -10,8 +10,7 @@ export interface MathToken extends MathExpression {
 }
 
 const codePattern = /```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`/gu
-const expressionPattern =
-  /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(\S(?:[^$\n]*?\S)?)\$/gu
+const expressionPattern = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|(?<!\\)\$(\S(?:[^$\n]*?\S)?)\$/gu
 
 export const getMathTokens = (text: string): readonly MathToken[] => {
   const expressions: MathToken[] = []
@@ -19,17 +18,10 @@ export const getMathTokens = (text: string): readonly MathToken[] => {
   for (const codeMatch of text.matchAll(codePattern)) {
     const codeStart = codeMatch.index
     const codeEnd = codeStart + codeMatch[0].length
-    expressions.push(
-      ...getMathTokensInText(
-        text.slice(previousOffset, codeStart),
-        previousOffset,
-      ),
-    )
+    expressions.push(...getMathTokensInText(text.slice(previousOffset, codeStart), previousOffset))
     previousOffset = codeEnd
   }
-  expressions.push(
-    ...getMathTokensInText(text.slice(previousOffset), previousOffset),
-  )
+  expressions.push(...getMathTokensInText(text.slice(previousOffset), previousOffset))
   return expressions
 }
 
@@ -39,10 +31,7 @@ export const getMathExpressions = (text: string): readonly MathExpression[] =>
     source,
   }))
 
-const getMathTokensInText = (
-  text: string,
-  offset: number,
-): readonly MathToken[] => {
+const getMathTokensInText = (text: string, offset: number): readonly MathToken[] => {
   const expressions: MathToken[] = []
   for (const match of text.matchAll(expressionPattern)) {
     const source = match[1] ?? match[2] ?? match[3] ?? match[4]

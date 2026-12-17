@@ -1,8 +1,5 @@
 import { LazyTransferMessagePortRpcParent } from '@lvce-editor/rpc'
-import {
-  DragAndDropWorker,
-  ExtensionManagementWorker,
-} from '@lvce-editor/rpc-registry'
+import { DragAndDropWorker, ExtensionManagementWorker } from '@lvce-editor/rpc-registry'
 
 interface FileHandleTransportItem {
   readonly kind: 'file' | 'file-legacy'
@@ -12,9 +9,7 @@ interface FileHandleTransportItem {
 
 const state: { initialization?: Promise<void> } = {}
 
-const sendMessagePortToDragAndDropWorker = async (
-  port: MessagePort,
-): Promise<void> => {
+const sendMessagePortToDragAndDropWorker = async (port: MessagePort): Promise<void> => {
   await ExtensionManagementWorker.invokeAndTransfer(
     'SendMessagePortToExtensionHostWorker.sendMessagePortToRendererProcess',
     port,
@@ -40,8 +35,6 @@ export const initializeImageTransfer = (): Promise<void> => {
   return promise
 }
 
-export const getFileHandles = (
-  ids: readonly number[],
-): Promise<readonly FileHandleTransportItem[]> => {
+export const getFileHandles = (ids: readonly number[]): Promise<readonly FileHandleTransportItem[]> => {
   return ExtensionManagementWorker.invoke('FileHandles.get', ids)
 }

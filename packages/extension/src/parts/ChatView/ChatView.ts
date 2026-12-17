@@ -1,9 +1,6 @@
 import type { View } from '@lvce-editor/api'
 import type { ChatViewState } from './ChatViewState.ts'
-import {
-  createInstance,
-  type ActiveChatViewInstance,
-} from './CreateInstance.ts'
+import { createInstance, type ActiveChatViewInstance } from './CreateInstance.ts'
 
 export const viewId = 'chat2.views.chat'
 
@@ -17,20 +14,11 @@ export const view: View<ActiveChatViewInstance, ChatViewState> = {
     },
     {
       name: 'handleTaskClick',
-      params: [
-        'handleTaskClick',
-        'event.currentTarget.name',
-        'event.button',
-        'event.detail',
-      ],
+      params: ['handleTaskClick', 'event.currentTarget.name', 'event.button', 'event.detail'],
     },
     {
       name: 'handleTaskMouseDown',
-      params: [
-        'handleTaskMouseDown',
-        'event.currentTarget.name',
-        'event.button',
-      ],
+      params: ['handleTaskMouseDown', 'event.currentTarget.name', 'event.button'],
     },
     {
       name: 'handleSessionsSashDoubleClick',
@@ -46,10 +34,7 @@ export const view: View<ActiveChatViewInstance, ChatViewState> = {
         'event.currentTarget.previousElementSibling.offsetLeft',
         'event.currentTarget.previousElementSibling.offsetWidth',
       ],
-      trackPointerEvents: [
-        'handleSessionsSashPointerMove',
-        'handleSessionsSashPointerUp',
-      ],
+      trackPointerEvents: ['handleSessionsSashPointerMove', 'handleSessionsSashPointerUp'],
     },
     {
       name: 'handleSessionsSashPointerMove',
@@ -72,22 +57,11 @@ export const view: View<ActiveChatViewInstance, ChatViewState> = {
     },
     {
       name: 'handleModelPickerOutsideClick',
-      params: [
-        'handleModelPickerOutsideClick',
-        'event.target.name',
-        'event.target.value',
-      ],
+      params: ['handleModelPickerOutsideClick', 'event.target.name', 'event.target.value'],
     },
     {
       name: 'handleKeyDown',
-      params: [
-        'handleKeyDown',
-        'event.key',
-        'event.ctrlKey',
-        'event.metaKey',
-        'event.shiftKey',
-        'event.target.name',
-      ],
+      params: ['handleKeyDown', 'event.key', 'event.ctrlKey', 'event.metaKey', 'event.shiftKey', 'event.target.name'],
     },
     {
       name: 'handleImageDrop',

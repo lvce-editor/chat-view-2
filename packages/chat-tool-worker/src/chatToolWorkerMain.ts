@@ -15,10 +15,7 @@ import type {
 import { createAgentToolHost } from './parts/AgentToolHost/AgentToolHost.ts'
 
 interface Rpc {
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 interface RequestState {
@@ -50,29 +47,16 @@ const getSession = (sessionId: string): AgentToolHost => {
 const createRemoteFileSystem = (): AgentFileSystem => {
   const rpc = getParentRpc()
   return {
-    exists: (uri) =>
-      rpc.invoke('ChatToolWorkerHost.exists', uri) as Promise<boolean>,
+    exists: (uri) => rpc.invoke('ChatToolWorkerHost.exists', uri) as Promise<boolean>,
     readDirWithFileTypes: (uri) =>
-      rpc.invoke('ChatToolWorkerHost.readDirWithFileTypes', uri) as Promise<
-        readonly { readonly name: string; readonly type: number }[]
-      >,
-    readFile: (uri) =>
-      rpc.invoke('ChatToolWorkerHost.readFile', uri) as Promise<string>,
-    remove: (uri) =>
-      rpc.invoke('ChatToolWorkerHost.remove', uri) as Promise<void>,
-    writeFile: (uri, content, expectedContent) =>
-      rpc.invoke(
-        'ChatToolWorkerHost.writeFile',
-        uri,
-        content,
-        expectedContent,
-      ) as Promise<void>,
+      rpc.invoke('ChatToolWorkerHost.readDirWithFileTypes', uri) as Promise<readonly { readonly name: string; readonly type: number }[]>,
+    readFile: (uri) => rpc.invoke('ChatToolWorkerHost.readFile', uri) as Promise<string>,
+    remove: (uri) => rpc.invoke('ChatToolWorkerHost.remove', uri) as Promise<void>,
+    writeFile: (uri, content, expectedContent) => rpc.invoke('ChatToolWorkerHost.writeFile', uri, content, expectedContent) as Promise<void>,
   }
 }
 
-const createRemoteCommandExecutor = (
-  workspaceUri?: string,
-): AgentCommandExecutor => ({
+const createRemoteCommandExecutor = (workspaceUri?: string): AgentCommandExecutor => ({
   async execute(command, options) {
     const requestId = `command-${crypto.randomUUID()}`
     const rpc = getParentRpc()
@@ -94,9 +78,7 @@ const createRemoteCommandExecutor = (
   },
 })
 
-const createRemoteExternalToolHost = async (): Promise<
-  AgentExternalToolHost | undefined
-> => {
+const createRemoteExternalToolHost = async (): Promise<AgentExternalToolHost | undefined> => {
   const rpc = getParentRpc()
   const [definitions, instructions] = await Promise.all([
     rpc.invoke('ChatToolWorkerHost.getExternalToolDefinitions'),
@@ -106,16 +88,9 @@ const createRemoteExternalToolHost = async (): Promise<
     return undefined
   }
   return {
-    async execute(
-      call: AgentToolCall,
-      signal?: AbortSignal,
-    ): Promise<AgentToolResult> {
+    async execute(call: AgentToolCall, signal?: AbortSignal): Promise<AgentToolResult> {
       const requestId = `external-${crypto.randomUUID()}`
-      const result = rpc.invoke(
-        'ChatToolWorkerHost.executeExternalTool',
-        requestId,
-        call,
-      ) as Promise<AgentToolResult>
+      const result = rpc.invoke('ChatToolWorkerHost.executeExternalTool', requestId, call) as Promise<AgentToolResult>
       if (!signal) {
         return result
       }
@@ -147,27 +122,16 @@ const createRemoteEditorContextProvider = (): AgentEditorContextProvider => ({
 })
 
 const createRemoteDiagnosticsProvider = (): AgentDiagnosticsProvider => ({
-  getDiagnostics: (uris) =>
-    getParentRpc().invoke('ChatToolWorkerHost.getDiagnostics', uris) as Promise<
-      readonly AgentDiagnostic[]
-    >,
+  getDiagnostics: (uris) => getParentRpc().invoke('ChatToolWorkerHost.getDiagnostics', uris) as Promise<readonly AgentDiagnostic[]>,
 })
 
-const createSession = async (
-  sessionId: string,
-  options: SessionOptions = {},
-): Promise<{ readonly verification: boolean }> => {
+const createSession = async (sessionId: string, options: SessionOptions = {}): Promise<{ readonly verification: boolean }> => {
   if (sessions.has(sessionId)) {
     throw new Error(`Chat tool session already exists: ${sessionId}`)
   }
   const [externalToolHost, capabilities] = await Promise.all([
-    options.computerUseEnabled === false
-      ? undefined
-      : createRemoteExternalToolHost(),
-    getParentRpc().invoke(
-      'ChatToolWorkerHost.getCapabilities',
-      options.workspaceUri,
-    ) as Promise<{
+    options.computerUseEnabled === false ? undefined : createRemoteExternalToolHost(),
+    getParentRpc().invoke('ChatToolWorkerHost.getCapabilities', options.workspaceUri) as Promise<{
       readonly commandExecutor: boolean
       readonly diagnostics?: boolean
       readonly editorContext: boolean
@@ -192,9 +156,7 @@ const createSession = async (
       }),
       workspaceUriProvider: () =>
         options.workspaceUri === undefined
-          ? (getParentRpc().invoke(
-              'ChatToolWorkerHost.getWorkspaceUri',
-            ) as Promise<string>)
+          ? (getParentRpc().invoke('ChatToolWorkerHost.getWorkspaceUri') as Promise<string>)
           : Promise.resolve(options.workspaceUri),
     }),
   )
@@ -214,10 +176,7 @@ const disposeSession = (sessionId: string): void => {
 }
 
 const commandMap = {
-  async 'ChatToolWorker.beginTurn'(
-    sessionId: string,
-    taskId: string,
-  ): Promise<void> {
+  async 'ChatToolWorker.beginTurn'(sessionId: string, taskId: string): Promise<void> {
     await getSession(sessionId).beginTurn(taskId)
   },
   'ChatToolWorker.cancel'(requestId: string): void {
@@ -225,11 +184,7 @@ const commandMap = {
   },
   'ChatToolWorker.createSession': createSession,
   'ChatToolWorker.disposeSession': disposeSession,
-  async 'ChatToolWorker.execute'(
-    sessionId: string,
-    call: AgentToolCall,
-    requestId: string,
-  ) {
+  async 'ChatToolWorker.execute'(sessionId: string, call: AgentToolCall, requestId: string) {
     const controller = new AbortController()
     requests.set(requestId, { controller, sessionId })
     try {

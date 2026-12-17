@@ -1,9 +1,7 @@
 import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 import { runChatAction } from './_ChatCommands.ts'
 
-const prepareChat = async (
-  api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>,
-): Promise<void> => {
+const prepareChat = async (api: Pick<TestApi, 'Command' | 'Main' | 'Settings'>): Promise<void> => {
   await api.Main.closeAllEditors()
   await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
@@ -14,13 +12,7 @@ const prepareChat = async (
 
 export const name = 'chat2.additional.model-selection-closes-popup'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await prepareChat({
     Command,
     Main,

@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.auto-scroll'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.experimentalFocusMode': true,
@@ -18,9 +12,7 @@ export const test: Test = async ({
   await Command.executeExtensionCommand('chat2.show')
   await Command.executeExtensionCommand('chat2.toggleFocusMode')
 
-  await Locator('textarea[name="composer"]').type(
-    'Keep this message at the top',
-  )
+  await Locator('textarea[name="composer"]').type('Keep this message at the top')
   await runChatAction(Command, 'submit')
 
   const messages = Locator('.ChatMessages')

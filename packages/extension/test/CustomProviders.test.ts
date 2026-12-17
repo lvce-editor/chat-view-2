@@ -6,11 +6,7 @@ import {
   parseCustomModelId,
   parseCustomProviders,
 } from '../src/parts/CustomProviders/CustomProviders.ts'
-import {
-  clearProviderApiKey,
-  type ProviderApiKeyHost,
-  setProviderApiKey,
-} from '../src/parts/ProviderApiKeys/ProviderApiKeys.ts'
+import { clearProviderApiKey, type ProviderApiKeyHost, setProviderApiKey } from '../src/parts/ProviderApiKeys/ProviderApiKeys.ts'
 
 test('parses provider settings with defaults for local servers', () => {
   expect(
@@ -95,12 +91,8 @@ test('detects changed API keys without serializing providers', () => {
 
   expect(isSameCustomProviders(undefined, [])).toBe(true)
   expect(isSameCustomProviders([provider], [{ ...provider }])).toBe(true)
-  expect(
-    isSameCustomProviders([provider], [{ ...provider, apiKey: 'new' }]),
-  ).toBe(false)
-  expect(
-    isSameCustomProviders([provider], [{ ...provider, headers: { A: 'b' } }]),
-  ).toBe(false)
+  expect(isSameCustomProviders([provider], [{ ...provider, apiKey: 'new' }])).toBe(false)
+  expect(isSameCustomProviders([provider], [{ ...provider, headers: { A: 'b' } }])).toBe(false)
 })
 
 const createKeyHost = (
@@ -116,12 +108,8 @@ const createKeyHost = (
 } => ({
   deleteSecret: jest.fn<ProviderApiKeyHost['deleteSecret']>(async () => {}),
   getPreference: async () => providers,
-  showQuickInput: jest.fn<ProviderApiKeyHost['showQuickInput']>(
-    async () => ' sk-entered ',
-  ),
-  showQuickPick: jest.fn<ProviderApiKeyHost['showQuickPick']>(
-    async () => 'example',
-  ),
+  showQuickInput: jest.fn<ProviderApiKeyHost['showQuickInput']>(async () => ' sk-entered '),
+  showQuickPick: jest.fn<ProviderApiKeyHost['showQuickPick']>(async () => 'example'),
   storeSecret: jest.fn<ProviderApiKeyHost['storeSecret']>(async () => {}),
 })
 
@@ -145,13 +133,8 @@ test('stores provider API keys only in secret storage', async () => {
     ],
     placeholder: 'Select a model provider',
   })
-  expect(host.storeSecret).toHaveBeenCalledWith(
-    getProviderApiKeySecretName('example'),
-    'sk-entered',
-  )
-  expect(getProviderApiKeySecretName('example')).toBe(
-    'chat2.provider.example.apiKey',
-  )
+  expect(host.storeSecret).toHaveBeenCalledWith(getProviderApiKeySecretName('example'), 'sk-entered')
+  expect(getProviderApiKeySecretName('example')).toBe('chat2.provider.example.apiKey')
 })
 
 test('accepts provider and key arguments and clears empty keys', async () => {
@@ -163,14 +146,8 @@ test('accepts provider and key arguments and clears empty keys', async () => {
 
   expect(host.showQuickPick).not.toHaveBeenCalled()
   expect(host.showQuickInput).not.toHaveBeenCalled()
-  expect(host.storeSecret).toHaveBeenCalledWith(
-    'chat2.provider.ollama.apiKey',
-    'sk-direct',
-  )
-  expect(host.deleteSecret.mock.calls).toEqual([
-    ['chat2.provider.ollama.apiKey'],
-    ['chat2.provider.example.apiKey'],
-  ])
+  expect(host.storeSecret).toHaveBeenCalledWith('chat2.provider.ollama.apiKey', 'sk-direct')
+  expect(host.deleteSecret.mock.calls).toEqual([['chat2.provider.ollama.apiKey'], ['chat2.provider.example.apiKey']])
 })
 
 test('does not store keys for unknown or cancelled providers', async () => {
@@ -178,11 +155,7 @@ test('does not store keys for unknown or cancelled providers', async () => {
   host.showQuickPick.mockResolvedValueOnce(undefined)
 
   await setProviderApiKey({}, host)
-  await expect(
-    setProviderApiKey({ apiKey: 'key', providerId: 'missing' }, host),
-  ).rejects.toThrow('The model provider "missing" is not configured.')
-  await expect(
-    setProviderApiKey({ apiKey: 'key' }, createKeyHost([])),
-  ).rejects.toThrow('No model providers are configured.')
+  await expect(setProviderApiKey({ apiKey: 'key', providerId: 'missing' }, host)).rejects.toThrow('The model provider "missing" is not configured.')
+  await expect(setProviderApiKey({ apiKey: 'key' }, createKeyHost([]))).rejects.toThrow('No model providers are configured.')
   expect(host.storeSecret).not.toHaveBeenCalled()
 })

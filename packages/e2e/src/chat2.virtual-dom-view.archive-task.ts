@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.archive-task'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
@@ -19,10 +13,7 @@ export const test: Test = async ({
   const firstArchiveButton = archiveButtons.nth(0)
   await expect(tasks).toHaveCount(20)
   await expect(archiveButtons).toHaveCount(20)
-  await expect(firstArchiveButton).toHaveAttribute(
-    'aria-label',
-    'Archive Add worker memory usage',
-  )
+  await expect(firstArchiveButton).toHaveAttribute('aria-label', 'Archive Add worker memory usage')
   await expect(firstArchiveButton).toHaveAttribute('title', 'Archive')
   const archiveIcon = firstArchiveButton.locator('.ChatTaskArchiveIcon')
   await expect(archiveIcon).toHaveCount(1)

@@ -2,22 +2,14 @@ import type { Test, TestApi } from '@lvce-editor/test-with-playwright'
 
 const workspace = 'memfs:///chat-quickpick-workspace/'
 
-const prepare = async (
-  api: Pick<
-    TestApi,
-    'Command' | 'FileSystem' | 'Main' | 'Settings' | 'Workspace'
-  >,
-): Promise<void> => {
+const prepare = async (api: Pick<TestApi, 'Command' | 'FileSystem' | 'Main' | 'Settings' | 'Workspace'>): Promise<void> => {
   await api.Main.closeAllEditors()
   await api.Settings.update({
     'chat2.selectedModelId': 'gpt-5.4',
     'chat2.useMockBackend': true,
   })
   await api.FileSystem.mkdir(workspace)
-  await api.FileSystem.writeFile(
-    `${workspace}README.md`,
-    'quickpick file search',
-  )
+  await api.FileSystem.writeFile(`${workspace}README.md`, 'quickpick file search')
   await api.Workspace.setPath(workspace)
   await api.Command.execute('SideBar.show', 'chat2.views.chat', true)
 }
@@ -28,16 +20,7 @@ export const name = 'chat2.additional.quickpick-search-task'
 // producer package; enable it after the lvce-editor consumer update lands.
 export const skip = 1
 
-export const test: Test = async ({
-  Command,
-  expect,
-  FileSystem,
-  Locator,
-  Main,
-  QuickPick,
-  Settings,
-  Workspace,
-}) => {
+export const test: Test = async ({ Command, expect, FileSystem, Locator, Main, QuickPick, Settings, Workspace }) => {
   await prepare({
     Command,
     FileSystem,

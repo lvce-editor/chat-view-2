@@ -4,18 +4,11 @@ import { homedir } from 'node:os'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const getComputerUsePackage = () =>
-  dirname(
-    fileURLToPath(
-      import.meta.resolve('@agent-sh/computer-use-linux/package.json'),
-    ),
-  )
+const getComputerUsePackage = () => dirname(fileURLToPath(import.meta.resolve('@agent-sh/computer-use-linux/package.json')))
 
-const getComputerUseWrapper = () =>
-  join(getComputerUsePackage(), 'npm', 'bin', 'computer-use-linux.js')
+const getComputerUseWrapper = () => join(getComputerUsePackage(), 'npm', 'bin', 'computer-use-linux.js')
 
-const getSkillPath = () =>
-  join(getComputerUsePackage(), 'skills', 'computer-use-linux', 'SKILL.md')
+const getSkillPath = () => join(getComputerUsePackage(), 'skills', 'computer-use-linux', 'SKILL.md')
 const protocolVersion = '2024-11-05'
 const maximumErrorCharacters = 16_000
 const desktopIdRegex = /^[\w.+-]+(?:\.desktop)?$/u
@@ -45,18 +38,9 @@ const nativeToolGuidance = new Map([
     'click',
     'When x/y come from a window-targeted screenshot, pass that same window_id and relative true so the screenshot coordinates are interpreted relative to the window.',
   ],
-  [
-    'press_key',
-    'Do not use keyboard shortcuts to open an installed application; use launch_app instead.',
-  ],
-  [
-    'screenshot',
-    'This returns an image to the model but does not save a file; use save_screenshot when the user requests an output path.',
-  ],
-  [
-    'type_text',
-    'Do not type an application name into a desktop launcher; use launch_app instead.',
-  ],
+  ['press_key', 'Do not use keyboard shortcuts to open an installed application; use launch_app instead.'],
+  ['screenshot', 'This returns an image to the model but does not save a file; use save_screenshot when the user requests an output path.'],
+  ['type_text', 'Do not type an application name into a desktop launcher; use launch_app instead.'],
 ])
 
 /**
@@ -75,8 +59,7 @@ const supplementalTools = [
       additionalProperties: false,
       properties: {
         desktop_id: {
-          description:
-            'Desktop file id without a path, for example "google-chrome".',
+          description: 'Desktop file id without a path, for example "google-chrome".',
           minLength: 1,
           type: 'string',
         },
@@ -106,8 +89,7 @@ const supplementalTools = [
         max_width: { minimum: 1, type: 'integer' },
         overwrite: { default: false, type: 'boolean' },
         path: {
-          description:
-            'Absolute output path inside the current user home directory.',
+          description: 'Absolute output path inside the current user home directory.',
           minLength: 1,
           type: 'string',
         },
@@ -131,15 +113,11 @@ const supplementalTools = [
  * @returns {Record<string, unknown>}
  */
 const addNativeToolGuidance = (tool) => {
-  const guidance =
-    typeof tool.name === 'string' ? nativeToolGuidance.get(tool.name) : ''
+  const guidance = typeof tool.name === 'string' ? nativeToolGuidance.get(tool.name) : ''
   if (!guidance) {
     return tool
   }
-  const description =
-    typeof tool.description === 'string' && tool.description
-      ? `${tool.description} `
-      : ''
+  const description = typeof tool.description === 'string' && tool.description ? `${tool.description} ` : ''
   return {
     ...tool,
     description: `${description}${guidance}`,
@@ -152,19 +130,9 @@ const addNativeToolGuidance = (tool) => {
  */
 export const addSupplementalTools = (tools) => {
   const names = new Set(
-    tools.flatMap((tool) =>
-      tool &&
-      typeof tool === 'object' &&
-      'name' in tool &&
-      typeof tool.name === 'string'
-        ? [tool.name]
-        : [],
-    ),
+    tools.flatMap((tool) => (tool && typeof tool === 'object' && 'name' in tool && typeof tool.name === 'string' ? [tool.name] : [])),
   )
-  return [
-    ...supplementalTools.filter((tool) => !names.has(tool.name)),
-    ...tools.map(addNativeToolGuidance),
-  ]
+  return [...supplementalTools.filter((tool) => !names.has(tool.name)), ...tools.map(addNativeToolGuidance)]
 }
 
 /** @param {string} text */
@@ -176,22 +144,19 @@ const textResult = (text) => ({
  * @param {unknown} value
  * @returns {value is Record<string, unknown>}
  */
-const isRecord = (value) =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+const isRecord = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
 /**
  * @param {unknown} value
  * @returns {value is { data: string, mimeType?: unknown, type: 'image' }}
  */
-const isImageContent = (value) =>
-  isRecord(value) && value.type === 'image' && typeof value.data === 'string'
+const isImageContent = (value) => isRecord(value) && value.type === 'image' && typeof value.data === 'string'
 
 /**
  * @param {unknown} value
  * @returns {value is { text: string }}
  */
-const isTextContent = (value) =>
-  isRecord(value) && typeof value.text === 'string'
+const isTextContent = (value) => isRecord(value) && typeof value.text === 'string'
 
 /**
  * @param {unknown} value
@@ -276,16 +241,11 @@ const defaultRunXdotool = (arguments_) => {
  * @param {Record<string, unknown>} arguments_
  * @param {(desktopId: string, uris: string[]) => Promise<void>} [launch]
  */
-export const launchApplication = async (
-  arguments_,
-  launch = defaultLaunchApplication,
-) => {
+export const launchApplication = async (arguments_, launch = defaultLaunchApplication) => {
   const desktopId = validateDesktopId(arguments_.desktop_id)
   const uris = validateUris(arguments_.uris)
   await launch(desktopId, uris)
-  return textResult(
-    `Launched desktop application ${desktopId}${uris.length > 0 ? ` with ${uris.join(', ')}` : ''}.`,
-  )
+  return textResult(`Launched desktop application ${desktopId}${uris.length > 0 ? ` with ${uris.join(', ')}` : ''}.`)
 }
 
 /**
@@ -333,18 +293,14 @@ const getWindowList = (value) => {
  * @param {{ listWindows: () => Promise<unknown>, run?: (arguments_: string[]) => Promise<void> }} dependencies
  * @returns {Promise<undefined | ReturnType<typeof textResult>>}
  */
-export const clickWithXdotool = async (
-  arguments_,
-  { listWindows, run = defaultRunXdotool },
-) => {
+export const clickWithXdotool = async (arguments_, { listWindows, run = defaultRunXdotool }) => {
   if (arguments_.x === undefined || arguments_.y === undefined) {
     return undefined
   }
   const x = validateCoordinate(arguments_.x, 'x')
   const y = validateCoordinate(arguments_.y, 'y')
   const windowId = validateOptionalInteger(arguments_.window_id, 'window_id')
-  const clickCount =
-    validateOptionalInteger(arguments_.click_count, 'click_count') || 1
+  const clickCount = validateOptionalInteger(arguments_.click_count, 'click_count') || 1
   const button = arguments_.button ?? 'left'
   if (typeof button !== 'string' || !xdotoolButtonNumbers.has(button)) {
     return undefined
@@ -354,10 +310,7 @@ export const clickWithXdotool = async (
   if (windows.length === 0) {
     return undefined
   }
-  const window =
-    windowId === undefined
-      ? undefined
-      : windows.find((item) => isRecord(item) && item.window_id === windowId)
+  const window = windowId === undefined ? undefined : windows.find((item) => isRecord(item) && item.window_id === windowId)
   if (windowId !== undefined && !isRecord(window)) {
     throw new Error(`Computer-use window ${windowId} was not found`)
   }
@@ -365,10 +318,8 @@ export const clickWithXdotool = async (
   if (arguments_.relative === true && !bounds) {
     throw new Error('A window_id is required for a relative click')
   }
-  const absoluteX =
-    x + (bounds ? validateCoordinate(bounds.x, 'window bounds x') : 0)
-  const absoluteY =
-    y + (bounds ? validateCoordinate(bounds.y, 'window bounds y') : 0)
+  const absoluteX = x + (bounds ? validateCoordinate(bounds.x, 'window bounds x') : 0)
+  const absoluteY = y + (bounds ? validateCoordinate(bounds.y, 'window bounds y') : 0)
   const commandArguments = []
   if (windowId !== undefined) {
     commandArguments.push('windowactivate', '--sync', `${windowId}`)
@@ -391,28 +342,19 @@ export const clickWithXdotool = async (
     }
     throw error
   }
-  return textResult(
-    `Clicked ${button} at desktop coordinates ${absoluteX},${absoluteY} using the X11 input backend.`,
-  )
+  return textResult(`Clicked ${button} at desktop coordinates ${absoluteX},${absoluteY} using the X11 input backend.`)
 }
 
 /** @param {Record<string, unknown>} arguments_ */
 const getScreenshotArguments = (arguments_) =>
-  Object.fromEntries(
-    Object.entries(arguments_).filter(
-      ([name, value]) =>
-        screenshotArgumentNames.has(name) && value !== undefined,
-    ),
-  )
+  Object.fromEntries(Object.entries(arguments_).filter(([name, value]) => screenshotArgumentNames.has(name) && value !== undefined))
 
 /** @param {unknown} value */
 const getScreenshotImage = (value) => {
   if (!isRecord(value)) {
     throw new Error('Computer-use screenshot returned an invalid result')
   }
-  const content = /** @type {unknown[]} */ (
-    Array.isArray(value.content) ? value.content : []
-  )
+  const content = /** @type {unknown[]} */ (Array.isArray(value.content) ? value.content : [])
   const image = content.find(isImageContent)
   if (!image) {
     const detail = content
@@ -432,23 +374,14 @@ const getScreenshotImage = (value) => {
  * @param {unknown} requestedPath
  * @param {string} [homeDirectory]
  */
-export const resolveScreenshotPath = (
-  requestedPath,
-  homeDirectory = process.env.HOME || homedir(),
-) => {
+export const resolveScreenshotPath = (requestedPath, homeDirectory = process.env.HOME || homedir()) => {
   if (typeof requestedPath !== 'string' || !isAbsolute(requestedPath)) {
     throw new TypeError('Screenshot path must be absolute')
   }
   const resolvedHome = resolve(homeDirectory)
   const resolvedPath = resolve(requestedPath)
   const relativePath = relative(resolvedHome, resolvedPath)
-  if (
-    !relativePath ||
-    relativePath === '..' ||
-    relativePath.startsWith('../') ||
-    relativePath.startsWith('..\\') ||
-    isAbsolute(relativePath)
-  ) {
+  if (!relativePath || relativePath === '..' || relativePath.startsWith('../') || relativePath.startsWith('..\\') || isAbsolute(relativePath)) {
     throw new Error('Screenshot path must stay inside the current user home')
   }
   return resolvedPath
@@ -462,18 +395,12 @@ export const resolveScreenshotPath = (
 export const saveScreenshotImage = async (
   value,
   requestedPath,
-  {
-    homeDirectory = process.env.HOME || homedir(),
-    overwrite = false,
-    write = writeFile,
-  } = {},
+  { homeDirectory = process.env.HOME || homedir(), overwrite = false, write = writeFile } = {},
 ) => {
   const path = resolveScreenshotPath(requestedPath, homeDirectory)
   const { bytes, mimeType } = getScreenshotImage(value)
   await write(path, bytes, { flag: overwrite ? 'w' : 'wx' })
-  return textResult(
-    `Saved ${mimeType} screenshot to ${path} (${bytes.length} bytes).`,
-  )
+  return textResult(`Saved ${mimeType} screenshot to ${path} (${bytes.length} bytes).`)
 }
 
 /**
@@ -498,9 +425,7 @@ class ComputerUseMcpClient {
 
   /** @param {string} chunk */
   appendError(chunk) {
-    this.errorOutput = `${this.errorOutput}${chunk}`.slice(
-      -maximumErrorCharacters,
-    )
+    this.errorOutput = `${this.errorOutput}${chunk}`.slice(-maximumErrorCharacters)
   }
 
   /** @param {unknown} error */
@@ -531,10 +456,7 @@ class ComputerUseMcpClient {
     }
     this.pending.delete(message.id)
     if ('error' in message && message.error) {
-      const detail =
-        typeof message.error.message === 'string'
-          ? message.error.message
-          : JSON.stringify(message.error)
+      const detail = typeof message.error.message === 'string' ? message.error.message : JSON.stringify(message.error)
       request.reject(new Error(detail))
       return
     }
@@ -578,9 +500,7 @@ class ComputerUseMcpClient {
       reject(error)
       return promise
     }
-    child.stdin.write(
-      `${JSON.stringify({ id, jsonrpc: '2.0', method, params })}\n`,
-    )
+    child.stdin.write(`${JSON.stringify({ id, jsonrpc: '2.0', method, params })}\n`)
     return promise
   }
 
@@ -615,11 +535,7 @@ class ComputerUseMcpClient {
       this.child = undefined
       this.connectPromise = undefined
       const detail = this.errorOutput.trim()
-      this.failPending(
-        new Error(
-          `Computer-use MCP server exited (${signal ?? code ?? 'unknown'})${detail ? `: ${detail}` : ''}`,
-        ),
-      )
+      this.failPending(new Error(`Computer-use MCP server exited (${signal ?? code ?? 'unknown'})${detail ? `: ${detail}` : ''}`))
     })
     await this.sendRequest('initialize', {
       capabilities: {},
@@ -666,11 +582,7 @@ const callTool = async (name, arguments_) => {
   if (typeof name !== 'string' || !name) {
     throw new TypeError('Computer-use tool name must be a non-empty string')
   }
-  if (
-    !arguments_ ||
-    typeof arguments_ !== 'object' ||
-    Array.isArray(arguments_)
-  ) {
+  if (!arguments_ || typeof arguments_ !== 'object' || Array.isArray(arguments_)) {
     throw new TypeError('Computer-use tool arguments must be an object')
   }
   const toolArguments = /** @type {Record<string, unknown>} */ (arguments_)
@@ -688,8 +600,7 @@ const callTool = async (name, arguments_) => {
   }
   if (name === 'click') {
     const result = await clickWithXdotool(toolArguments, {
-      listWindows: () =>
-        client.request('tools/call', { arguments: {}, name: 'list_windows' }),
+      listWindows: () => client.request('tools/call', { arguments: {}, name: 'list_windows' }),
     })
     if (result) {
       return result

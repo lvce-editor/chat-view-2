@@ -5,14 +5,9 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import {
-  createNodeCommandExecutor,
-  isNodeRuntime,
-} from '../src/parts/NodeCommandExecutor/NodeCommandExecutor.ts'
+import { createNodeCommandExecutor, isNodeRuntime } from '../src/parts/NodeCommandExecutor/NodeCommandExecutor.ts'
 
-const createExecutor = (
-  getWorkspaceFolder: () => Promise<string>,
-): NonNullable<ReturnType<typeof createNodeCommandExecutor>> => {
+const createExecutor = (getWorkspaceFolder: () => Promise<string>): NonNullable<ReturnType<typeof createNodeCommandExecutor>> => {
   const executor = createNodeCommandExecutor({
     getWorkspaceFolder,
     runtime: process,
@@ -32,12 +27,9 @@ const runtimeCases: readonly (readonly [unknown, boolean])[] = [
   [{ versions: { node: '24.0.0' } }, true],
 ]
 
-test.each(runtimeCases)(
-  'detects whether the runtime is Node',
-  (runtime, expected) => {
-    expect(isNodeRuntime(runtime)).toBe(expected)
-  },
-)
+test.each(runtimeCases)('detects whether the runtime is Node', (runtime, expected) => {
+  expect(isNodeRuntime(runtime)).toBe(expected)
+})
 
 test('does not create a command executor for the web platform', () => {
   expect(createNodeCommandExecutor({ runtime: null })).toBeUndefined()
@@ -54,9 +46,7 @@ test('runs Bash commands from a file URI workspace', async () => {
     })
 
     expect(result).toEqual({ exitCode: 0, output: basename(workspace) })
-    const definitions = (
-      await createAgentToolHost({ commandExecutor: executor }).getDefinitions()
-    ).map((definition) => definition.name)
+    const definitions = (await createAgentToolHost({ commandExecutor: executor }).getDefinitions()).map((definition) => definition.name)
     expect(definitions).toContain('run_command')
   } finally {
     await rm(workspace, { recursive: true })
@@ -114,14 +104,11 @@ test('a command that ignores termination still stops within its timeout', async 
     return
   }
   const executor = createExecutor(async () => process.cwd())
-  const result = await executor.execute(
-    `trap '' TERM; while true; do :; done`,
-    {
-      onOutput() {},
-      outputLimit: 1024,
-      timeoutMs: 100,
-    },
-  )
+  const result = await executor.execute(`trap '' TERM; while true; do :; done`, {
+    onOutput() {},
+    outputLimit: 1024,
+    timeoutMs: 100,
+  })
   expect(result.exitCode).toBe(124)
 })
 
@@ -149,14 +136,11 @@ test('kills its running command when the command process exits', async () => {
     throw new Error('Expected a Node command executor')
   }
   const started = Promise.withResolvers<void>()
-  const result = executor.execute(
-    `trap '' TERM; echo ready; while true; do :; done`,
-    {
-      onOutput: () => started.resolve(),
-      outputLimit: 1024,
-      timeoutMs: 5000,
-    },
-  )
+  const result = executor.execute(`trap '' TERM; echo ready; while true; do :; done`, {
+    onOutput: () => started.resolve(),
+    outputLimit: 1024,
+    timeoutMs: 5000,
+  })
   await started.promise
   exit?.()
   expect((await result).exitCode).not.toBe(0)
