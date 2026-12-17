@@ -1,7 +1,4 @@
-import type {
-  AgentFileSystem,
-  AgentToolCall,
-} from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
+import type { AgentFileSystem, AgentToolCall } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import { expect, jest, test } from '@jest/globals'
 import { createAgentToolHost } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import { createResponsesBackend } from '../src/parts/ResponsesBackend/ResponsesBackend.ts'
@@ -9,9 +6,7 @@ import { createResponsesBackend } from '../src/parts/ResponsesBackend/ResponsesB
 test('missing backend configuration cannot look like a successful chat', async () => {
   const fetch = jest.fn<typeof globalThis.fetch>()
   const backend = createResponsesBackend({ baseUrl: '', fetch })
-  await expect(backend.listModels()).rejects.toThrow(
-    'backend is not configured',
-  )
+  await expect(backend.listModels()).rejects.toThrow('backend is not configured')
   expect(fetch).not.toHaveBeenCalled()
 })
 
@@ -94,8 +89,7 @@ test('concurrent conversations keep separate tool sessions and original workspac
       hosts.push(task)
       return createAgentToolHost({
         fileSystem: emptyFileSystem,
-        workspaceUriProvider: async (): Promise<string> =>
-          task.workspaceUri || '',
+        workspaceUriProvider: async (): Promise<string> => task.workspaceUri || '',
       })
     },
     store: createMemoryTaskStore(),
@@ -112,11 +106,7 @@ test('concurrent conversations keep separate tool sessions and original workspac
   expect(first.workspaceUri).toBe('memfs:///first/')
   expect(second.workspaceUri).toBe('memfs:///second/')
   await api.sendMessage(first, 'follow-up')
-  expect(hosts.map((task) => task.workspaceUri)).toEqual([
-    'memfs:///first/',
-    'memfs:///second/',
-    'memfs:///first/',
-  ])
+  expect(hosts.map((task) => task.workspaceUri)).toEqual(['memfs:///first/', 'memfs:///second/', 'memfs:///first/'])
   expect(hosts[0].id).not.toBe(hosts[1].id)
 })
 
@@ -186,11 +176,7 @@ test('stopping after an edit keeps the file and records stopped status and chang
       }
       started.resolve()
       return new Promise((_resolve, reject) => {
-        options.signal?.addEventListener(
-          'abort',
-          () => reject(options.signal?.reason),
-          { once: true },
-        )
+        options.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true })
       })
     },
   }
@@ -255,22 +241,17 @@ test('an explicit continuation after interruption starts a fresh response chain 
     store,
     toolHost: createAgentToolHost(),
   })
-  const resumed = await api.sendMessage(
-    task,
-    'Continue with the existing edits',
-  )
+  const resumed = await api.sendMessage(task, 'Continue with the existing edits')
   expect(resumed.status).toBe('completed')
   expect(resumed.workspaceUri).toBe(task.workspaceUri)
   const request = runStep.mock.calls[0]?.[0]
-  expect(request?.previousResponseId).toBeUndefined()
-  expect(request?.input).toEqual([
+  expect(request.previousResponseId).toBeUndefined()
+  expect(request.input).toEqual([
     expect.objectContaining({
       content: expect.stringContaining('Original request'),
     }),
   ])
-  expect(
-    resumed.events.filter((event) => event.type === 'user-message'),
-  ).toHaveLength(2)
+  expect(resumed.events.filter((event) => event.type === 'user-message')).toHaveLength(2)
 })
 
 test('recovery cannot overwrite a turn that completed after the initial read', async () => {

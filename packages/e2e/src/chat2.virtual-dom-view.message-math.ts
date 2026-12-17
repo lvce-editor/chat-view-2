@@ -3,20 +3,12 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.message-math'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
 
-  await Locator('textarea[name="composer"]').type(
-    'Prime: \\(2^{136,279,841}-1\\)\n\nDisplay: \\[\\frac{1}{2}\\]\n\n```tex\n$x^2$\n```',
-  )
+  await Locator('textarea[name="composer"]').type('Prime: \\(2^{136,279,841}-1\\)\n\nDisplay: \\[\\frac{1}{2}\\]\n\n```tex\n$x^2$\n```')
   await runChatAction(Command, 'submit')
 
   const math = Locator('.ChatMessageUser .katex')

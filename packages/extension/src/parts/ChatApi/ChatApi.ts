@@ -1,12 +1,5 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
-export type ChatTaskStatus =
-  | 'completed'
-  | 'failed'
-  | 'idle'
-  | 'running'
-  | 'stopping'
-  | 'stopped'
-  | 'interrupted'
+export type ChatTaskStatus = 'completed' | 'failed' | 'idle' | 'running' | 'stopping' | 'stopped' | 'interrupted'
 
 export interface ChatModel {
   readonly available: boolean
@@ -74,13 +67,7 @@ export interface ChatStatusEvent extends ChatTaskEventBase {
   readonly type: 'status'
 }
 
-export type ChatTaskEvent =
-  | ChatActivityEvent
-  | ChatAssistantMessageEvent
-  | ChatChangesEvent
-  | ChatErrorEvent
-  | ChatStatusEvent
-  | ChatUserMessageEvent
+export type ChatTaskEvent = ChatActivityEvent | ChatAssistantMessageEvent | ChatChangesEvent | ChatErrorEvent | ChatStatusEvent | ChatUserMessageEvent
 
 export interface ChatTraceTextContent {
   readonly text: string
@@ -126,12 +113,9 @@ export interface ChatTraceCustomMessage {
   readonly timestamp: number
 }
 
-export type ChatTraceMessage = (
-  | ChatTraceAssistantMessage
-  | ChatTraceCustomMessage
-  | ChatTraceToolResultMessage
-  | ChatTraceUserMessage
-) & { readonly agent?: { readonly id: string; readonly name: string } }
+export type ChatTraceMessage = (ChatTraceAssistantMessage | ChatTraceCustomMessage | ChatTraceToolResultMessage | ChatTraceUserMessage) & {
+  readonly agent?: { readonly id: string; readonly name: string }
+}
 
 export interface ChatTokenUsage {
   readonly inputTokens: number
@@ -151,9 +135,7 @@ export interface ChatAllowance {
 
 export interface ChatTask {
   readonly archived?: boolean
-  readonly contextUsage?:
-    | (ChatTokenUsage & { readonly modelId: string })
-    | undefined
+  readonly contextUsage?: (ChatTokenUsage & { readonly modelId: string }) | undefined
   readonly createdAt: string
   readonly events: readonly ChatTaskEvent[]
   readonly id: string
@@ -180,30 +162,13 @@ export interface ChatRunOptions {
 
 export interface ChatApi {
   readonly archiveTask: (id: string) => Promise<void>
-  readonly createTask: (
-    message: string,
-    modelId: string,
-    options?: ChatRunOptions,
-  ) => Promise<ChatTask>
-  readonly getAllowance?: (
-    modelId: string,
-  ) => Promise<ChatAllowance | undefined>
+  readonly createTask: (message: string, modelId: string, options?: ChatRunOptions) => Promise<ChatTask>
+  readonly getAllowance?: (modelId: string) => Promise<ChatAllowance | undefined>
   readonly getTask: (id: string) => Promise<ChatTask | undefined>
   readonly listModels: () => Promise<readonly ChatModel[]>
   readonly listTasks: (limit: number) => Promise<readonly ChatTask[]>
-  readonly renameTask: (
-    id: string,
-    title: string,
-  ) => Promise<ChatTask | undefined>
+  readonly renameTask: (id: string, title: string) => Promise<ChatTask | undefined>
   readonly revertTask: (task: ChatTask) => Promise<ChatTask>
-  readonly sendMessage: (
-    task: ChatTask,
-    message: string,
-    options?: ChatRunOptions,
-  ) => Promise<ChatTask>
-  readonly steer: (
-    taskId: string,
-    message: string,
-    attachments?: readonly ChatImageAttachment[],
-  ) => Promise<void>
+  readonly sendMessage: (task: ChatTask, message: string, options?: ChatRunOptions) => Promise<ChatTask>
+  readonly steer: (taskId: string, message: string, attachments?: readonly ChatImageAttachment[]) => Promise<void>
 }

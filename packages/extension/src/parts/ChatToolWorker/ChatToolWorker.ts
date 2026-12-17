@@ -10,33 +10,16 @@ import type {
   ChatChangedFile,
   TypeScriptExecutionResult,
 } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
-import {
-  createRpc,
-  exists,
-  getActiveEditor,
-  getDiagnostics,
-  getWorkspaceUri,
-  readDirWithFileTypes,
-  remove,
-} from '@lvce-editor/api'
+import { createRpc, exists, getActiveEditor, getDiagnostics, getWorkspaceUri, readDirWithFileTypes, remove } from '@lvce-editor/api'
 import { getDefaultComputerUseToolHost } from '../ComputerUseToolHost/ComputerUseToolHost.ts'
-import {
-  getCommandExecutor,
-  hasCommandExecutor,
-} from '../NodeCommandExecutor/DesktopCommandExecutor.ts'
+import { getCommandExecutor, hasCommandExecutor } from '../NodeCommandExecutor/DesktopCommandExecutor.ts'
 import { executeTypeScript } from '../TypeScriptEvaluationWorker/TypeScriptEvaluationWorker.ts'
-import {
-  getWorkspaceDiagnostics,
-  hasWorkspaceDiagnostics,
-} from './WorkspaceDiagnostics.ts'
+import { getWorkspaceDiagnostics, hasWorkspaceDiagnostics } from './WorkspaceDiagnostics.ts'
 import { readWorkspaceFile, writeWorkspaceFile } from './WorkspaceFiles.ts'
 
 interface Rpc {
   readonly dispose: () => Promise<void> | void
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 interface CommandOptions {
@@ -60,15 +43,8 @@ const getRpc = (): Promise<Rpc> => {
       'ChatToolWorkerHost.cancelCommand'(requestId: string): void {
         commandRequests.get(requestId)?.abort()
       },
-      async 'ChatToolWorkerHost.executeCommand'(
-        requestId: string,
-        command: string,
-        options: CommandOptions,
-        workspaceUri?: string,
-      ) {
-        const executor = await getCommandExecutor(
-          workspaceUri ?? (await getWorkspaceUri()),
-        )
+      async 'ChatToolWorkerHost.executeCommand'(requestId: string, command: string, options: CommandOptions, workspaceUri?: string) {
+        const executor = await getCommandExecutor(workspaceUri ?? (await getWorkspaceUri()))
         const controller = new AbortController()
         commandRequests.set(requestId, controller)
         try {
@@ -81,29 +57,19 @@ const getRpc = (): Promise<Rpc> => {
           commandRequests.delete(requestId)
         }
       },
-      async 'ChatToolWorkerHost.executeExternalTool'(
-        _requestId: string,
-        call: AgentToolCall,
-      ): Promise<AgentToolResult> {
+      async 'ChatToolWorkerHost.executeExternalTool'(_requestId: string, call: AgentToolCall): Promise<AgentToolResult> {
         const host = await getDefaultComputerUseToolHost()
         if (!host) {
           return { content: 'Computer use is unavailable', isError: true }
         }
         return host.execute(call)
       },
-      async 'ChatToolWorkerHost.executeTypeScript'(
-        code: string,
-      ): Promise<TypeScriptExecutionResult> {
+      async 'ChatToolWorkerHost.executeTypeScript'(code: string): Promise<TypeScriptExecutionResult> {
         return executeTypeScript(code)
       },
       'ChatToolWorkerHost.exists': exists,
-      async 'ChatToolWorkerHost.getCapabilities'(
-        workspaceUri?: string,
-      ): Promise<Capabilities> {
-        const [commandExecutor, diagnostics] = await Promise.all([
-          hasCommandExecutor(workspaceUri),
-          hasWorkspaceDiagnostics(),
-        ])
+      async 'ChatToolWorkerHost.getCapabilities'(workspaceUri?: string): Promise<Capabilities> {
+        const [commandExecutor, diagnostics] = await Promise.all([hasCommandExecutor(workspaceUri), hasWorkspaceDiagnostics()])
         return {
           commandExecutor,
           diagnostics,
@@ -120,19 +86,14 @@ const getRpc = (): Promise<Rpc> => {
         return {
           activeFile: editor.uri,
           diagnostics: diagnostics.map(
-            (diagnostic) =>
-              `${diagnostic.uri || editor.uri}:${diagnostic.rowIndex + 1}:${diagnostic.columnIndex + 1}: ${diagnostic.message}`,
+            (diagnostic) => `${diagnostic.uri || editor.uri}:${diagnostic.rowIndex + 1}:${diagnostic.columnIndex + 1}: ${diagnostic.message}`,
           ),
         }
       },
-      async 'ChatToolWorkerHost.getExternalToolDefinitions'(): Promise<
-        readonly AgentToolDefinition[] | undefined
-      > {
+      async 'ChatToolWorkerHost.getExternalToolDefinitions'(): Promise<readonly AgentToolDefinition[] | undefined> {
         return (await getDefaultComputerUseToolHost())?.getDefinitions()
       },
-      async 'ChatToolWorkerHost.getExternalToolInstructions'(): Promise<
-        string | undefined
-      > {
+      async 'ChatToolWorkerHost.getExternalToolInstructions'(): Promise<string | undefined> {
         return (await getDefaultComputerUseToolHost())?.getInstructions()
       },
       'ChatToolWorkerHost.getWorkspaceUri': getWorkspaceUri,
@@ -148,14 +109,9 @@ const getRpc = (): Promise<Rpc> => {
 
 const createRequestId = (): string => `chat-tool-${crypto.randomUUID()}`
 
-const invoke = <T>(method: string, ...params: readonly unknown[]): Promise<T> =>
-  getRpc().then((rpc) => rpc.invoke(method, ...params) as Promise<T>)
+const invoke = <T>(method: string, ...params: readonly unknown[]): Promise<T> => getRpc().then((rpc) => rpc.invoke(method, ...params) as Promise<T>)
 
-const invokeCancellable = <T>(
-  method: string,
-  signal: AbortSignal | undefined,
-  ...params: readonly unknown[]
-): Promise<T> => {
+const invokeCancellable = <T>(method: string, signal: AbortSignal | undefined, ...params: readonly unknown[]): Promise<T> => {
   const requestId = createRequestId()
   const request = invoke<T>(method, ...params, requestId)
   if (!signal) {
@@ -185,15 +141,11 @@ export const createRemoteAgentToolHost = async (
   computerUseEnabled?: boolean,
 ): Promise<RemoteAgentToolHost> => {
   const sessionId = `session-${crypto.randomUUID()}`
-  const capabilities = await invoke<{ readonly verification: boolean }>(
-    'ChatToolWorker.createSession',
-    sessionId,
-    {
-      ...(computerUseEnabled !== undefined && { computerUseEnabled }),
-      ...(fileSystemAccess && { fileSystemAccess }),
-      ...(workspaceUri !== undefined && { workspaceUri }),
-    },
-  )
+  const capabilities = await invoke<{ readonly verification: boolean }>('ChatToolWorker.createSession', sessionId, {
+    ...(computerUseEnabled !== undefined && { computerUseEnabled }),
+    ...(fileSystemAccess && { fileSystemAccess }),
+    ...(workspaceUri !== undefined && { workspaceUri }),
+  })
   return {
     async beginTurn(taskId) {
       await invoke('ChatToolWorker.beginTurn', sessionId, taskId)
@@ -202,12 +154,7 @@ export const createRemoteAgentToolHost = async (
       await invoke('ChatToolWorker.disposeSession', sessionId)
     },
     async execute(call, signal) {
-      return invokeCancellable<AgentToolResult>(
-        'ChatToolWorker.execute',
-        signal,
-        sessionId,
-        call,
-      )
+      return invokeCancellable<AgentToolResult>('ChatToolWorker.execute', signal, sessionId, call)
     },
     async getChangedFiles(): Promise<readonly ChatChangedFile[]> {
       return invoke('ChatToolWorker.getChangedFiles', sessionId)
@@ -222,14 +169,8 @@ export const createRemoteAgentToolHost = async (
       return invoke('ChatToolWorker.revert', sessionId)
     },
     ...(capabilities.verification && {
-      async verifyChanges(
-        signal?: AbortSignal,
-      ): Promise<AgentVerificationResult> {
-        return invokeCancellable<AgentVerificationResult>(
-          'ChatToolWorker.verifyChanges',
-          signal,
-          sessionId,
-        )
+      async verifyChanges(signal?: AbortSignal): Promise<AgentVerificationResult> {
+        return invokeCancellable<AgentVerificationResult>('ChatToolWorker.verifyChanges', signal, sessionId)
       },
     }),
   }

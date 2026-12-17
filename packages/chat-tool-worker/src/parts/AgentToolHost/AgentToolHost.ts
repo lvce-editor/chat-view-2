@@ -15,16 +15,10 @@ export interface AgentFileSystemEntry {
 
 export interface AgentFileSystem {
   readonly exists: (uri: string) => Promise<boolean>
-  readonly readDirWithFileTypes: (
-    uri: string,
-  ) => Promise<readonly AgentFileSystemEntry[]>
+  readonly readDirWithFileTypes: (uri: string) => Promise<readonly AgentFileSystemEntry[]>
   readonly readFile: (uri: string) => Promise<string>
   readonly remove: (uri: string) => Promise<void>
-  readonly writeFile: (
-    uri: string,
-    content: string,
-    expectedContent?: string,
-  ) => Promise<void>
+  readonly writeFile: (uri: string, content: string, expectedContent?: string) => Promise<void>
 }
 import definitions from './AgentToolDefinitions.json' with { type: 'json' }
 import { withFileMutation } from './FileMutation.ts'
@@ -66,10 +60,7 @@ export type TypeScriptExecutionResult =
     }
 
 export interface AgentExternalToolHost {
-  readonly execute: (
-    call: AgentToolCall,
-    signal?: AbortSignal,
-  ) => Promise<AgentToolResult>
+  readonly execute: (call: AgentToolCall, signal?: AbortSignal) => Promise<AgentToolResult>
   readonly getDefinitions: () => readonly AgentToolDefinition[]
   readonly getInstructions: () => string
 }
@@ -87,10 +78,7 @@ export interface AgentCommandResult {
 }
 
 export interface AgentCommandExecutor {
-  readonly execute: (
-    command: string,
-    options: AgentCommandOptions,
-  ) => Promise<AgentCommandResult>
+  readonly execute: (command: string, options: AgentCommandOptions) => Promise<AgentCommandResult>
 }
 
 export interface AgentEditorContext {
@@ -115,9 +103,7 @@ export interface AgentDiagnostic {
 export interface AgentDiagnosticsProvider {
   // Runs the editor's diagnostic providers for the given absolute uris, or for
   // all open editors when uris is omitted.
-  readonly getDiagnostics: (
-    uris?: readonly string[],
-  ) => Promise<readonly AgentDiagnostic[]>
+  readonly getDiagnostics: (uris?: readonly string[]) => Promise<readonly AgentDiagnostic[]>
 }
 
 export interface AgentVerificationResult {
@@ -129,7 +115,8 @@ export interface AgentVerificationResult {
 export interface AgentFileSystemAccess {
   readonly allowRead: boolean
   readonly allowWrite: boolean
-  readonly root: '.'
+  // Only '.' is supported; options come from the caller at runtime, so other roots are rejected.
+  readonly root: string
 }
 
 export interface AgentToolHostOptions {
@@ -139,30 +126,19 @@ export interface AgentToolHostOptions {
   readonly externalToolHost?: AgentExternalToolHost
   readonly fileSystem?: AgentFileSystem
   readonly fileSystemAccess?: AgentFileSystemAccess
-  readonly typeScriptExecutor?: (
-    code: string,
-  ) => Promise<TypeScriptExecutionResult>
+  readonly typeScriptExecutor?: (code: string) => Promise<TypeScriptExecutionResult>
   readonly workspaceUriProvider?: () => Promise<string>
 }
 
 export interface AgentToolHost {
   readonly beginTurn: (taskId: string) => void | Promise<void>
   readonly dispose?: () => Promise<void> | void
-  readonly execute: (
-    call: AgentToolCall,
-    signal?: AbortSignal,
-  ) => Promise<AgentToolResult>
-  readonly getChangedFiles: () =>
-    | readonly ChatChangedFile[]
-    | Promise<readonly ChatChangedFile[]>
-  readonly getDefinitions: () =>
-    | readonly AgentToolDefinition[]
-    | Promise<readonly AgentToolDefinition[]>
+  readonly execute: (call: AgentToolCall, signal?: AbortSignal) => Promise<AgentToolResult>
+  readonly getChangedFiles: () => readonly ChatChangedFile[] | Promise<readonly ChatChangedFile[]>
+  readonly getDefinitions: () => readonly AgentToolDefinition[] | Promise<readonly AgentToolDefinition[]>
   readonly getWorkspaceContext: () => Promise<string>
   readonly revert: () => Promise<readonly ChatChangedFile[]>
-  readonly verifyChanges?: (
-    signal?: AbortSignal,
-  ) => Promise<AgentVerificationResult>
+  readonly verifyChanges?: (signal?: AbortSignal) => Promise<AgentVerificationResult>
 }
 
 interface FileSnapshot {
@@ -190,19 +166,8 @@ const fileType = 7
 const symlinkTypes = new Set([9, 10, 11])
 const maximumFileCharacters = 256_000
 const maximumFilesToSearch = 500
-const ignoredDirectories = new Set([
-  '.git',
-  '.hg',
-  '.svn',
-  'coverage',
-  'dist',
-  'node_modules',
-])
-const readToolNames = new Set([
-  'get_workspace_uri',
-  'read_file',
-  'search_workspace',
-])
+const ignoredDirectories = new Set(['.git', '.hg', '.svn', 'coverage', 'dist', 'node_modules'])
+const readToolNames = new Set(['get_workspace_uri', 'read_file', 'search_workspace'])
 const writeToolNames = new Set(['apply_patch'])
 const maximumDiagnostics = 200
 const instructionsFileName = 'AGENTS.md'
@@ -256,9 +221,7 @@ const parseArguments = (value: string): ToolArguments => {
   return parsed
 }
 
-const getWorkspaceBase = async (
-  workspaceUriProvider: () => Promise<string>,
-): Promise<string> => {
+const getWorkspaceBase = async (workspaceUriProvider: () => Promise<string>): Promise<string> => {
   const workspace = await workspaceUriProvider()
   if (!workspace) {
     throw new Error('Open a workspace before running a coding task')
@@ -276,10 +239,7 @@ const getWorkspaceBase = async (
   return url.href
 }
 
-export const getWorkspaceRelativePath = (
-  workspaceUri: string,
-  uri: string,
-): string => {
+export const getWorkspaceRelativePath = (workspaceUri: string, uri: string): string => {
   const base = new URL(workspaceUri)
   const target = URL.parse(uri)
   if (
@@ -297,13 +257,7 @@ export const getWorkspaceRelativePath = (
   const encodedPath = target.href.slice(base.href.length)
   const segments = encodedPath.split('/').filter(Boolean)
   const decodedSegments = segments.map((segment) => decodeURIComponent(segment))
-  if (
-    !encodedPath ||
-    decodedSegments.includes('.git') ||
-    decodedSegments.some(
-      (segment) => segment.includes('/') || segment.includes('\\'),
-    )
-  ) {
+  if (!encodedPath || decodedSegments.includes('.git') || decodedSegments.some((segment) => segment.includes('/') || segment.includes('\\'))) {
     throw new Error(`URI must stay inside the workspace: ${uri}`)
   }
   return decodedSegments.join('/')
@@ -328,26 +282,18 @@ const getLines = (text: string): readonly string[] => {
   return lines
 }
 
-export const getLineChanges = (
-  oldText: string,
-  newText: string,
-): Readonly<{ additions: number; deletions: number }> => {
+export const getLineChanges = (oldText: string, newText: string): Readonly<{ additions: number; deletions: number }> => {
   const oldLines = getLines(oldText)
   const newLines = getLines(newText)
   let prefix = 0
-  while (
-    prefix < oldLines.length &&
-    prefix < newLines.length &&
-    oldLines[prefix] === newLines[prefix]
-  ) {
+  while (prefix < oldLines.length && prefix < newLines.length && oldLines[prefix] === newLines[prefix]) {
     prefix++
   }
   let suffix = 0
   while (
     suffix < oldLines.length - prefix &&
     suffix < newLines.length - prefix &&
-    oldLines[oldLines.length - suffix - 1] ===
-      newLines[newLines.length - suffix - 1]
+    oldLines[oldLines.length - suffix - 1] === newLines[newLines.length - suffix - 1]
   ) {
     suffix++
   }
@@ -405,10 +351,7 @@ const failure = (error: unknown): AgentToolResult => ({
   isError: true,
 })
 
-const formatDiagnostic = (
-  diagnostic: AgentDiagnostic,
-  workspace: string | undefined,
-): string => {
+const formatDiagnostic = (diagnostic: AgentDiagnostic, workspace: string | undefined): string => {
   let location = diagnostic.uri
   if (workspace) {
     try {
@@ -422,17 +365,10 @@ const formatDiagnostic = (
   return `${location}:${diagnostic.rowIndex + 1}:${diagnostic.columnIndex + 1} ${severity} ${diagnostic.message}${source}`
 }
 
-const formatDiagnostics = (
-  diagnostics: readonly AgentDiagnostic[],
-  workspace: string | undefined,
-): string => {
-  const lines = diagnostics
-    .slice(0, maximumDiagnostics)
-    .map((diagnostic) => formatDiagnostic(diagnostic, workspace))
+const formatDiagnostics = (diagnostics: readonly AgentDiagnostic[], workspace: string | undefined): string => {
+  const lines = diagnostics.slice(0, maximumDiagnostics).map((diagnostic) => formatDiagnostic(diagnostic, workspace))
   if (diagnostics.length > maximumDiagnostics) {
-    lines.push(
-      `${diagnostics.length - maximumDiagnostics} more diagnostics were omitted. Pass a uri to check one file.`,
-    )
+    lines.push(`${diagnostics.length - maximumDiagnostics} more diagnostics were omitted. Pass a uri to check one file.`)
   }
   return lines.join('\n')
 }
@@ -448,21 +384,13 @@ export const createAgentToolHost = ({
   workspaceUriProvider = unavailableWorkspace,
 }: AgentToolHostOptions = {}): AgentToolHost => {
   if (fileSystemAccess && fileSystemAccess.root !== '.') {
-    throw new Error(
-      `Unsupported agent sandbox root: ${fileSystemAccess.root}. Only "." is supported.`,
-    )
+    throw new Error(`Unsupported agent sandbox root: ${fileSystemAccess.root}. Only "." is supported.`)
   }
-  const allowRead =
-    fileSystemAccess === undefined ||
-    fileSystemAccess.allowRead ||
-    fileSystemAccess.allowWrite
-  const allowWrite =
-    fileSystemAccess === undefined || fileSystemAccess.allowWrite
+  const allowRead = fileSystemAccess === undefined || fileSystemAccess.allowRead || fileSystemAccess.allowWrite
+  const allowWrite = fileSystemAccess === undefined || fileSystemAccess.allowWrite
   // Diagnostics for arbitrary workspace files reveal file contents, so they
   // follow the read permission of the sandbox.
-  const diagnosticsProvider = allowRead
-    ? workspaceDiagnosticsProvider
-    : undefined
+  const diagnosticsProvider = allowRead ? workspaceDiagnosticsProvider : undefined
   let changedFiles = new Map<string, ChatChangedFile>()
   let snapshots = new Map<string, FileSnapshot>()
   const observedContents = new Map<string, string>()
@@ -488,21 +416,14 @@ export const createAgentToolHost = ({
       }
       return true
     })
-    .map((definition) =>
-      diagnosticsProvider && definition.name === 'get_diagnostics'
-        ? diagnosticsDefinition
-        : definition,
-    )
+    .map((definition) => (diagnosticsProvider && definition.name === 'get_diagnostics' ? diagnosticsDefinition : definition))
   const externalDefinitions = externalToolHost?.getDefinitions() || []
 
   const getEditorContext = async (): Promise<AgentEditorContext> => {
     const context = (await editorContextProvider?.getContext()) || {}
     if (context.activeFile) {
       try {
-        getWorkspaceRelativePath(
-          await getWorkspaceBase(workspaceUriProvider),
-          context.activeFile,
-        )
+        getWorkspaceRelativePath(await getWorkspaceBase(workspaceUriProvider), context.activeFile)
       } catch {
         return {}
       }
@@ -537,44 +458,25 @@ export const createAgentToolHost = ({
     if (uri === undefined) {
       const workspace = await getOptionalWorkspaceBase()
       const diagnostics = await diagnosticsProvider.getDiagnostics()
-      return diagnostics.length > 0
-        ? formatDiagnostics(diagnostics, workspace)
-        : 'No diagnostics in open editors'
+      return diagnostics.length > 0 ? formatDiagnostics(diagnostics, workspace) : 'No diagnostics in open editors'
     }
     const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
     const diagnostics = await diagnosticsProvider.getDiagnostics([target.uri])
-    return diagnostics.length > 0
-      ? formatDiagnostics(diagnostics, target.base)
-      : `No diagnostics for ${target.relativePath}`
+    return diagnostics.length > 0 ? formatDiagnostics(diagnostics, target.base) : `No diagnostics for ${target.relativePath}`
   }
 
-  const searchWorkspace = async (
-    query: string,
-    maxResults: number,
-    signal?: AbortSignal,
-  ): Promise<string> => {
+  const searchWorkspace = async (query: string, maxResults: number, signal?: AbortSignal): Promise<string> => {
     const workspace = await getWorkspaceBase(workspaceUriProvider)
     const directories = ['']
     const matches: string[] = []
     let visitedFiles = 0
-    while (
-      directories.length > 0 &&
-      matches.length < maxResults &&
-      visitedFiles < maximumFilesToSearch
-    ) {
+    while (directories.length > 0 && matches.length < maxResults && visitedFiles < maximumFilesToSearch) {
       signal?.throwIfAborted()
       const directory = directories.shift() || ''
-      const entries = await fileSystem.readDirWithFileTypes(
-        toWorkspaceUri(workspace, directory),
-      )
+      const entries = await fileSystem.readDirWithFileTypes(toWorkspaceUri(workspace, directory))
       for (const entry of entries) {
-        const relativePath = directory
-          ? `${directory}/${entry.name}`
-          : entry.name
-        if (
-          entry.type === directoryType &&
-          !ignoredDirectories.has(entry.name)
-        ) {
+        const relativePath = directory ? `${directory}/${entry.name}` : entry.name
+        if (entry.type === directoryType && !ignoredDirectories.has(entry.name)) {
           directories.push(relativePath)
           continue
         }
@@ -595,9 +497,7 @@ export const createAgentToolHost = ({
               continue
             }
 
-            matches.push(
-              `${uri}:${index + 1}: ${lines[index]?.trim().slice(0, 240)}`,
-            )
+            matches.push(`${uri}:${index + 1}: ${lines[index]?.trim().slice(0, 240)}`)
             if (matches.length >= maxResults) {
               break
             }
@@ -607,16 +507,12 @@ export const createAgentToolHost = ({
         }
       }
     }
-    return matches.length > 0
-      ? matches.join('\n')
-      : `No matches for ${JSON.stringify(query)}`
+    return matches.length > 0 ? matches.join('\n') : `No matches for ${JSON.stringify(query)}`
   }
 
   // Loads AGENTS.md files from the subdirectories containing a file the agent
   // reads or edits, outermost first, so the model sees each one once per turn.
-  const getNestedInstructions = async (
-    target: Readonly<{ base: string; relativePath: string }>,
-  ): Promise<string> => {
+  const getNestedInstructions = async (target: Readonly<{ base: string; relativePath: string }>): Promise<string> => {
     const segments = target.relativePath.split('/')
     const sections: string[] = []
     for (let depth = 1; depth < segments.length; depth++) {
@@ -634,20 +530,11 @@ export const createAgentToolHost = ({
         continue
       }
       try {
-        const entries = await fileSystem.readDirWithFileTypes(
-          toWorkspaceUri(target.base, `${directory}/`),
-        )
-        if (
-          entries.every(
-            (entry) =>
-              entry.name !== instructionsFileName || entry.type !== fileType,
-          )
-        ) {
+        const entries = await fileSystem.readDirWithFileTypes(toWorkspaceUri(target.base, `${directory}/`))
+        if (entries.every((entry) => entry.name !== instructionsFileName || entry.type !== fileType)) {
           continue
         }
-        const contents = await fileSystem.readFile(
-          toWorkspaceUri(target.base, path),
-        )
+        const contents = await fileSystem.readFile(toWorkspaceUri(target.base, path))
         sections.push(
           `Instructions from ${path} apply to files in ${directory}/. Follow them in addition to the root AGENTS.md; more deeply nested AGENTS.md files take precedence:\n${contents.slice(0, maximumInstructionCharacters)}`,
         )
@@ -658,19 +545,12 @@ export const createAgentToolHost = ({
     return sections.join('\n\n')
   }
 
-  const withNestedInstructions = async (
-    content: string,
-    target: Readonly<{ base: string; relativePath: string }>,
-  ): Promise<string> => {
+  const withNestedInstructions = async (content: string, target: Readonly<{ base: string; relativePath: string }>): Promise<string> => {
     const instructions = await getNestedInstructions(target)
     return instructions ? `${content}\n\n${instructions}` : content
   }
 
-  const readWorkspaceFile = async (
-    uri: string,
-    startLine = 1,
-    endLine = startLine + 399,
-  ): Promise<string> => {
+  const readWorkspaceFile = async (uri: string, startLine = 1, endLine = startLine + 399): Promise<string> => {
     const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
     await assertNoWorkspaceSymlinks(target, fileSystem)
     const content = await fileSystem.readFile(target.uri)
@@ -682,19 +562,10 @@ export const createAgentToolHost = ({
       .slice(start - 1, end)
       .map((line, index) => `${start + index}: ${line}`)
       .join('\n')
-    return withNestedInstructions(
-      `${body}\n\n[hash ${hashText(content)}; lines ${start}-${end} of ${lines.length}]`,
-      target,
-    )
+    return withNestedInstructions(`${body}\n\n[hash ${hashText(content)}; lines ${start}-${end} of ${lines.length}]`, target)
   }
 
-  const applyPatch = async (
-    uri: string,
-    oldText: string,
-    newText: string,
-    expectedHash?: string,
-    signal?: AbortSignal,
-  ): Promise<string> => {
+  const applyPatch = async (uri: string, oldText: string, newText: string, expectedHash?: string, signal?: AbortSignal): Promise<string> => {
     const target = await resolveWorkspaceUri(uri, workspaceUriProvider)
     const result = await withFileMutation(
       target.uri,
@@ -704,14 +575,10 @@ export const createAgentToolHost = ({
         const content = existed ? await fileSystem.readFile(target.uri) : ''
         const observed = observedContents.get(target.uri)
         if (observed !== undefined && observed !== content) {
-          throw new Error(
-            `File changed since it was read: ${target.relativePath}. Read the file again before editing.`,
-          )
+          throw new Error(`File changed since it was read: ${target.relativePath}. Read the file again before editing.`)
         }
         if (expectedHash && hashText(content) !== expectedHash) {
-          throw new Error(
-            `File changed since it was read: ${target.relativePath}`,
-          )
+          throw new Error(`File changed since it was read: ${target.relativePath}`)
         }
         const originalSnapshot = snapshots.get(target.relativePath) || {
           appliedContent: content,
@@ -726,23 +593,15 @@ export const createAgentToolHost = ({
           const firstIndex = content.indexOf(oldText)
           const lastIndex = content.lastIndexOf(oldText)
           if (firstIndex === -1) {
-            throw new Error(
-              `Text to replace was not found in ${target.relativePath}`,
-            )
+            throw new Error(`Text to replace was not found in ${target.relativePath}`)
           }
           if (firstIndex !== lastIndex) {
-            throw new Error(
-              `Text to replace is not unique in ${target.relativePath}`,
-            )
+            throw new Error(`Text to replace is not unique in ${target.relativePath}`)
           }
           updated = `${content.slice(0, firstIndex)}${newText}${content.slice(firstIndex + oldText.length)}`
         }
         signal?.throwIfAborted()
-        await fileSystem.writeFile(
-          target.uri,
-          updated,
-          existed ? content : undefined,
-        )
+        await fileSystem.writeFile(target.uri, updated, existed ? content : undefined)
         observedContents.set(target.uri, updated)
         snapshots.set(target.relativePath, {
           ...originalSnapshot,
@@ -753,11 +612,7 @@ export const createAgentToolHost = ({
         changedFiles.set(target.relativePath, {
           additions: (previousChange?.additions || 0) + lineChanges.additions,
           deletions: (previousChange?.deletions || 0) + lineChanges.deletions,
-          diff: createReviewDiff(
-            target.relativePath,
-            originalSnapshot.content,
-            updated,
-          ),
+          diff: createReviewDiff(target.relativePath, originalSnapshot.content, updated),
           path: target.relativePath,
           status: originalSnapshot.existed ? 'modified' : 'added',
         })
@@ -779,14 +634,10 @@ export const createAgentToolHost = ({
       try {
         signal?.throwIfAborted()
         if (!allowRead && readToolNames.has(call.name)) {
-          throw new Error(
-            `Tool ${call.name} is disabled by the file system sandbox`,
-          )
+          throw new Error(`Tool ${call.name} is disabled by the file system sandbox`)
         }
         if (!allowWrite && writeToolNames.has(call.name)) {
-          throw new Error(
-            `Tool ${call.name} is disabled by the file system sandbox`,
-          )
+          throw new Error(`Tool ${call.name} is disabled by the file system sandbox`)
         }
         const args = parseArguments(call.arguments)
         if (call.name === 'get_workspace_uri') {
@@ -796,41 +647,19 @@ export const createAgentToolHost = ({
           if (typeof args.query !== 'string' || !args.query) {
             throw new TypeError('search_workspace requires query')
           }
-          return success(
-            await searchWorkspace(
-              args.query,
-              Math.min(100, Math.max(1, args.maxResults ?? 40)),
-              signal,
-            ),
-          )
+          return success(await searchWorkspace(args.query, Math.min(100, Math.max(1, args.maxResults ?? 40)), signal))
         }
         if (call.name === 'read_file') {
           if (typeof args.uri !== 'string') {
             throw new TypeError('read_file requires uri')
           }
-          return success(
-            await readWorkspaceFile(args.uri, args.startLine, args.endLine),
-          )
+          return success(await readWorkspaceFile(args.uri, args.startLine, args.endLine))
         }
         if (call.name === 'apply_patch') {
-          if (
-            typeof args.uri !== 'string' ||
-            typeof args.oldText !== 'string' ||
-            typeof args.newText !== 'string'
-          ) {
-            throw new TypeError(
-              'apply_patch requires uri, oldText, and newText',
-            )
+          if (typeof args.uri !== 'string' || typeof args.oldText !== 'string' || typeof args.newText !== 'string') {
+            throw new TypeError('apply_patch requires uri, oldText, and newText')
           }
-          return success(
-            await applyPatch(
-              args.uri,
-              args.oldText,
-              args.newText,
-              args.expectedHash,
-              signal,
-            ),
-          )
+          return success(await applyPatch(args.uri, args.oldText, args.newText, args.expectedHash, signal))
         }
         if (call.name === 'get_diagnostics') {
           return success(await getDiagnostics(args.uri))
@@ -847,23 +676,17 @@ export const createAgentToolHost = ({
           })
           return result.exitCode === 0
             ? success(result.output.slice(0, 128_000))
-            : failure(
-                new Error(
-                  `Command exited with code ${result.exitCode}\n${result.output.slice(0, 128_000)}`,
-                ),
-              )
+            : failure(new Error(`Command exited with code ${result.exitCode}\n${result.output.slice(0, 128_000)}`))
         }
         if (call.name === 'execute_typescript') {
           if (typeof args.code !== 'string') {
             throw new TypeError('execute_typescript requires code')
           }
           const result = await typeScriptExecutor(args.code)
-          return result.success
-            ? success(result.result)
-            : failure(new Error(result.error))
+          return result.success ? success(result.result) : failure(new Error(result.error))
         }
         if (externalToolHost) {
-          return externalToolHost.execute(call, signal)
+          return await externalToolHost.execute(call, signal)
         }
         return failure(new Error(`Unknown tool: ${call.name}`))
       } catch (error) {
@@ -892,44 +715,26 @@ export const createAgentToolHost = ({
         }
         if (fileSystemAccess) {
           contextParts.push(
-            allowWrite
-              ? 'File system sandbox: read and write access is limited to .'
-              : 'File system sandbox: read-only access is limited to .',
+            allowWrite ? 'File system sandbox: read and write access is limited to .' : 'File system sandbox: read-only access is limited to .',
           )
         }
-        if (editorContext?.activeFile) {
+        if (editorContext.activeFile) {
           contextParts.push(`Active file: ${editorContext.activeFile}`)
         }
-        if (editorContext?.selection) {
-          contextParts.push(
-            `Selection:\n${editorContext.selection.slice(0, 8000)}`,
-          )
+        if (editorContext.selection) {
+          contextParts.push(`Selection:\n${editorContext.selection.slice(0, 8000)}`)
         }
-        if (editorContext?.diagnostics?.length) {
-          contextParts.push(
-            `Visible diagnostics:\n${editorContext.diagnostics.slice(0, 50).join('\n')}`,
-          )
+        if (editorContext.diagnostics?.length) {
+          contextParts.push(`Visible diagnostics:\n${editorContext.diagnostics.slice(0, 50).join('\n')}`)
         }
         const rootEntries = await fileSystem.readDirWithFileTypes(workspace)
-        const entries = rootEntries.toSorted((left, right) =>
-          left.name.localeCompare(right.name),
-        )
-        const entryNames = entries
-          .slice(0, 80)
-          .map(
-            (entry) => entry.name + (entry.type === directoryType ? '/' : ''),
-          )
+        const entries = rootEntries.toSorted((left, right) => left.name.localeCompare(right.name))
+        const entryNames = entries.slice(0, 80).map((entry) => entry.name + (entry.type === directoryType ? '/' : ''))
         contextParts.push(`Workspace root entries:\n${entryNames.join('\n')}`)
-        if (
-          entries.some(
-            (entry) => entry.name === 'AGENTS.md' && entry.type === fileType,
-          )
-        ) {
+        if (entries.some((entry) => entry.name === 'AGENTS.md' && entry.type === fileType)) {
           const contents = await fileSystem.readFile(agentsUri)
           const instructions = contents.slice(0, 16_000)
-          contextParts.push(
-            `Repository instructions from AGENTS.md:\n${instructions}`,
-          )
+          contextParts.push(`Repository instructions from AGENTS.md:\n${instructions}`)
         }
         return contextParts.join('\n\n')
       } catch (error) {
@@ -944,13 +749,9 @@ export const createAgentToolHost = ({
       const reverted: ChatChangedFile[] = []
       for (const [path, snapshot] of snapshots) {
         const currentlyExists = await fileSystem.exists(snapshot.uri)
-        const currentContent = currentlyExists
-          ? await fileSystem.readFile(snapshot.uri)
-          : ''
+        const currentContent = currentlyExists ? await fileSystem.readFile(snapshot.uri) : ''
         if (currentContent !== snapshot.appliedContent) {
-          throw new Error(
-            `Cannot revert ${path} because it changed after the agent edit`,
-          )
+          throw new Error(`Cannot revert ${path} because it changed after the agent edit`)
         }
         if (snapshot.existed) {
           await fileSystem.writeFile(snapshot.uri, snapshot.content)
@@ -970,15 +771,11 @@ export const createAgentToolHost = ({
         if (!(await fileSystem.exists(packageUri)) || changedFiles.size === 0) {
           return { checksPassed: 0, failed: false, output: '' }
         }
-        const packageJson = JSON.parse(
-          await fileSystem.readFile(packageUri),
-        ) as {
+        const packageJson = JSON.parse(await fileSystem.readFile(packageUri)) as {
           readonly scripts?: Readonly<Record<string, string>>
         }
         const scripts = packageJson.scripts || {}
-        const checks = ['type-check', 'test', 'lint']
-          .filter((name) => typeof scripts[name] === 'string')
-          .slice(0, 2)
+        const checks = ['type-check', 'test', 'lint'].filter((name) => typeof scripts[name] === 'string').slice(0, 2)
         let checksPassed = 0
         const outputs: string[] = []
         for (const check of checks) {

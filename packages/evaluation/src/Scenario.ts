@@ -23,13 +23,7 @@ const isCheck = (value: unknown): value is ScenarioCheck => {
 }
 
 const isTemperature = (value: unknown): value is number | undefined => {
-  return (
-    value === undefined ||
-    (typeof value === 'number' &&
-      Number.isFinite(value) &&
-      value >= 0 &&
-      value <= 2)
-  )
+  return value === undefined || (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 2)
 }
 
 export const parseScenario = (value: unknown): EvaluationScenario => {
@@ -57,25 +51,16 @@ export const parseScenario = (value: unknown): EvaluationScenario => {
   return scenario as unknown as EvaluationScenario
 }
 
-export const loadScenario = async (
-  scenariosDirectory: string,
-  scenarioId: string,
-): Promise<EvaluationScenario> => {
+export const loadScenario = async (scenariosDirectory: string, scenarioId: string): Promise<EvaluationScenario> => {
   const path = join(scenariosDirectory, scenarioId, 'scenario.json')
   const scenario = parseScenario(JSON.parse(await readFile(path, 'utf8')))
   if (scenario.id !== scenarioId) {
-    throw new Error(
-      `Scenario folder ${scenarioId} contains scenario id ${scenario.id}`,
-    )
+    throw new Error(`Scenario folder ${scenarioId} contains scenario id ${scenario.id}`)
   }
   return scenario
 }
 
-export const prepareScenarioWorkspace = async (
-  scenariosDirectory: string,
-  workspacesDirectory: string,
-  scenarioId: string,
-): Promise<string> => {
+export const prepareScenarioWorkspace = async (scenariosDirectory: string, workspacesDirectory: string, scenarioId: string): Promise<string> => {
   await loadScenario(scenariosDirectory, scenarioId)
   const source = join(scenariosDirectory, scenarioId, 'fixture')
   const destination = join(workspacesDirectory, scenarioId)

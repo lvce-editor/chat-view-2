@@ -10,12 +10,8 @@ export type RefreshFailure =
   | { readonly type: 'no-new-token' }
   | { readonly rejection: TokenRejection; readonly type: 'new-token-rejected' }
 
-const getRecord = (
-  value: unknown,
-): Readonly<Record<string, unknown>> | undefined =>
-  value && typeof value === 'object'
-    ? (value as Readonly<Record<string, unknown>>)
-    : undefined
+const getRecord = (value: unknown): Readonly<Record<string, unknown>> | undefined =>
+  value && typeof value === 'object' ? (value as Readonly<Record<string, unknown>>) : undefined
 
 const parseTokenRejection = (value: unknown): TokenRejection => {
   const record = getRecord(value)
@@ -23,15 +19,12 @@ const parseTokenRejection = (value: unknown): TokenRejection => {
   const codeValue = record?.code ?? nested?.code
   const code = typeof codeValue === 'string' ? codeValue : undefined
   const candidates = [record?.error, nested?.message, record?.message]
-  const message =
-    candidates.find((value): value is string => typeof value === 'string') ?? ''
+  const message = candidates.find((value): value is string => typeof value === 'string') ?? ''
   return { ...(code && { code }), message }
 }
 
 // Reads a clone so the caller can still consume the original response body.
-export const readTokenRejection = async (
-  response: Response,
-): Promise<TokenRejection> => {
+export const readTokenRejection = async (response: Response): Promise<TokenRejection> => {
   try {
     return parseTokenRejection(await response.clone().json())
   } catch {
@@ -47,16 +40,11 @@ const trimSentence = (value: string): string => {
   return value.slice(0, end).trim()
 }
 
-const lowerFirst = (value: string): string =>
-  value ? `${value[0].toLowerCase()}${value.slice(1)}` : value
+const lowerFirst = (value: string): string => (value ? `${value[0].toLowerCase()}${value.slice(1)}` : value)
 
-const upperFirst = (value: string): string =>
-  value ? `${value[0].toUpperCase()}${value.slice(1)}` : value
+const upperFirst = (value: string): string => (value ? `${value[0].toUpperCase()}${value.slice(1)}` : value)
 
-export const describeTokenRejection = ({
-  code,
-  message,
-}: TokenRejection): string => {
+export const describeTokenRejection = ({ code, message }: TokenRejection): string => {
   switch (code) {
     case 'E_ACCOUNT_DELETED':
       return 'the account of this access token was deleted'
@@ -72,9 +60,7 @@ export const describeTokenRejection = ({
       return 'the account of this access token no longer exists'
     default: {
       const detail = trimSentence(message)
-      return detail
-        ? `the server rejected the access token (${detail})`
-        : 'the server rejected the access token'
+      return detail ? `the server rejected the access token (${detail})` : 'the server rejected the access token'
     }
   }
 }
@@ -89,10 +75,7 @@ const getErrorText = (error: unknown): string => {
   return 'unknown error'
 }
 
-export const getLoginRequiredReason = (
-  rejection: TokenRejection,
-  failure: RefreshFailure,
-): string => {
+export const getLoginRequiredReason = (rejection: TokenRejection, failure: RefreshFailure): string => {
   const first = upperFirst(describeTokenRejection(rejection))
   switch (failure.type) {
     case 'new-token-rejected':

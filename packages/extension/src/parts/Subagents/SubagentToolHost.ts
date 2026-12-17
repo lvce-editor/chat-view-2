@@ -1,8 +1,4 @@
-import type {
-  AgentToolDefinition,
-  AgentToolHost,
-  AgentToolResult,
-} from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
+import type { AgentToolDefinition, AgentToolHost, AgentToolResult } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import type { ChatTraceMessage } from '../ChatApi/ChatApi.ts'
 import type { SubagentResult } from './SubagentProtocol.ts'
 
@@ -13,9 +9,7 @@ interface DelegatedTask {
 
 interface SubagentToolOptions {
   readonly limit: number
-  readonly onTrace?:
-    | ((event: ChatTraceMessage) => void | Promise<void>)
-    | undefined
+  readonly onTrace?: ((event: ChatTraceMessage) => void | Promise<void>) | undefined
   readonly run: (
     prompt: string,
     onTrace: (event: ChatTraceMessage) => void | Promise<void>,
@@ -46,13 +40,9 @@ const parseTasks = (value: string): readonly DelegatedTask[] => {
   })
 }
 
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
+const getErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
-export const withSubagentTool = (
-  host: AgentToolHost,
-  { limit, onTrace, run }: SubagentToolOptions,
-): AgentToolHost => {
+export const withSubagentTool = (host: AgentToolHost, { limit, onTrace, run }: SubagentToolOptions): AgentToolHost => {
   let remaining = limit
   return {
     ...host,
@@ -77,8 +67,7 @@ export const withSubagentTool = (
       const results = await Promise.allSettled(
         tasks.map(async ({ name, prompt }) => {
           const agent = { id: crypto.randomUUID(), name }
-          const trace = (event: ChatTraceMessage): void | Promise<void> =>
-            onTrace?.({ ...event, agent })
+          const trace = (event: ChatTraceMessage): void | Promise<void> => onTrace?.({ ...event, agent })
           await trace({
             content: name,
             customType: 'subagent.started',

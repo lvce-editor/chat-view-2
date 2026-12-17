@@ -1,11 +1,6 @@
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import type {
-  EvaluationExchange,
-  EvaluationTranscript,
-  RecordedToolCall,
-  RecordedToolResult,
-} from './Types.ts'
+import type { EvaluationExchange, EvaluationTranscript, RecordedToolCall, RecordedToolResult } from './Types.ts'
 
 const eventSeparatorRegex = /\r?\n\r?\n/
 const lineSeparatorRegex = /\r?\n/
@@ -31,11 +26,7 @@ export const getToolCalls = (body: string): readonly RecordedToolCall[] => {
       readonly type?: string
     }
     const { item } = event
-    if (
-      event.type !== 'response.output_item.done' ||
-      item?.type !== 'function_call' ||
-      typeof item.name !== 'string'
-    ) {
+    if (event.type !== 'response.output_item.done' || item?.type !== 'function_call' || typeof item.name !== 'string') {
       continue
     }
     let callId = `call-${calls.length + 1}`
@@ -54,9 +45,7 @@ export const getToolCalls = (body: string): readonly RecordedToolCall[] => {
   return calls
 }
 
-export const getToolResults = (
-  requestBody: unknown,
-): readonly RecordedToolResult[] => {
+export const getToolResults = (requestBody: unknown): readonly RecordedToolResult[] => {
   if (!requestBody || typeof requestBody !== 'object') {
     return []
   }
@@ -69,11 +58,7 @@ export const getToolResults = (
       return []
     }
     const value = item as Readonly<Record<string, unknown>>
-    if (
-      value.type !== 'function_call_output' ||
-      typeof value.call_id !== 'string' ||
-      typeof value.output !== 'string'
-    ) {
+    if (value.type !== 'function_call_output' || typeof value.call_id !== 'string' || typeof value.output !== 'string') {
       return []
     }
     return [{ callId: value.call_id, output: value.output }]
@@ -84,12 +69,7 @@ export interface TranscriptWriter {
   readonly append: (exchange: EvaluationExchange) => Promise<void>
 }
 
-export const createTranscriptWriter = (
-  path: string,
-  scenarioId: string,
-  model: string,
-  temperature?: number,
-): TranscriptWriter => {
+export const createTranscriptWriter = (path: string, scenarioId: string, model: string, temperature?: number): TranscriptWriter => {
   const startedAt = new Date().toISOString()
   const exchanges: EvaluationExchange[] = []
   let pending = Promise.resolve()
@@ -116,10 +96,7 @@ export const createTranscriptWriter = (
         }
         await mkdir(dirname(path), { recursive: true })
         const temporaryPath = `${path}.${process.pid}.tmp`
-        await writeFile(
-          temporaryPath,
-          `${JSON.stringify(transcript, undefined, 2)}\n`,
-        )
+        await writeFile(temporaryPath, `${JSON.stringify(transcript, undefined, 2)}\n`)
         await rm(path, { force: true })
         await rename(temporaryPath, path)
       })()

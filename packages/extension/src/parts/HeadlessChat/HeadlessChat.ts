@@ -1,9 +1,6 @@
 import type { AgentFileSystemAccess } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import type { ChatApi, ChatTask, ChatTraceMessage } from '../ChatApi/ChatApi.ts'
-import {
-  createDefaultChatApi,
-  type DefaultChatApiOptions,
-} from '../DefaultChatApi/DefaultChatApi.ts'
+import { createDefaultChatApi, type DefaultChatApiOptions } from '../DefaultChatApi/DefaultChatApi.ts'
 
 type OnTrace = (message: ChatTraceMessage) => void | Promise<void>
 
@@ -24,11 +21,7 @@ export interface HeadlessChatRunResult {
 }
 
 export interface HeadlessChatCommands {
-  readonly createSession: (
-    requestedModelId?: unknown,
-    fileSystemAccess?: unknown,
-    accessToken?: unknown,
-  ) => Promise<string>
+  readonly createSession: (requestedModelId?: unknown, fileSystemAccess?: unknown, accessToken?: unknown) => Promise<string>
   readonly runPrompt: (
     message: unknown,
     requestedModelId?: unknown,
@@ -37,10 +30,7 @@ export interface HeadlessChatCommands {
     onTrace?: OnTrace,
     subagentLimit?: unknown,
   ) => Promise<HeadlessChatRunResult>
-  readonly sendMessage: (
-    sessionIdOrMessage: unknown,
-    message?: unknown,
-  ) => Promise<ChatTask>
+  readonly sendMessage: (sessionIdOrMessage: unknown, message?: unknown) => Promise<ChatTask>
 }
 
 type CreateChatApi = (options?: DefaultChatApiOptions) => Promise<ChatApi>
@@ -52,10 +42,7 @@ const getString = (value: unknown, name: string): string => {
   return value.trim()
 }
 
-const getOptionalString = (
-  value: unknown,
-  name: string,
-): string | undefined => {
+const getOptionalString = (value: unknown, name: string): string | undefined => {
   if (value === undefined || value === '') {
     return undefined
   }
@@ -70,9 +57,7 @@ const getErrorCode = (error: unknown): string => {
   return typeof code === 'string' && code ? code : 'E_UNKNOWN'
 }
 
-const getFileSystemAccess = (
-  value: unknown,
-): AgentFileSystemAccess | undefined => {
+const getFileSystemAccess = (value: unknown): AgentFileSystemAccess | undefined => {
   if (value === undefined) {
     return undefined
   }
@@ -80,14 +65,8 @@ const getFileSystemAccess = (
     throw new TypeError('fileSystemAccess must be an object')
   }
   const access = value as Readonly<Record<string, unknown>>
-  if (
-    access.root !== '.' ||
-    typeof access.allowRead !== 'boolean' ||
-    typeof access.allowWrite !== 'boolean'
-  ) {
-    throw new TypeError(
-      'fileSystemAccess must specify root "." and boolean allowRead/allowWrite values',
-    )
+  if (access.root !== '.' || typeof access.allowRead !== 'boolean' || typeof access.allowWrite !== 'boolean') {
+    throw new TypeError('fileSystemAccess must specify root "." and boolean allowRead/allowWrite values')
   }
   return {
     allowRead: access.allowRead || access.allowWrite,
@@ -96,9 +75,7 @@ const getFileSystemAccess = (
   }
 }
 
-export const createHeadlessChatCommands = (
-  createChatApi: CreateChatApi = createDefaultChatApi,
-): HeadlessChatCommands => {
+export const createHeadlessChatCommands = (createChatApi: CreateChatApi = createDefaultChatApi): HeadlessChatCommands => {
   type MutableHeadlessChatSession = {
     -readonly [Key in keyof HeadlessChatSession]: HeadlessChatSession[Key]
   }
@@ -121,14 +98,8 @@ export const createHeadlessChatCommands = (
       ...(subagentLimit && { subagentLimit }),
     })
     const models = await api.listModels()
-    const modelId =
-      typeof requestedModelId === 'string' ? requestedModelId.trim() : ''
-    const model = models.find(
-      (item) =>
-        (!modelId || item.id === modelId) &&
-        item.available &&
-        item.planEligible,
-    )
+    const modelId = typeof requestedModelId === 'string' ? requestedModelId.trim() : ''
+    const model = models.find((item) => (!modelId || item.id === modelId) && item.available && item.planEligible)
     if (!model) {
       if (modelId.startsWith('claude/')) {
         throw Object.assign(
@@ -138,11 +109,7 @@ export const createHeadlessChatCommands = (
           { code: 'E_CLAUDE_MODEL_UNAVAILABLE' },
         )
       }
-      throw new Error(
-        modelId
-          ? `Chat model is not available: ${modelId}`
-          : 'No available chat model was found',
-      )
+      throw new Error(modelId ? `Chat model is not available: ${modelId}` : 'No available chat model was found')
     }
     const id = `session-${Date.now()}-${nextSessionId++}`
     sessions.set(id, { api, modelId: model.id, trace: [] })
@@ -150,19 +117,10 @@ export const createHeadlessChatCommands = (
     return id
   }
 
-  const sendMessage = async (
-    sessionIdOrMessage: unknown,
-    messageValue?: unknown,
-    onTrace?: OnTrace,
-  ): Promise<ChatTask> => {
+  const sendMessage = async (sessionIdOrMessage: unknown, messageValue?: unknown, onTrace?: OnTrace): Promise<ChatTask> => {
     const hasExplicitSession = messageValue !== undefined
-    const sessionId = hasExplicitSession
-      ? getString(sessionIdOrMessage, 'sessionId')
-      : activeSessionId
-    const message = getString(
-      hasExplicitSession ? messageValue : sessionIdOrMessage,
-      'message',
-    )
+    const sessionId = hasExplicitSession ? getString(sessionIdOrMessage, 'sessionId') : activeSessionId
+    const message = getString(hasExplicitSession ? messageValue : sessionIdOrMessage, 'message')
     const session = sessions.get(sessionId)
     if (!session) {
       throw new Error(`Headless chat session was not found: ${sessionId}`)
@@ -179,12 +137,7 @@ export const createHeadlessChatCommands = (
     session.task = task
     if (task.status !== 'completed') {
       const error = task.events.find((event) => event.type === 'error')
-      throw Object.assign(
-        new Error(
-          error?.message || `Chat task ended with status ${task.status}`,
-        ),
-        error?.code && { code: error.code },
-      )
+      throw Object.assign(new Error(error?.message || `Chat task ended with status ${task.status}`), error?.code && { code: error.code })
     }
     return task
   }
@@ -201,20 +154,12 @@ export const createHeadlessChatCommands = (
     try {
       if (
         subagentLimit !== undefined &&
-        (typeof subagentLimit !== 'number' ||
-          !Number.isSafeInteger(subagentLimit) ||
-          subagentLimit < 1 ||
-          subagentLimit > 8)
+        (typeof subagentLimit !== 'number' || !Number.isSafeInteger(subagentLimit) || subagentLimit < 1 || subagentLimit > 8)
       ) {
         throw new TypeError('--subagents must be an integer from 1 to 8')
       }
       const message = getString(messageValue, 'message')
-      sessionId = await createSession(
-        requestedModelId,
-        fileSystemAccess,
-        accessToken,
-        subagentLimit,
-      )
+      sessionId = await createSession(requestedModelId, fileSystemAccess, accessToken, subagentLimit)
       const task = await sendMessage(sessionId, message, onTrace)
       const session = sessions.get(sessionId)
       return {

@@ -47,9 +47,7 @@ test('loads prefixed computer-use tools and bundled skill instructions', async (
       }),
     ]),
   )
-  expect(host.getDefinitions()[0]?.description).toContain(
-    'observes the live desktop',
-  )
+  expect(host.getDefinitions()[0]?.description).toContain('observes the live desktop')
   expect(host.getInstructions()).toContain('Computer use skill')
   expect(host.getInstructions()).toContain('Ask the user')
   expect(host.getInstructions()).toContain('computer_use_launch_app')
@@ -58,9 +56,7 @@ test('loads prefixed computer-use tools and bundled skill instructions', async (
 })
 
 test('delegates prefixed tool calls and keeps screenshot payloads bounded', async () => {
-  const invoke = jest.fn<
-    (method: string, ...params: readonly unknown[]) => Promise<unknown>
-  >(async (method: string): Promise<unknown> => {
+  const invoke = jest.fn<(method: string, ...params: readonly unknown[]) => Promise<unknown>>(async (method: string): Promise<unknown> => {
     if (method === 'ComputerUse.listTools') {
       return [{ inputSchema: { type: 'object' }, name: 'screenshot' }]
     }
@@ -80,12 +76,9 @@ test('delegates prefixed tool calls and keeps screenshot payloads bounded', asyn
     }
     throw new Error(`Unexpected method: ${method}`)
   })
-  const host = await createComputerUseToolHost(
-    { id: 'builtin.chat-view-2.computer-use' },
-    async () => ({
-      invoke,
-    }),
-  )
+  const host = await createComputerUseToolHost({ id: 'builtin.chat-view-2.computer-use' }, async () => ({
+    invoke,
+  }))
 
   await expect(
     host.execute({

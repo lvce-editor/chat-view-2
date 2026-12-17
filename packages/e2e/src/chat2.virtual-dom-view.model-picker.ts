@@ -3,14 +3,7 @@ import { runChatAction, runChatViewCommand } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.model-picker'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
@@ -54,9 +47,7 @@ export const test: Test = async ({
   // Escape also works while focus is on a model option.
   await runChatAction(Command, 'model-picker')
   await expect(picker).toBeVisible()
-  const lastOption = Locator(
-    'button[name="model:openrouter/test/api-bad-response"]',
-  )
+  const lastOption = Locator('button[name="model:openrouter/test/api-bad-response"]')
   await lastOption.type('')
   await expect(lastOption).toBeFocused()
   await KeyBoard.press('Escape')
@@ -79,13 +70,7 @@ export const test: Test = async ({
   // Clicking the composer outside the picker dismisses it.
   await runChatAction(Command, 'model-picker')
   await expect(picker).toBeVisible()
-  await runChatViewCommand(
-    Command,
-    'handleViewCommand',
-    'handleModelPickerOutsideClick',
-    'composer',
-    'keep this draft',
-  )
+  await runChatViewCommand(Command, 'handleViewCommand', 'handleModelPickerOutsideClick', 'composer', 'keep this draft')
   await expect(picker).toHaveCount(0)
   await expect(hiddenPicker).toHaveCount(0)
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')

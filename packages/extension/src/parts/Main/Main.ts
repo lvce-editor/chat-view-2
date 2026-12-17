@@ -1,16 +1,7 @@
-import {
-  activate as activateExtensionApi,
-  executeCommand,
-  registerCommand,
-  registerView,
-} from '@lvce-editor/api'
+import { activate as activateExtensionApi, executeCommand, registerCommand, registerView } from '@lvce-editor/api'
 import type { ChatTraceMessage } from '../ChatApi/ChatApi.ts'
 import { showChatLayout } from '../ChatLayout/ChatLayout.ts'
-import {
-  getUrl,
-  isChatPath,
-  parseChatTaskHash,
-} from '../ChatSessionUrl/ChatSessionUrl.ts'
+import { getUrl, isChatPath, parseChatTaskHash } from '../ChatSessionUrl/ChatSessionUrl.ts'
 import { view, viewId } from '../ChatView/ChatView.ts'
 import {
   copyActiveChatViewComponentState,
@@ -22,10 +13,7 @@ import {
   toggleActiveChatViewSessionsList,
 } from '../ChatView/CreateInstance.ts'
 import { headlessChatCommands } from '../HeadlessChat/HeadlessChat.ts'
-import {
-  clearProviderApiKey,
-  setProviderApiKey,
-} from '../ProviderApiKeys/ProviderApiKeys.ts'
+import { clearProviderApiKey, setProviderApiKey } from '../ProviderApiKeys/ProviderApiKeys.ts'
 
 const state = {
   activationPromise: undefined as Promise<void> | undefined,
@@ -71,21 +59,10 @@ const activateMain = async (): Promise<void> => {
       const onTrace =
         typeof traceId === 'string' && traceId
           ? async (message: ChatTraceMessage): Promise<void> => {
-              await executeCommand(
-                'PromptMode.appendSessionEvent',
-                traceId,
-                message,
-              )
+              await executeCommand('PromptMode.appendSessionEvent', traceId, message)
             }
           : undefined
-      return headlessChatCommands.runPrompt(
-        message,
-        modelId,
-        fileSystemAccess,
-        accessToken,
-        onTrace,
-        subagentLimit,
-      )
+      return headlessChatCommands.runPrompt(message, modelId, fileSystemAccess, accessToken, onTrace, subagentLimit)
     },
     id: 'chat2.runPrompt',
   })
@@ -117,11 +94,7 @@ const activateMain = async (): Promise<void> => {
   for (const id of ['chat2.toggleFocusMode', 'chat2.toggleAiNativeLayout']) {
     registerCommand({
       async execute() {
-        if (
-          !(await executeCommand('Layout.getSideBarFocusMode')) ||
-          (await executeCommand('Layout.getActiveSideBarView')) ===
-            'chat2.views.board'
-        ) {
+        if (!(await executeCommand('Layout.getSideBarFocusMode')) || (await executeCommand('Layout.getActiveSideBarView')) === 'chat2.views.board') {
           await executeCommand('SideBar.show', viewId, true)
         }
         await toggleActiveChatViewFocusMode()
@@ -168,11 +141,7 @@ const activateMain = async (): Promise<void> => {
   try {
     const href = await executeCommand('Layout.getHref')
     const url = typeof href === 'string' ? getUrl(href) : undefined
-    if (
-      typeof href === 'string' &&
-      (parseChatTaskHash(href).type === 'task' ||
-        (url !== undefined && isChatPath(url.pathname)))
-    ) {
+    if (typeof href === 'string' && (parseChatTaskHash(href).type === 'task' || (url !== undefined && isChatPath(url.pathname)))) {
       await executeCommand('SideBar.show', viewId, true)
     }
   } catch {

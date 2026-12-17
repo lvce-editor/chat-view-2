@@ -1,8 +1,4 @@
-import type {
-  AgentToolCall,
-  AgentToolHost,
-  AgentToolResult,
-} from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
+import type { AgentToolCall, AgentToolHost, AgentToolResult } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import { expect, jest, test } from '@jest/globals'
 import type { SubagentResult } from '../src/parts/Subagents/SubagentProtocol.ts'
 import { withSubagentTool } from '../src/parts/Subagents/SubagentToolHost.ts'

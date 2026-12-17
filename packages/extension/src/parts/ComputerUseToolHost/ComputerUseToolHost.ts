@@ -8,10 +8,7 @@ import type {
 import { createNodeRpc, getPlatform, getPreference } from '@lvce-editor/api'
 
 interface NodeRpc {
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 interface McpToolAnnotations {
@@ -49,12 +46,7 @@ const computerUseRpcId = 'builtin.chat-view-2.computer-use'
 const defaultCreateNodeRpcOptions = { id: computerUseRpcId }
 const toolPrefix = 'computer_use_'
 const maximumResultCharacters = 128_000
-const supportedImageMimeTypes = new Set([
-  'image/gif',
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-])
+const supportedImageMimeTypes = new Set(['image/gif', 'image/jpeg', 'image/png', 'image/webp'])
 
 const getSafetyDescription = (annotations?: McpToolAnnotations): string => {
   if (annotations?.destructiveHint || annotations?.openWorldHint) {
@@ -66,9 +58,7 @@ const getSafetyDescription = (annotations?: McpToolAnnotations): string => {
   return ' This can change focus, window geometry, or other live desktop state.'
 }
 
-const toAgentToolDefinition = (
-  tool: McpToolDefinition,
-): AgentToolDefinition | undefined => {
+const toAgentToolDefinition = (tool: McpToolDefinition): AgentToolDefinition | undefined => {
   if (typeof tool.name !== 'string' || !tool.name) {
     return undefined
   }
@@ -93,9 +83,7 @@ const formatContentBlock = (block: McpContentBlock): string => {
   return JSON.stringify(block)
 }
 
-const toImageOutput = (
-  block: McpContentBlock,
-): AgentToolImageOutput | undefined => {
+const toImageOutput = (block: McpContentBlock): AgentToolImageOutput | undefined => {
   if (
     block.type !== 'image' ||
     typeof block.data !== 'string' ||
@@ -121,10 +109,7 @@ const formatToolResult = (value: unknown): AgentToolResult => {
   }
   const result = value as McpToolResult
   const contentBlocks = Array.isArray(result.content) ? result.content : []
-  const content =
-    contentBlocks.length > 0
-      ? contentBlocks.map(formatContentBlock).join('\n')
-      : JSON.stringify(value)
+  const content = contentBlocks.length > 0 ? contentBlocks.map(formatContentBlock).join('\n') : JSON.stringify(value)
   const modelOutput = contentBlocks.flatMap((block) => {
     const image = toImageOutput(block)
     return image ? [image] : []
@@ -149,13 +134,8 @@ export const createComputerUseToolHost = async (
   createRpc: CreateNodeRpc = createNodeRpc,
 ): Promise<AgentExternalToolHost> => {
   const rpc = await createRpc(options)
-  const [toolsValue, skillValue] = await Promise.all([
-    rpc.invoke('ComputerUse.listTools'),
-    rpc.invoke('ComputerUse.getSkillInstructions'),
-  ])
-  const tools = Array.isArray(toolsValue)
-    ? (toolsValue as readonly McpToolDefinition[])
-    : []
+  const [toolsValue, skillValue] = await Promise.all([rpc.invoke('ComputerUse.listTools'), rpc.invoke('ComputerUse.getSkillInstructions')])
+  const tools = Array.isArray(toolsValue) ? (toolsValue as readonly McpToolDefinition[]) : []
   const definitions = tools.flatMap((tool) => {
     const definition = toAgentToolDefinition(tool)
     return definition ? [definition] : []
@@ -179,11 +159,7 @@ export const createComputerUseToolHost = async (
         }
       }
       try {
-        const result = await rpc.invoke(
-          'ComputerUse.callTool',
-          call.name.slice(toolPrefix.length),
-          parseArguments(call.arguments),
-        )
+        const result = await rpc.invoke('ComputerUse.callTool', call.name.slice(toolPrefix.length), parseArguments(call.arguments))
         return formatToolResult(result)
       } catch (error) {
         return {
@@ -202,12 +178,10 @@ export const createComputerUseToolHost = async (
 }
 
 const defaultHostState: {
-  hostPromise?: Promise<AgentExternalToolHost | undefined>
+  hostPromise?: Promise<AgentExternalToolHost | undefined> | undefined
 } = {}
 
-const tryCreateComputerUseToolHost = async (): Promise<
-  AgentExternalToolHost | undefined
-> => {
+const tryCreateComputerUseToolHost = async (): Promise<AgentExternalToolHost | undefined> => {
   try {
     if ((await getPlatform()) !== 'electron') {
       return undefined
@@ -218,9 +192,7 @@ const tryCreateComputerUseToolHost = async (): Promise<
   }
 }
 
-export const getDefaultComputerUseToolHost = async (): Promise<
-  AgentExternalToolHost | undefined
-> => {
+export const getDefaultComputerUseToolHost = async (): Promise<AgentExternalToolHost | undefined> => {
   if ((await getPreference('chat2.computerUseEnabled')) === false) {
     return undefined
   }

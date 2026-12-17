@@ -1,8 +1,5 @@
 import { expect, jest, test } from '@jest/globals'
-import {
-  tryWithTaskExecution,
-  withTaskExecution,
-} from '../src/parts/TaskExecution/TaskExecution.ts'
+import { tryWithTaskExecution, withTaskExecution } from '../src/parts/TaskExecution/TaskExecution.ts'
 
 test('a second operation cannot enter an active conversation and can enter after it finishes', async () => {
   const entered = Promise.withResolvers<void>()
@@ -15,17 +12,13 @@ test('a second operation cannot enter an active conversation and can enter after
   await entered.promise
   const second = jest.fn(async () => 'second')
   try {
-    await expect(
-      tryWithTaskExecution('exclusive-conversation', second),
-    ).resolves.toEqual({ acquired: false })
+    await expect(tryWithTaskExecution('exclusive-conversation', second)).resolves.toEqual({ acquired: false })
     expect(second).not.toHaveBeenCalled()
   } finally {
     release.resolve()
   }
   await expect(first).resolves.toBe('first')
-  await expect(
-    tryWithTaskExecution('exclusive-conversation', second),
-  ).resolves.toEqual({ acquired: true, value: 'second' })
+  await expect(tryWithTaskExecution('exclusive-conversation', second)).resolves.toEqual({ acquired: true, value: 'second' })
 })
 
 test('an operation failure releases the conversation for a retry', async () => {
@@ -34,9 +27,7 @@ test('an operation failure releases the conversation for a retry', async () => {
       throw new Error('operation failed')
     }),
   ).rejects.toThrow('operation failed')
-  await expect(
-    withTaskExecution('retry-conversation', async () => 'retry'),
-  ).resolves.toBe('retry')
+  await expect(withTaskExecution('retry-conversation', async () => 'retry')).resolves.toBe('retry')
 })
 
 test('a lock held by another window prevents recovery and execution callbacks', async () => {
@@ -47,21 +38,13 @@ test('a lock held by another window prevents recovery and execution callbacks', 
     configurable: true,
     value: {
       locks: {
-        request: async (
-          _name: string,
-          _options: unknown,
-          callback: (lock: null) => Promise<unknown>,
-        ): Promise<unknown> => callback(null),
+        request: async (_name: string, _options: unknown, callback: (lock: null) => Promise<unknown>): Promise<unknown> => callback(null),
       },
     },
   })
   try {
-    await expect(
-      tryWithTaskExecution('other-window', operation),
-    ).resolves.toEqual({ acquired: false })
-    await expect(withTaskExecution('other-window', operation)).rejects.toThrow(
-      'another window',
-    )
+    await expect(tryWithTaskExecution('other-window', operation)).resolves.toEqual({ acquired: false })
+    await expect(withTaskExecution('other-window', operation)).rejects.toThrow('another window')
     expect(operation).not.toHaveBeenCalled()
   } finally {
     Object.defineProperty(globalThis, 'navigator', original)

@@ -1,41 +1,20 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/prefer-readonly-parameter-types, sonarjs/cognitive-complexity, sonarjs/no-nested-conditional */
-import type {
-  AgentToolCall,
-  AgentToolHost,
-  AgentToolResult,
-} from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
+import type { AgentToolCall, AgentToolHost, AgentToolResult } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 import type { AgentBackend, AgentInput } from '../AgentBackend/AgentBackend.ts'
-import type {
-  ChatApi,
-  ChatChangedFile,
-  ChatRunOptions,
-  ChatTask,
-  ChatTaskEvent,
-  ChatTraceMessage,
-} from '../ChatApi/ChatApi.ts'
-import type {
-  CompactResult,
-  ContextCompactor,
-} from '../ContextCompaction/ContextCompaction.ts'
+import type { ChatApi, ChatChangedFile, ChatRunOptions, ChatTask, ChatTaskEvent, ChatTraceMessage } from '../ChatApi/ChatApi.ts'
+import type { CompactResult, ContextCompactor } from '../ContextCompaction/ContextCompaction.ts'
 import type { TaskStore } from '../TaskStore/TaskStore.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 import { isCustomProviderModel } from '../CustomProviders/CustomProviders.ts'
-import {
-  isTaskExecuting,
-  tryWithTaskExecution,
-  withTaskExecution,
-} from '../TaskExecution/TaskExecution.ts'
+import { isTaskExecuting, tryWithTaskExecution, withTaskExecution } from '../TaskExecution/TaskExecution.ts'
 
 export interface AgentChatApiOptions {
   readonly backend: AgentBackend
   // Summarizes older turns when a conversation nears the model context window.
   // Injected so bundles without it (such as subagent workers) stay small.
   readonly contextCompactor?: ContextCompactor
-  readonly createToolHost?: (
-    task: ChatTask,
-    options?: ChatRunOptions,
-  ) => Promise<AgentToolHost>
+  readonly createToolHost?: (task: ChatTask, options?: ChatRunOptions) => Promise<AgentToolHost>
   readonly maxSteps?: number
   readonly store: TaskStore
   readonly titleModelId?: string
@@ -43,24 +22,16 @@ export interface AgentChatApiOptions {
   readonly workspaceUriProvider?: () => Promise<string>
 }
 
-const readOnlyTools = new Set([
-  'get_diagnostics',
-  'get_workspace_uri',
-  'read_file',
-  'search_workspace',
-])
+const readOnlyTools = new Set(['get_diagnostics', 'get_workspace_uri', 'read_file', 'search_workspace'])
 const titleWhitespacePattern = /\s+/g
 const titleCasedLetterPattern = /\p{Cased_Letter}/u
-const capitalizeTitle = (title: string): string =>
-  title.replace(titleCasedLetterPattern, (letter) => letter.toUpperCase())
+const capitalizeTitle = (title: string): string => title.replace(titleCasedLetterPattern, (letter) => letter.toUpperCase())
 const quotedTitlePattern = /^(["'])(.*)\1$/
 
 const getTitle = (message: string): string => {
   const firstLine = message.split('\n', 1)[0]?.trim() || 'New task'
   const capitalizedFirstLine = capitalizeTitle(firstLine)
-  return capitalizedFirstLine.length > 60
-    ? `${capitalizedFirstLine.slice(0, 57)}...`
-    : capitalizedFirstLine
+  return capitalizedFirstLine.length > 60 ? `${capitalizedFirstLine.slice(0, 57)}...` : capitalizedFirstLine
 }
 
 const notify = async (
@@ -86,14 +57,9 @@ const notify = async (
 }
 
 const withStoredTitle = (task: ChatTask, current?: ChatTask): ChatTask =>
-  current?.titleGenerated
-    ? { ...task, title: current.title, titleGenerated: true }
-    : task
+  current?.titleGenerated ? { ...task, title: current.title, titleGenerated: true } : task
 
-const trace = async (
-  message: ChatTraceMessage,
-  options?: ChatRunOptions,
-): Promise<void> => {
+const trace = async (message: ChatTraceMessage, options?: ChatRunOptions): Promise<void> => {
   await options?.onTrace?.(message)
 }
 
@@ -109,12 +75,7 @@ const isAbortError = (error: unknown): boolean => {
   return error instanceof DOMException && error.name === 'AbortError'
 }
 
-const withEvent = async (
-  task: ChatTask,
-  event: ChatTaskEvent,
-  store: TaskStore,
-  options?: ChatRunOptions,
-): Promise<ChatTask> => {
+const withEvent = async (task: ChatTask, event: ChatTaskEvent, store: TaskStore, options?: ChatRunOptions): Promise<ChatTask> => {
   const updated = appendEvent(task, event)
   await store.save(updated)
   await notify(updated, { options, store })
@@ -144,15 +105,9 @@ const getActivityLabel = (call: AgentToolCall): string => {
   }
 }
 
-const executeCalls = async (
-  calls: readonly AgentToolCall[],
-  toolHost: AgentToolHost,
-  signal?: AbortSignal,
-): Promise<readonly AgentToolResult[]> => {
+const executeCalls = async (calls: readonly AgentToolCall[], toolHost: AgentToolHost, signal?: AbortSignal): Promise<readonly AgentToolResult[]> => {
   const results: AgentToolResult[] = Array.from({ length: calls.length })
-  const reads = calls
-    .map((call, index) => ({ call, index }))
-    .filter(({ call }) => readOnlyTools.has(call.name))
+  const reads = calls.map((call, index) => ({ call, index })).filter(({ call }) => readOnlyTools.has(call.name))
   await Promise.all(
     reads.map(async ({ call, index }) => {
       results[index] = await toolHost.execute(call, signal)
@@ -184,17 +139,10 @@ export const createAgentChatApi = ({
   toolHost: providedToolHost,
   workspaceUriProvider,
 }: AgentChatApiOptions): ChatApi => {
-  const run = async (
-    initialTask: ChatTask,
-    message: string,
-    options?: ChatRunOptions,
-    appendMessage = false,
-  ): Promise<ChatTask> =>
+  const run = async (initialTask: ChatTask, message: string, options?: ChatRunOptions, appendMessage = false): Promise<ChatTask> =>
     withTaskExecution(initialTask.id, async () => {
       const stored = appendMessage ? await store.get(initialTask.id) : undefined
-      let task = stored
-        ? { ...stored, modelId: initialTask.modelId }
-        : initialTask
+      let task = stored ? { ...stored, modelId: initialTask.modelId } : initialTask
       if (workspaceUriProvider && task.workspaceUri === undefined) {
         task = { ...task, workspaceUri: await workspaceUriProvider() }
       }
@@ -208,37 +156,22 @@ export const createAgentChatApi = ({
           }),
         )
       }
-      const restartInterrupted = ['interrupted', 'stopped', 'failed'].includes(
-        task.status,
-      )
+      const restartInterrupted = ['interrupted', 'stopped', 'failed'].includes(task.status)
       if (restartInterrupted) {
-        const {
-          contextUsage: _contextUsage,
-          responseHistory: _responseHistory,
-          responseId: _responseId,
-          ...rest
-        } = task
+        const { contextUsage: _contextUsage, responseHistory: _responseHistory, responseId: _responseId, ...rest } = task
         task = rest
       }
       const conversationContext = restartInterrupted
         ? `Previous conversation (the last turn did not finish; inspect current files before continuing):\n${task.events
-            .filter(
-              (event) =>
-                event.type === 'user-message' ||
-                event.type === 'assistant-message',
-            )
-            .map((event) =>
-              JSON.stringify({ role: event.type, text: event.text }),
-            )
+            .filter((event) => event.type === 'user-message' || event.type === 'assistant-message')
+            .map((event) => JSON.stringify({ role: event.type, text: event.text }))
             .join('\n')}\n\n`
         : ''
       task = setStatus(task, 'running')
       let turnHost: AgentToolHost | undefined
       let streamedText = ''
       try {
-        const toolHost = createToolHost
-          ? await createToolHost(task, options)
-          : providedToolHost
+        const toolHost = createToolHost ? await createToolHost(task, options) : providedToolHost
         if (!toolHost) {
           throw new Error('Chat workspace tools are unavailable')
         }
@@ -267,9 +200,7 @@ export const createAgentChatApi = ({
         let step = 0
         // Replaces the chained or replayed history with a model-written summary.
         // On failure the full history is kept and the step runs unchanged.
-        const compactContext = async (
-          compactor: ContextCompactor,
-        ): Promise<void> => {
+        const compactContext = async (compactor: ContextCompactor): Promise<void> => {
           task = await withEvent(
             task,
             createEvent({
@@ -294,9 +225,7 @@ export const createAgentChatApi = ({
               ...(options?.signal && { signal: options.signal }),
               usage: task.contextUsage,
               // The turn's own message already carries the workspace context.
-              workspaceContext: input.includes(turnMessage)
-                ? ''
-                : workspaceContext,
+              workspaceContext: input.includes(turnMessage) ? '' : workspaceContext,
             })
           } catch (error) {
             if (isAbortError(error) || options?.signal?.aborted) {
@@ -327,12 +256,7 @@ export const createAgentChatApi = ({
           ;({ input } = compacted)
           previousResponseId = undefined
           lastCompactionStep = step
-          const {
-            contextUsage: _contextUsage,
-            responseHistory: _responseHistory,
-            responseId: _responseId,
-            ...compactedTask
-          } = task
+          const { contextUsage: _contextUsage, responseHistory: _responseHistory, responseId: _responseId, ...compactedTask } = task
           task = await withEvent(
             compactedTask,
             createEvent({
@@ -423,10 +347,7 @@ export const createAgentChatApi = ({
             tools: await toolHost.getDefinitions(),
           })
           if (task.imageGenerationActive) {
-            const {
-              imageGenerationActive: _active,
-              ...withoutImageGeneration
-            } = task
+            const { imageGenerationActive: _active, ...withoutImageGeneration } = task
             task = withoutImageGeneration
             await store.save(task)
             await notify(task, { options, store })
@@ -434,9 +355,7 @@ export const createAgentChatApi = ({
           await trace(
             {
               content: [
-                ...(result.text
-                  ? [{ text: result.text, type: 'text' as const }]
-                  : []),
+                ...(result.text ? [{ text: result.text, type: 'text' as const }] : []),
                 ...result.toolCalls.map((call) => ({
                   arguments: parseToolArguments(call.arguments),
                   id: call.callId,
@@ -453,13 +372,10 @@ export const createAgentChatApi = ({
             options,
           )
           previousResponseId = result.responseId || previousResponseId
-          const { streamingText: _streamingText, ...taskWithoutStreamingText } =
-            task
+          const { streamingText: _streamingText, ...taskWithoutStreamingText } = task
           task = {
             ...taskWithoutStreamingText,
-            contextUsage: result.usage
-              ? { ...result.usage, modelId: task.modelId }
-              : undefined,
+            contextUsage: result.usage ? { ...result.usage, modelId: task.modelId } : undefined,
             ...(result.responseHistory && {
               responseHistory: result.responseHistory,
             }),
@@ -558,10 +474,7 @@ export const createAgentChatApi = ({
             }
             task = setStatus(task, 'completed')
             if (files.length > 0) {
-              task = appendEvent(
-                task,
-                createEvent({ checksPassed, files, type: 'changes' }),
-              )
+              task = appendEvent(task, createEvent({ checksPassed, files, type: 'changes' }))
             }
             await store.save(task)
             await notify(task, { options, store })
@@ -597,11 +510,7 @@ export const createAgentChatApi = ({
           }
           await store.save(task)
           await notify(task, { options, store })
-          const outputs = await executeCalls(
-            result.toolCalls,
-            toolHost,
-            options?.signal,
-          )
+          const outputs = await executeCalls(result.toolCalls, toolHost, options?.signal)
           for (let index = 0; index < result.toolCalls.length; index++) {
             const call = result.toolCalls[index]
             const output = outputs[index]
@@ -623,11 +532,7 @@ export const createAgentChatApi = ({
             task = appendEvent(
               task,
               createEvent({
-                ...(output.isError
-                  ? { detail: output.content }
-                  : activity.detail
-                    ? { detail: activity.detail }
-                    : {}),
+                ...(output.isError ? { detail: output.content } : activity.detail ? { detail: activity.detail } : {}),
                 label: activity.label,
                 status: output.isError ? 'failed' : 'completed',
                 type: 'activity',
@@ -655,17 +560,10 @@ export const createAgentChatApi = ({
         }
         throw new Error(`Agent stopped after ${maxSteps} steps`)
       } catch (error) {
-        const {
-          imageGenerationActive: _imageGenerationActive,
-          streamingText: _partial,
-          ...withoutStreaming
-        } = task
+        const { imageGenerationActive: _imageGenerationActive, streamingText: _partial, ...withoutStreaming } = task
         task = withoutStreaming
         if (streamedText) {
-          task = appendEvent(
-            task,
-            createEvent({ text: streamedText, type: 'assistant-message' }),
-          )
+          task = appendEvent(task, createEvent({ text: streamedText, type: 'assistant-message' }))
         }
         if (turnHost) {
           // A lost tool worker must not prevent saving the interrupted/failed turn.
@@ -678,27 +576,17 @@ export const createAgentChatApi = ({
             */
           }
           if (files.length > 0) {
-            task = appendEvent(
-              task,
-              createEvent({ checksPassed: 0, files, type: 'changes' }),
-            )
+            task = appendEvent(task, createEvent({ checksPassed: 0, files, type: 'changes' }))
           }
         }
         if (isAbortError(error) || options?.signal?.aborted) {
-          task = await withEvent(
-            task,
-            createEvent({ text: 'Stopped.', type: 'assistant-message' }),
-            store,
-            options,
-          )
+          task = await withEvent(task, createEvent({ text: 'Stopped.', type: 'assistant-message' }), store, options)
           task = setStatus(task, 'stopped')
         } else {
           task = appendEvent(
             task,
             createEvent({
-              ...(error instanceof Error &&
-                'code' in error &&
-                typeof error.code === 'string' && { code: error.code }),
+              ...(error instanceof Error && 'code' in error && typeof error.code === 'string' && { code: error.code }),
               message: error instanceof Error ? error.message : String(error),
               type: 'error',
             }),
@@ -716,20 +604,13 @@ export const createAgentChatApi = ({
       }
     })
 
-  const recoverTask = async (
-    task: ChatTask | undefined,
-  ): Promise<ChatTask | undefined> => {
-    if (
-      !task ||
-      !['running', 'stopping'].includes(task.status) ||
-      (await isTaskExecuting(task.id))
-    ) {
+  const recoverTask = async (task: ChatTask | undefined): Promise<ChatTask | undefined> => {
+    if (!task || !['running', 'stopping'].includes(task.status) || (await isTaskExecuting(task.id))) {
       return task
     }
     const result = await tryWithTaskExecution(task.id, async () => {
       const current = await store.get(task.id)
-      if (!current || !['running', 'stopping'].includes(current.status))
-        return current
+      if (!current || !['running', 'stopping'].includes(current.status)) return current
       let recovered = current
       if (current.streamingText) {
         recovered = appendEvent(
@@ -740,11 +621,7 @@ export const createAgentChatApi = ({
           }),
         )
       }
-      const {
-        imageGenerationActive: _imageGenerationActive,
-        streamingText: _partial,
-        ...withoutStreaming
-      } = recovered
+      const { imageGenerationActive: _imageGenerationActive, streamingText: _partial, ...withoutStreaming } = recovered
       recovered = setStatus(
         appendEvent(
           withoutStreaming,
@@ -758,7 +635,7 @@ export const createAgentChatApi = ({
       await store.save(recovered)
       return recovered
     })
-    return result.acquired ? result.value : await store.get(task.id)
+    return result.acquired ? result.value : store.get(task.id)
   }
 
   return {
@@ -798,22 +675,12 @@ export const createAgentChatApi = ({
           ) {
             return
           }
-          const generatedResponse = await backend.generateTitle(
-            message,
-            titleModelId,
-          )
-          const generatedTitle = generatedResponse
-            .trim()
-            .replaceAll(titleWhitespacePattern, ' ')
-            .replace(quotedTitlePattern, '$2')
+          const generatedResponse = await backend.generateTitle(message, titleModelId)
+          const generatedTitle = generatedResponse.trim().replaceAll(titleWhitespacePattern, ' ').replace(quotedTitlePattern, '$2')
           if (!generatedTitle) {
             return
           }
-          const updated = await store.rename(
-            task.id,
-            capitalizeTitle(generatedTitle).slice(0, 80),
-            true,
-          )
+          const updated = await store.rename(task.id, capitalizeTitle(generatedTitle).slice(0, 80), true)
           if (updated) {
             await notify((await store.get(task.id)) || updated, {
               options,
@@ -849,10 +716,7 @@ export const createAgentChatApi = ({
         throw new Error('Use Git to review and revert workspace changes.')
       }
       const files = await providedToolHost.revert()
-      let updated = appendEvent(
-        task,
-        createEvent({ checksPassed: 0, files: [], type: 'changes' }),
-      )
+      let updated = appendEvent(task, createEvent({ checksPassed: 0, files: [], type: 'changes' }))
       updated = appendEvent(
         updated,
         createEvent({
@@ -871,10 +735,7 @@ export const createAgentChatApi = ({
     },
     async steer(taskId, message, attachments) {
       const messages = steering.get(taskId) || []
-      steering.set(taskId, [
-        ...messages,
-        { ...(attachments && { attachments }), text: message },
-      ])
+      steering.set(taskId, [...messages, { ...(attachments && { attachments }), text: message }])
     },
   }
 }

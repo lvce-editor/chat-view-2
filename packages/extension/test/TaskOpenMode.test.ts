@@ -1,8 +1,5 @@
 import { expect, test } from '@jest/globals'
-import {
-  normalizeTaskOpenMode,
-  readTaskOpenMode,
-} from '../src/parts/ChatView/TaskOpenMode.ts'
+import { normalizeTaskOpenMode, readTaskOpenMode } from '../src/parts/ChatView/TaskOpenMode.ts'
 
 test('defaults to opening tasks on mousedown', () => {
   expect(normalizeTaskOpenMode(undefined)).toBe('mousedown')

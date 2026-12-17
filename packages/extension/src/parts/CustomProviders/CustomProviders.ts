@@ -37,18 +37,13 @@ const defaultNames: Readonly<Record<CustomProviderKind, string>> = {
   'openai-compatible': 'OpenAI-compatible',
 }
 
-export const getProviderApiKeySecretName = (providerId: string): string =>
-  `chat2.provider.${providerId}.apiKey`
+export const getProviderApiKeySecretName = (providerId: string): string => `chat2.provider.${providerId}.apiKey`
 
-export const isCustomProviderModel = (modelId: string): boolean =>
-  modelId.startsWith(customModelPrefix)
+export const isCustomProviderModel = (modelId: string): boolean => modelId.startsWith(customModelPrefix)
 
-export const getCustomModelId = (providerId: string, model: string): string =>
-  `${customModelPrefix}${providerId}/${model}`
+export const getCustomModelId = (providerId: string, model: string): string => `${customModelPrefix}${providerId}/${model}`
 
-export const parseCustomModelId = (
-  modelId: string,
-): { readonly model: string; readonly providerId: string } | undefined => {
+export const parseCustomModelId = (modelId: string): { readonly model: string; readonly providerId: string } | undefined => {
   if (!isCustomProviderModel(modelId)) {
     return undefined
   }
@@ -73,8 +68,7 @@ const trimTrailingSlashes = (value: string): string => {
 
 const kinds: readonly unknown[] = ['openai-compatible', 'ollama', 'lmstudio']
 
-const isKind = (value: unknown): value is CustomProviderKind =>
-  kinds.includes(value)
+const isKind = (value: unknown): value is CustomProviderKind => kinds.includes(value)
 
 const isHttpUrl = (value: string): boolean => {
   if (!URL.canParse(value)) {
@@ -118,23 +112,14 @@ const parseProvider = (value: unknown): CustomProviderSettings | undefined => {
   if (!providerIdPattern.test(id) || !isKind(kind)) {
     return undefined
   }
-  const configuredBaseUrl =
-    typeof record.baseUrl === 'string' ? record.baseUrl.trim() : ''
-  const baseUrl = trimTrailingSlashes(
-    configuredBaseUrl || defaultBaseUrls[kind],
-  )
+  const configuredBaseUrl = typeof record.baseUrl === 'string' ? record.baseUrl.trim() : ''
+  const baseUrl = trimTrailingSlashes(configuredBaseUrl || defaultBaseUrls[kind])
   if (!isHttpUrl(baseUrl)) {
     return undefined
   }
-  const name =
-    typeof record.name === 'string' && record.name.trim()
-      ? record.name.trim()
-      : defaultNames[kind]
+  const name = typeof record.name === 'string' && record.name.trim() ? record.name.trim() : defaultNames[kind]
   const apiKeyHeader =
-    typeof record.apiKeyHeader === 'string' &&
-    headerNamePattern.test(record.apiKeyHeader.trim())
-      ? record.apiKeyHeader.trim()
-      : undefined
+    typeof record.apiKeyHeader === 'string' && headerNamePattern.test(record.apiKeyHeader.trim()) ? record.apiKeyHeader.trim() : undefined
   const models = parseModels(record.models)
   return {
     ...(apiKeyHeader && { apiKeyHeader }),
@@ -147,9 +132,7 @@ const parseProvider = (value: unknown): CustomProviderSettings | undefined => {
   }
 }
 
-export const parseCustomProviders = (
-  value: unknown,
-): readonly CustomProviderSettings[] => {
+export const parseCustomProviders = (value: unknown): readonly CustomProviderSettings[] => {
   if (!Array.isArray(value)) {
     return []
   }
@@ -166,15 +149,9 @@ export const parseCustomProviders = (
   return providers
 }
 
-const isSameRecord = (
-  left: Readonly<Record<string, string>>,
-  right: Readonly<Record<string, string>>,
-): boolean => {
+const isSameRecord = (left: Readonly<Record<string, string>>, right: Readonly<Record<string, string>>): boolean => {
   const leftKeys = Object.keys(left)
-  return (
-    leftKeys.length === Object.keys(right).length &&
-    leftKeys.every((key) => left[key] === right[key])
-  )
+  return leftKeys.length === Object.keys(right).length && leftKeys.every((key) => left[key] === right[key])
 }
 
 const isSameProvider = (left: CustomProvider, right: CustomProvider): boolean =>
@@ -189,16 +166,6 @@ const isSameProvider = (left: CustomProvider, right: CustomProvider): boolean =>
 
 // Compares in memory only, so a changed key or setting reloads models without
 // serializing the API key.
-export const isSameCustomProviders = (
-  left: readonly CustomProvider[] | undefined,
-  right: readonly CustomProvider[] | undefined,
-): boolean => {
-  const leftProviders = left || []
-  const rightProviders = right || []
-  return (
-    leftProviders.length === rightProviders.length &&
-    leftProviders.every((provider, index) =>
-      isSameProvider(provider, rightProviders[index]),
-    )
-  )
+export const isSameCustomProviders = (left: readonly CustomProvider[] = [], right: readonly CustomProvider[] = []): boolean => {
+  return left.length === right.length && left.every((provider, index) => isSameProvider(provider, right[index]))
 }

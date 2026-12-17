@@ -3,13 +3,7 @@ import { openChatTask, runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.focus-mode'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  QuickPick,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, QuickPick, Settings }) => {
   await Settings.update({
     'chat2.experimentalFocusMode': true,
     'chat2.useMockBackend': true,
@@ -65,17 +59,13 @@ export const test: Test = async ({
   await composerInput.type('Center the new chat composer')
   await expect(composerInput).toHaveValue('Center the new chat composer')
   await runChatAction(Command, 'submit')
-  await expect(browserTabTitle).toHaveText(
-    'Center the new chat composer - Lvce Editor',
-  )
+  await expect(browserTabTitle).toHaveText('Center the new chat composer - Lvce Editor')
   const userMessage = Locator('.ChatMessageUser')
   await expect(userMessage).toContainText('Center the new chat composer')
   await expect(emptyTitle).toHaveCount(0)
   await expect(detailHeader).toBeVisible()
   const detailComposer = Locator('.ChatDetailView .ChatComposer')
-  const composerAreaInConversation = Locator(
-    '.ChatConversationBody > .ChatComposerArea',
-  )
+  const composerAreaInConversation = Locator('.ChatConversationBody > .ChatComposerArea')
   await expect(detailComposer).toBeVisible()
   await expect(composerAreaInConversation).toHaveCount(1)
   await expect(composerArea).toHaveCSS('position', 'relative')
@@ -83,9 +73,7 @@ export const test: Test = async ({
   await expect(newConversationBody).toHaveCSS('justify-content', 'flex-start')
   const task = Locator('.ChatTaskButton').nth(2)
   await openChatTask(Command, task)
-  await expect(browserTabTitle).toHaveText(
-    'Fix quickpick beforeinput crash - Lvce Editor',
-  )
+  await expect(browserTabTitle).toHaveText('Fix quickpick beforeinput crash - Lvce Editor')
   await expect(headerFocusButton).toHaveCount(0)
   await expect(headerNewChatButton).toHaveCount(0)
   const messages = Locator('.ChatMessages')
@@ -101,9 +89,7 @@ export const test: Test = async ({
   await expect(newConversationBody).toHaveCSS('justify-content', 'center')
   await expect(composerInput).toBeFocused()
   await composerInput.type('Type immediately after starting a new chat')
-  await expect(composerInput).toHaveValue(
-    'Type immediately after starting a new chat',
-  )
+  await expect(composerInput).toHaveValue('Type immediately after starting a new chat')
   // Repeated requests must still focus the input when already on a new chat.
   await runChatAction(Command, 'new-task')
   await expect(composerInput).toHaveValue('')

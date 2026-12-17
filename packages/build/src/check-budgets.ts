@@ -34,17 +34,10 @@ const visit = async (directory: string): Promise<readonly string[]> => {
 const files = await visit(outputDirectory)
 const expectedFiles = [...bundleBudgets.keys()].sort()
 const actualFiles = files.map((file) => basename(file)).sort()
-if (
-  actualFiles.length !== expectedFiles.length ||
-  actualFiles.some((file, index) => file !== expectedFiles[index])
-) {
-  throw new Error(
-    `Expected JavaScript bundles named ${expectedFiles.join(', ')}, found: ${files.join(', ')}`,
-  )
+if (actualFiles.length !== expectedFiles.length || actualFiles.some((file, index) => file !== expectedFiles[index])) {
+  throw new Error(`Expected JavaScript bundles named ${expectedFiles.join(', ')}, found: ${files.join(', ')}`)
 }
-const sizes = await Promise.all(
-  files.map(async (file) => ({ file, size: (await stat(file)).size })),
-)
+const sizes = await Promise.all(files.map(async (file) => ({ file, size: (await stat(file)).size })))
 for (const bundle of sizes) {
   const bundleName = basename(bundle.file)
   const bundleSource = await readFile(bundle.file, 'utf8')
@@ -55,9 +48,7 @@ for (const bundle of sizes) {
   }
   const budget = bundleBudgets.get(bundleName)
   if (budget === undefined || bundle.size > budget) {
-    throw new Error(
-      `${bundleName} is ${bundle.size} bytes; budget is ${budget ?? 'undefined'}`,
-    )
+    throw new Error(`${bundleName} is ${bundle.size} bytes; budget is ${budget ?? 'undefined'}`)
   }
   console.log(`${bundleName} checks passed: size=${bundle.size}`)
 }

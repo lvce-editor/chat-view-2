@@ -1,11 +1,7 @@
 /* eslint-disable unicorn/no-array-reduce */
 import { expect, test } from '@jest/globals'
 import type { ChatTask } from '../src/parts/ChatApi/ChatApi.ts'
-import {
-  appendEvent,
-  createEvent,
-  summarizeTask,
-} from '../src/parts/ChatTask/ChatTask.ts'
+import { appendEvent, createEvent, summarizeTask } from '../src/parts/ChatTask/ChatTask.ts'
 
 const baseTask: ChatTask = {
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -52,19 +48,13 @@ test('reduces messages, activity, errors, and latest changes from events', () =>
   )
 })
 
-test.each(['running', 'completed', 'idle'] as const)(
-  'clears previous errors for a new %s run',
-  (status) => {
-    let task = appendEvent(
-      baseTask,
-      createEvent({ message: 'Previous failure', type: 'error' }),
-    )
-    expect(summarizeTask(task).errorMessage).toBe('Previous failure')
-    task = appendEvent(task, createEvent({ status: 'running', type: 'status' }))
-    task = appendEvent(task, createEvent({ status, type: 'status' }))
-    expect(summarizeTask(task).errorMessage).toBe('')
-  },
-)
+test.each(['running', 'completed', 'idle'] as const)('clears previous errors for a new %s run', (status) => {
+  let task = appendEvent(baseTask, createEvent({ message: 'Previous failure', type: 'error' }))
+  expect(summarizeTask(task).errorMessage).toBe('Previous failure')
+  task = appendEvent(task, createEvent({ status: 'running', type: 'status' }))
+  task = appendEvent(task, createEvent({ status, type: 'status' }))
+  expect(summarizeTask(task).errorMessage).toBe('')
+})
 
 test('shows a new failure after clearing an earlier run error', () => {
   const task = [

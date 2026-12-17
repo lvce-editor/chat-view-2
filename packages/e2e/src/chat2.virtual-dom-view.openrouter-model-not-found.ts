@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.openrouter-model-not-found'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.selectedModelId': 'openrouter/test/model-not-found',

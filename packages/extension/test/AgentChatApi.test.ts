@@ -141,10 +141,7 @@ test('runs a multi-step tool loop and records a compact event history', async ()
   const storedTask = await api.getTask(task.id)
   expect(storedTask?.contextUsage).toEqual(task.contextUsage)
   expect(task.status).toBe('completed')
-  expect(execute).toHaveBeenCalledWith(
-    expect.objectContaining({ name: 'read_file' }),
-    undefined,
-  )
+  expect(execute).toHaveBeenCalledWith(expect.objectContaining({ name: 'read_file' }), undefined)
   expect(runStep.mock.calls[1]?.[0].responseHistory).toEqual([
     { content: 'Read file', role: 'user' },
     {
@@ -156,15 +153,9 @@ test('runs a multi-step tool loop and records a compact event history', async ()
   ])
   expect(runStep.mock.calls[0]?.[0].thinkingMode).toBe('high')
   expect(runStep.mock.calls[1]?.[0].thinkingMode).toBe('high')
-  expect(runStep.mock.calls[0]?.[0].input[0]).toEqual(
-    expect.objectContaining({ attachments: [attachment] }),
-  )
-  expect(task.events[0]).toEqual(
-    expect.objectContaining({ attachments: [attachment] }),
-  )
-  expect(task.responseHistory).toEqual([
-    { content: 'Finished', role: 'assistant' },
-  ])
+  expect(runStep.mock.calls[0]?.[0].input[0]).toEqual(expect.objectContaining({ attachments: [attachment] }))
+  expect(task.events[0]).toEqual(expect.objectContaining({ attachments: [attachment] }))
+  expect(task.responseHistory).toEqual([{ content: 'Finished', role: 'assistant' }])
   const restoredTask = await api.getTask(task.id)
   expect(restoredTask?.responseHistory).toEqual(task.responseHistory)
   expect(runStep).toHaveBeenCalledTimes(2)
@@ -191,9 +182,7 @@ test('runs a multi-step tool loop and records a compact event history', async ()
           status: 'modified',
         },
       ],
-      messages: expect.arrayContaining([
-        expect.objectContaining({ text: 'The repository is ready.' }),
-      ]),
+      messages: expect.arrayContaining([expect.objectContaining({ text: 'The repository is ready.' })]),
     }),
   )
   expect(trace).toEqual([
@@ -243,86 +232,80 @@ test.each([
     message: 'image of a cat',
     modelTitle: 'cat image',
   },
-] as const)(
-  'generates and persists an asynchronous title for "$message"',
-  async ({ finalTitle, initialTitle, message, modelTitle }) => {
-    const step =
-      Promise.withResolvers<Awaited<ReturnType<AgentBackend['runStep']>>>()
-    const stepPromise = step.promise
-    const titleUpdated = Promise.withResolvers<void>()
-    const generateTitle = jest
-      .fn<NonNullable<AgentBackend['generateTitle']>>()
-      .mockResolvedValue(modelTitle)
-    const runStep = jest.fn<AgentBackend['runStep']>(() => stepPromise)
-    const backend: AgentBackend = {
-      generateTitle,
-      async listModels() {
-        return []
-      },
-      runStep,
-    }
-    const store = createMemoryTaskStore()
-    const updates: string[] = []
-    const toolHost: AgentToolHost = {
-      beginTurn() {},
-      async execute() {
-        return { content: '', isError: false }
-      },
-      getChangedFiles() {
-        return []
-      },
-      getDefinitions() {
-        return []
-      },
-      async getWorkspaceContext() {
-        return 'Workspace unavailable'
-      },
-      async revert() {
-        return []
-      },
-    }
-    const api = createAgentChatApi({
-      backend,
-      store,
-      titleModelId: 'gpt-5.6-luna',
-      toolHost,
-    })
-    const taskPromise = api.createTask(message, 'gpt-test', {
-      onUpdate(task) {
-        updates.push(task.title)
-        if (task.title === finalTitle) {
-          titleUpdated.resolve()
-        }
-      },
-    })
+] as const)('generates and persists an asynchronous title for "$message"', async ({ finalTitle, initialTitle, message, modelTitle }) => {
+  const step = Promise.withResolvers<Awaited<ReturnType<AgentBackend['runStep']>>>()
+  const stepPromise = step.promise
+  const titleUpdated = Promise.withResolvers<void>()
+  const generateTitle = jest.fn<NonNullable<AgentBackend['generateTitle']>>().mockResolvedValue(modelTitle)
+  const runStep = jest.fn<AgentBackend['runStep']>(() => stepPromise)
+  const backend: AgentBackend = {
+    generateTitle,
+    async listModels() {
+      return []
+    },
+    runStep,
+  }
+  const store = createMemoryTaskStore()
+  const updates: string[] = []
+  const toolHost: AgentToolHost = {
+    beginTurn() {},
+    async execute() {
+      return { content: '', isError: false }
+    },
+    getChangedFiles() {
+      return []
+    },
+    getDefinitions() {
+      return []
+    },
+    async getWorkspaceContext() {
+      return 'Workspace unavailable'
+    },
+    async revert() {
+      return []
+    },
+  }
+  const api = createAgentChatApi({
+    backend,
+    store,
+    titleModelId: 'gpt-5.6-luna',
+    toolHost,
+  })
+  const taskPromise = api.createTask(message, 'gpt-test', {
+    onUpdate(task) {
+      updates.push(task.title)
+      if (task.title === finalTitle) {
+        titleUpdated.resolve()
+      }
+    },
+  })
 
-    await titleUpdated.promise
-    expect(generateTitle).toHaveBeenCalledWith(message, 'gpt-5.6-luna')
-    expect(updates[0]).toBe(initialTitle)
-    step.resolve({ responseId: 'response-1', text: 'Done.', toolCalls: [] })
+  await titleUpdated.promise
+  expect(generateTitle).toHaveBeenCalledWith(message, 'gpt-5.6-luna')
+  expect(updates[0]).toBe(initialTitle)
+  step.resolve({ responseId: 'response-1', text: 'Done.', toolCalls: [] })
 
-    const task = await taskPromise
-    expect(task).toMatchObject({
-      status: 'completed',
-      title: finalTitle,
-      titleGenerated: true,
-    })
-    expect(task.events).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          text: message,
-          type: 'user-message',
-        }),
-        expect.objectContaining({ text: 'Done.', type: 'assistant-message' }),
-      ]),
-    )
-    await expect(store.get(task.id)).resolves.toMatchObject({
-      title: finalTitle,
-      titleGenerated: true,
-    })
-    expect(updates).toContain(finalTitle)
-  },
-)
+  const task = await taskPromise
+  expect(task).toMatchObject({
+    status: 'completed',
+    title: finalTitle,
+    titleGenerated: true,
+  })
+  expect(task.events).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        text: message,
+        type: 'user-message',
+      }),
+      expect.objectContaining({ text: 'Done.', type: 'assistant-message' }),
+    ]),
+  )
+  await expect(store.get(task.id)).resolves.toMatchObject({
+    title: finalTitle,
+    titleGenerated: true,
+  })
+  expect(updates).toContain(finalTitle)
+})
 
 test('answers a general question and follow-up when no workspace is open', async () => {
   const runStep = jest
@@ -370,19 +353,13 @@ test('answers a general question and follow-up when no workspace is open', async
   const followUp = await api.sendMessage(first, 'How do I write a JSON string?')
 
   expect(first.status).toBe('completed')
-  expect(summarizeTask(first).messages.at(-1)?.text).toBe(
-    'JSON is a text format for structured data.',
-  )
+  expect(summarizeTask(first).messages.at(-1)?.text).toBe('JSON is a text format for structured data.')
   expect(followUp.status).toBe('completed')
-  expect(summarizeTask(followUp).messages.at(-1)?.text).toBe(
-    'Use quotes around property names and strings.',
-  )
+  expect(summarizeTask(followUp).messages.at(-1)?.text).toBe('Use quotes around property names and strings.')
   expect(runStep.mock.calls[0]?.[0].input).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
-        content: expect.stringContaining(
-          'Answer general questions without workspace access.',
-        ),
+        content: expect.stringContaining('Answer general questions without workspace access.'),
       }),
     ]),
   )
@@ -440,9 +417,7 @@ test('creates uniquely identified tasks and preserves their IDs for follow-ups',
   expect(restoredTask?.id).toBe(first.id)
   expect(second.id).toMatch(taskIdPattern)
   expect(second.id).not.toBe(first.id)
-  const eventIds = [...followUp.events, ...second.events].map(
-    (event) => event.id,
-  )
+  const eventIds = [...followUp.events, ...second.events].map((event) => event.id)
   expect(new Set(eventIds).size).toBe(eventIds.length)
 })
 
@@ -522,15 +497,9 @@ test('shows and clears image generation activity during a response', async () =>
     },
   })
 
-  expect(updates.filter((update) => update.imageGenerationActive)).toHaveLength(
-    1,
-  )
+  expect(updates.filter((update) => update.imageGenerationActive)).toHaveLength(1)
   expect(task.imageGenerationActive).toBeUndefined()
-  expect(
-    task.events.some(
-      (event) => event.type === 'assistant-message' && event.images?.length,
-    ),
-  ).toBe(true)
+  expect(task.events.some((event) => event.type === 'assistant-message' && event.images?.length)).toBe(true)
 })
 
 test('clears the image placeholder when image generation fails', async () => {
@@ -570,91 +539,82 @@ test('clears the image placeholder when image generation fails', async () => {
   expect(task.imageGenerationActive).toBeUndefined()
 })
 
-test.each(['verification', 'completion notification'])(
-  'retains steering received during %s',
-  async (phase) => {
-    const entered = Promise.withResolvers<void>()
-    const release = Promise.withResolvers<void>()
-    let paused = false
-    const pause = async (): Promise<void> => {
-      if (paused) return
-      paused = true
-      entered.resolve()
-      await release.promise
-    }
-    const runStep = jest
-      .fn<AgentBackend['runStep']>()
-      .mockResolvedValueOnce({
-        responseId: 'before-steering',
-        text: 'Initial answer',
-        toolCalls: [],
-      })
-      .mockResolvedValueOnce({
-        responseId: 'after-steering',
-        text: 'Included the boundary condition',
-        toolCalls: [],
-      })
-    const store = createMemoryTaskStore()
-    const toolHost: AgentToolHost = {
-      beginTurn() {},
-      async execute() {
-        return { content: '', isError: false }
-      },
-      getChangedFiles() {
-        return [
-          { additions: 1, deletions: 0, path: 'src/a.ts', status: 'modified' },
-        ]
-      },
-      getDefinitions() {
+test.each(['verification', 'completion notification'])('retains steering received during %s', async (phase) => {
+  const entered = Promise.withResolvers<void>()
+  const release = Promise.withResolvers<void>()
+  let paused = false
+  const pause = async (): Promise<void> => {
+    if (paused) return
+    paused = true
+    entered.resolve()
+    await release.promise
+  }
+  const runStep = jest
+    .fn<AgentBackend['runStep']>()
+    .mockResolvedValueOnce({
+      responseId: 'before-steering',
+      text: 'Initial answer',
+      toolCalls: [],
+    })
+    .mockResolvedValueOnce({
+      responseId: 'after-steering',
+      text: 'Included the boundary condition',
+      toolCalls: [],
+    })
+  const store = createMemoryTaskStore()
+  const toolHost: AgentToolHost = {
+    beginTurn() {},
+    async execute() {
+      return { content: '', isError: false }
+    },
+    getChangedFiles() {
+      return [{ additions: 1, deletions: 0, path: 'src/a.ts', status: 'modified' }]
+    },
+    getDefinitions() {
+      return []
+    },
+    async getWorkspaceContext() {
+      return 'Workspace'
+    },
+    async revert() {
+      return []
+    },
+    async verifyChanges() {
+      if (phase === 'verification') await pause()
+      return { checksPassed: 1, failed: false, output: 'Checks passed' }
+    },
+  }
+  const api = createAgentChatApi({
+    backend: {
+      async listModels() {
         return []
       },
-      async getWorkspaceContext() {
-        return 'Workspace'
-      },
-      async revert() {
-        return []
-      },
-      async verifyChanges() {
-        if (phase === 'verification') await pause()
-        return { checksPassed: 1, failed: false, output: 'Checks passed' }
-      },
-    }
-    const api = createAgentChatApi({
-      backend: {
-        async listModels() {
-          return []
-        },
-        runStep,
-      },
-      store,
-      toolHost,
-    })
-    const pending = api.createTask('Fix it', 'gpt-test', {
-      async onUpdate(task) {
-        if (phase === 'completion notification' && task.status === 'completed')
-          await pause()
-      },
-    })
-    await entered.promise
-    const tasks = await store.list(1)
-    const task = tasks[0]
-    expect(task).toBeDefined()
-    if (!task) throw new Error('The running task was not stored')
-    await api.steer(task.id, 'Also cover the boundary condition')
-    release.resolve()
-    const completed = await pending
-    expect(completed.status).toBe('completed')
-    expect(runStep).toHaveBeenCalledTimes(2)
-    expect(runStep.mock.calls[1]?.[0].input).toEqual([
-      expect.objectContaining({
-        content: expect.stringContaining('Also cover the boundary condition'),
-      }),
-    ])
-    expect(
-      summarizeTask(completed).messages.map((message) => message.text),
-    ).toContain('Included the boundary condition')
-  },
-)
+      runStep,
+    },
+    store,
+    toolHost,
+  })
+  const pending = api.createTask('Fix it', 'gpt-test', {
+    async onUpdate(task) {
+      if (phase === 'completion notification' && task.status === 'completed') await pause()
+    },
+  })
+  await entered.promise
+  const tasks = await store.list(1)
+  const task = tasks[0]
+  expect(task).toBeDefined()
+  await api.steer(task.id, 'Also cover the boundary condition')
+  release.resolve()
+  const completed = await pending
+  expect(completed.status).toBe('completed')
+  expect(runStep).toHaveBeenCalledTimes(2)
+  expect(runStep.mock.calls[1]?.[0].input).toEqual([
+    expect.objectContaining({
+      content: expect.stringContaining('Also cover the boundary condition'),
+    }),
+  ])
+  expect(summarizeTask(completed).messages.map((message) => message.text)).toContain('Included the boundary condition')
+})
 
 test('returns automatic verification failures to the model for repair', async () => {
   const runStep = jest
@@ -664,8 +624,7 @@ test('returns automatic verification failures to the model for repair', async ()
       text: '',
       toolCalls: [
         {
-          arguments:
-            '{"uri":"file:///workspace/src/a.ts","oldText":"a","newText":"b"}',
+          arguments: '{"uri":"file:///workspace/src/a.ts","oldText":"a","newText":"b"}',
           callId: 'call-1',
           name: 'apply_patch',
         },
@@ -740,24 +699,15 @@ test('returns automatic verification failures to the model for repair', async ()
       content: expect.stringContaining('type-check failed'),
     }),
   ])
-  expect(summary.messages.map((message) => message.text)).not.toContain(
-    'Done before verification.',
-  )
-  expect(summary.messages.map((message) => message.text)).toContain(
-    'Repaired and verified.',
-  )
+  expect(summary.messages.map((message) => message.text)).not.toContain('Done before verification.')
+  expect(summary.messages.map((message) => message.text)).toContain('Repaired and verified.')
   expect(summary.checksPassed).toBe(2)
 })
 
 test('clears an earlier OpenRouter error when a Nemotron follow-up succeeds', async () => {
   const fetchMock = jest
     .fn<typeof fetch>()
-    .mockResolvedValueOnce(
-      Response.json(
-        { error: 'Invalid response from OpenRouter' },
-        { status: 502 },
-      ),
-    )
+    .mockResolvedValueOnce(Response.json({ error: 'Invalid response from OpenRouter' }, { status: 502 }))
     .mockResolvedValueOnce(
       Response.json({
         error: null,
@@ -813,14 +763,9 @@ test('clears an earlier OpenRouter error when a Nemotron follow-up succeeds', as
       },
     },
   })
-  const failed = await api.createTask(
-    '1+1',
-    'openrouter/nvidia/nemotron-3-super-120b-a12b:free',
-  )
+  const failed = await api.createTask('1+1', 'openrouter/nvidia/nemotron-3-super-120b-a12b:free')
   expect(failed.status).toBe('failed')
-  expect(summarizeTask(failed).errorMessage).toBe(
-    'Model request failed (502): Invalid response from OpenRouter',
-  )
+  expect(summarizeTask(failed).errorMessage).toBe('Model request failed (502): Invalid response from OpenRouter')
   const completed = await api.sendMessage(failed, '2+2')
   expect(completed.status).toBe('completed')
   expect(summarizeTask(completed).messages.at(-1)?.text).toBe('2+2 is **4**.')

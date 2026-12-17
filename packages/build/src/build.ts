@@ -11,28 +11,9 @@ import { root } from './root.ts'
 
 const extension = path.join(root, 'packages', 'extension')
 const node = path.join(root, 'packages', 'node')
-const workerEntryPoint = join(
-  root,
-  'packages',
-  'typescript-evaluation-worker',
-  'src',
-  'typeScriptEvaluationWorkerMain.ts',
-)
-const chatToolWorkerEntryPoint = join(
-  root,
-  'packages',
-  'chat-tool-worker',
-  'src',
-  'chatToolWorkerMain.ts',
-)
-const chatMathWorkerEntryPoint = join(
-  root,
-  'node_modules',
-  '@lvce-editor',
-  'chat-math-worker',
-  'dist',
-  'chatMathWorkerMain.js',
-)
+const workerEntryPoint = join(root, 'packages', 'typescript-evaluation-worker', 'src', 'typeScriptEvaluationWorkerMain.ts')
+const chatToolWorkerEntryPoint = join(root, 'packages', 'chat-tool-worker', 'src', 'chatToolWorkerMain.ts')
+const chatMathWorkerEntryPoint = join(root, 'node_modules', '@lvce-editor', 'chat-math-worker', 'dist', 'chatMathWorkerMain.js')
 const require = createRequire(import.meta.url)
 const commonjs = require('@rollup/plugin-commonjs') as () => Plugin
 const json = require('@rollup/plugin-json') as () => Plugin
@@ -42,10 +23,7 @@ fs.rmSync(join(root, 'dist'), { recursive: true, force: true })
 fs.mkdirSync(path.join(root, 'dist'))
 
 fs.copyFileSync(join(root, 'README.md'), join(root, 'dist', 'README.md'))
-fs.copyFileSync(
-  join(extension, 'extension.json'),
-  join(root, 'dist', 'extension.json'),
-)
+fs.copyFileSync(join(extension, 'extension.json'), join(root, 'dist', 'extension.json'))
 fs.cpSync(join(extension, 'media'), join(root, 'dist', 'media'), {
   recursive: true,
   verbatimSymlinks: true,
@@ -54,28 +32,15 @@ fs.cpSync(node, join(root, 'dist', 'node'), {
   recursive: true,
   verbatimSymlinks: true,
 })
-const computerUsePackage = join(
-  root,
-  'node_modules',
-  '@agent-sh',
-  'computer-use-linux',
-)
+const computerUsePackage = join(root, 'node_modules', '@agent-sh', 'computer-use-linux')
 if (fs.existsSync(computerUsePackage)) {
   fs.mkdirSync(join(root, 'dist', 'node', 'node_modules', '@agent-sh'), {
     recursive: true,
   })
-  fs.cpSync(
-    computerUsePackage,
-    join(
-      root,
-      'dist',
-      'node',
-      'node_modules',
-      '@agent-sh',
-      'computer-use-linux',
-    ),
-    { recursive: true, verbatimSymlinks: true },
-  )
+  fs.cpSync(computerUsePackage, join(root, 'dist', 'node', 'node_modules', '@agent-sh', 'computer-use-linux'), {
+    recursive: true,
+    verbatimSymlinks: true,
+  })
 }
 
 fs.rmSync(join(root, 'dist', 'node', 'node_modules', '.bin'), {

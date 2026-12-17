@@ -1,8 +1,4 @@
-import {
-  text,
-  VirtualDomElements,
-  type VirtualDomNode,
-} from '@lvce-editor/virtual-dom-worker'
+import { text, VirtualDomElements, type VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
 import * as EventHandlers from '../EventHandlers/EventHandlers.ts'
 import * as UiStrings from '../UiStrings/UiStrings.ts'
 
@@ -101,13 +97,7 @@ export const button = (
   ]
 }
 
-export const iconButton = (
-  name: string,
-  className: string,
-  iconClassName: string,
-  ariaLabel: string,
-  title = ariaLabel,
-): Node => {
+export const iconButton = (name: string, className: string, iconClassName: string, ariaLabel: string, title = ariaLabel): Node => {
   return [
     {
       ariaLabel,
@@ -123,11 +113,7 @@ export const iconButton = (
   ]
 }
 
-export const form = (
-  name: string,
-  className: string,
-  children: readonly Node[],
-): Node => {
+export const form = (name: string, className: string, children: readonly Node[]): Node => {
   return [
     {
       childCount: children.length,
@@ -160,11 +146,7 @@ export const heading = (
   ]
 }
 
-export const textArea = (
-  value: string,
-  placeholder: string,
-  options: Readonly<{ onPaste?: string; preserveValue?: boolean }> = {},
-): Node => {
+export const textArea = (value: string, placeholder: string, options: Readonly<{ onPaste?: string; preserveValue?: boolean }> = {}): Node => {
   // Default text seeds recreated controls without replaying stale live values.
   const children = options.preserveValue ? textNode(value) : []
   return [

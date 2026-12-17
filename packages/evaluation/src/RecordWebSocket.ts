@@ -27,19 +27,13 @@ export const recordWebSocketResponse = async (
   const frames: string[] = []
   try {
     return await new Promise<RecordedHttpResponse>((resolve, reject) => {
-      const timeout = setTimeout(
-        () =>
-          reject(new Error('Recording timed out before response.completed')),
-        120_000,
-      )
+      const timeout = setTimeout(() => reject(new Error('Recording timed out before response.completed')), 120_000)
       const fail = (error: Error): void => {
         clearTimeout(timeout)
         reject(error)
       }
       socket.on('error', fail)
-      socket.on('close', () =>
-        fail(new Error('Backend closed before recording completed')),
-      )
+      socket.on('close', () => fail(new Error('Backend closed before recording completed')))
       socket.on('open', () => {
         const { stream: _stream, ...request } = body
         socket.send(JSON.stringify({ ...request, type: 'response.create' }))
@@ -57,10 +51,7 @@ export const recordWebSocketResponse = async (
               headers: { 'content-type': 'text/event-stream' },
               status: 200,
             })
-          } else if (
-            event.type === 'error' ||
-            event.type === 'response.failed'
-          ) {
+          } else if (event.type === 'error' || event.type === 'response.failed') {
             fail(new Error(`Backend recording failed: ${text}`))
           }
         } catch (error) {

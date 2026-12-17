@@ -3,14 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.new-chat'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')

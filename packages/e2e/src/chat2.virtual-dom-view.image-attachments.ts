@@ -3,14 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.image-attachments'
 
-export const test: Test = async ({
-  Command,
-  ComponentState,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, ComponentState, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
@@ -19,18 +12,12 @@ export const test: Test = async ({
   await expect(composer).toBeVisible()
 
   const components = await ComponentState.getComponents()
-  const chatView = components.find(
-    (component) => component.moduleId === 'ExtensionView',
-  )
+  const chatView = components.find((component) => component.moduleId === 'ExtensionView')
   if (!chatView) {
-    throw new Error(
-      'Expected the Chat 2 extension view component to be mounted',
-    )
+    throw new Error('Expected the Chat 2 extension view component to be mounted')
   }
 
-  const state = await ComponentState.getState<Record<string, unknown>>(
-    chatView.uid,
-  )
+  const state = await ComponentState.getState<Record<string, unknown>>(chatView.uid)
   const image = {
     dataUrl: 'data:image/png;base64,aGVsbG8=',
     mimeType: 'image/png',

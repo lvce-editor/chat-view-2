@@ -1,16 +1,10 @@
 import { executeCommand } from '@lvce-editor/api'
-import {
-  setWorkbenchLayoutUrl,
-  toggleActiveChatViewFocusMode,
-} from '../ChatView/CreateInstance.ts'
+import { setWorkbenchLayoutUrl, toggleActiveChatViewFocusMode } from '../ChatView/CreateInstance.ts'
 
 type ChatLayout = 'ide' | 'ai-native'
 
 interface ChatLayoutHost {
-  readonly executeCommand: (
-    id: string,
-    ...args: readonly unknown[]
-  ) => Promise<unknown>
+  readonly executeCommand: (id: string, ...args: readonly unknown[]) => Promise<unknown>
   readonly setWorkbenchLayoutUrl: typeof setWorkbenchLayoutUrl
   readonly toggleFocusMode: () => Promise<void>
 }
@@ -21,16 +15,12 @@ const defaultHost: ChatLayoutHost = {
   toggleFocusMode: toggleActiveChatViewFocusMode,
 }
 
-export const showChatLayout = async (
-  layout: ChatLayout,
-  host: ChatLayoutHost = defaultHost,
-): Promise<void> => {
+export const showChatLayout = async (layout: ChatLayout, host: ChatLayoutHost = defaultHost): Promise<void> => {
   await host.setWorkbenchLayoutUrl(host.executeCommand, layout)
   if (
     layout === 'ide' &&
     (await host.executeCommand('Layout.getSideBarFocusMode')) &&
-    (await host.executeCommand('Layout.getActiveSideBarView')) ===
-      'chat2.views.board'
+    (await host.executeCommand('Layout.getActiveSideBarView')) === 'chat2.views.board'
   ) {
     await host.executeCommand('SideBar.show', 'Explorer', true)
     await host.executeCommand('Layout.leaveSideBarFocusMode')

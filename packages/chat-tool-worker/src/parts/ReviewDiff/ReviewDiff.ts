@@ -1,30 +1,18 @@
 const maximumPreviewLength = 16_000
 
-export const createReviewDiff = (
-  path: string,
-  before: string,
-  after: string,
-): string => {
+export const createReviewDiff = (path: string, before: string, after: string): string => {
   if (before === after) {
     return ''
   }
   const previous = before ? before.split('\n') : []
   const current = after ? after.split('\n') : []
   let start = 0
-  while (
-    start < previous.length &&
-    start < current.length &&
-    previous[start] === current[start]
-  ) {
+  while (start < previous.length && start < current.length && previous[start] === current[start]) {
     start++
   }
   let previousEnd = previous.length
   let currentEnd = current.length
-  while (
-    previousEnd > start &&
-    currentEnd > start &&
-    previous[previousEnd - 1] === current[currentEnd - 1]
-  ) {
+  while (previousEnd > start && currentEnd > start && previous[previousEnd - 1] === current[currentEnd - 1]) {
     previousEnd--
     currentEnd--
   }

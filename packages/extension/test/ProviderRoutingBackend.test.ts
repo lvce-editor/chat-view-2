@@ -19,12 +19,8 @@ const lvceModel = {
   planEligible: true,
 }
 
-const createBackend = (
-  overrides: Partial<AgentBackend> = {},
-): AgentBackend => ({
-  getAllowance: jest.fn<NonNullable<AgentBackend['getAllowance']>>(
-    async () => ({ windows: [] }),
-  ),
+const createBackend = (overrides: Partial<AgentBackend> = {}): AgentBackend => ({
+  getAllowance: jest.fn<NonNullable<AgentBackend['getAllowance']>>(async () => ({ windows: [] })),
   listModels: jest.fn<AgentBackend['listModels']>(async () => [lvceModel]),
   runStep: jest.fn<AgentBackend['runStep']>(async () => ({
     responseId: 'lvce',
@@ -54,10 +50,7 @@ test('merges provider models after Lvce models', async () => {
     },
   ])
 
-  await expect(backend.listModels()).resolves.toEqual([
-    lvceModel,
-    providerModel,
-  ])
+  await expect(backend.listModels()).resolves.toEqual([lvceModel, providerModel])
 })
 
 test('shows an unreachable provider as a disabled picker entry', async () => {
@@ -127,9 +120,7 @@ test('reports the Lvce error when no provider model is usable', async () => {
     ],
   )
 
-  await expect(backend.listModels()).rejects.toThrow(
-    'Could not load models (500): down',
-  )
+  await expect(backend.listModels()).rejects.toThrow('Could not load models (500): down')
 })
 
 test('routes steps and allowance by model id', async () => {
@@ -141,27 +132,17 @@ test('routes steps and allowance by model id', async () => {
       toolCalls: [],
     })),
   })
-  const backend = createProviderRoutingBackend(lvce, [
-    { backend: local, provider: ollama },
-  ])
+  const backend = createProviderRoutingBackend(lvce, [{ backend: local, provider: ollama }])
   const step = {
     input: [],
     onTextDelta: (): void => {},
     tools: [],
   }
 
-  await expect(
-    backend.runStep({ ...step, modelId: 'custom/ollama/llama3' }),
-  ).resolves.toMatchObject({ text: 'local' })
-  await expect(
-    backend.runStep({ ...step, modelId: 'gpt-6-luna' }),
-  ).resolves.toMatchObject({ text: 'lvce' })
-  await expect(
-    backend.runStep({ ...step, modelId: 'custom/removed/model' }),
-  ).rejects.toThrow('The model provider "removed" is not configured.')
-  await expect(
-    backend.getAllowance?.('custom/ollama/llama3'),
-  ).resolves.toBeUndefined()
+  await expect(backend.runStep({ ...step, modelId: 'custom/ollama/llama3' })).resolves.toMatchObject({ text: 'local' })
+  await expect(backend.runStep({ ...step, modelId: 'gpt-6-luna' })).resolves.toMatchObject({ text: 'lvce' })
+  await expect(backend.runStep({ ...step, modelId: 'custom/removed/model' })).rejects.toThrow('The model provider "removed" is not configured.')
+  await expect(backend.getAllowance?.('custom/ollama/llama3')).resolves.toBeUndefined()
   expect(lvce.getAllowance).not.toHaveBeenCalled()
   await expect(backend.getAllowance?.('gpt-6-luna')).resolves.toEqual({
     windows: [],

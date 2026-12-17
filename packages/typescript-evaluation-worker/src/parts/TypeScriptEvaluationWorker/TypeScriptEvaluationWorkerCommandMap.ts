@@ -1,10 +1,6 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import * as Babel from '@babel/standalone'
-import type {
-  TypeScriptExecutionFailure,
-  TypeScriptExecutionResult,
-  TypeScriptExecutionSuccess,
-} from '../../TypeScriptExecutionResult.ts'
+import type { TypeScriptExecutionFailure, TypeScriptExecutionResult, TypeScriptExecutionSuccess } from '../../TypeScriptExecutionResult.ts'
 
 interface MockFileSystem {
   readonly readFile: (uri: string) => Promise<string>
@@ -48,14 +44,10 @@ const serializeResult = (value: unknown): string => {
   try {
     serialized = JSON.stringify(value)
   } catch (error) {
-    throw new TypeError(
-      `main returned a value that cannot be serialized as JSON: ${getErrorMessage(error)}`,
-    )
+    throw new TypeError(`main returned a value that cannot be serialized as JSON: ${getErrorMessage(error)}`)
   }
   if (typeof serialized !== 'string') {
-    throw new TypeError(
-      'main returned a value that cannot be serialized as JSON',
-    )
+    throw new TypeError('main returned a value that cannot be serialized as JSON')
   }
   return serialized
 }
@@ -76,13 +68,7 @@ const evaluate = async (code: string): Promise<string> => {
   const module: { exports: ModuleExports } = { exports: {} }
   // The worker is explicitly configured with unsafe-eval because this tool evaluates user-provided code.
   // eslint-disable-next-line @typescript-eslint/no-implied-eval, sonarjs/code-eval
-  const execute = new Function(
-    'exports',
-    'module',
-    'FileSystem',
-    'Workspace',
-    transformed,
-  ) as (
+  const execute = new Function('exports', 'module', 'FileSystem', 'Workspace', transformed) as (
     exports: ModuleExports,
     module: { exports: ModuleExports },
     FileSystem: MockFileSystem,
@@ -92,18 +78,14 @@ const evaluate = async (code: string): Promise<string> => {
   if (typeof module.exports.main !== 'function') {
     throw new TypeError('TypeScript code must export a function named main')
   }
-  const result = await (
-    module.exports.main as (context: {
-      readonly FileSystem: MockFileSystem
-      readonly Workspace: MockWorkspace
-    }) => unknown
-  )({ FileSystem, Workspace })
+  const result = await (module.exports.main as (context: { readonly FileSystem: MockFileSystem; readonly Workspace: MockWorkspace }) => unknown)({
+    FileSystem,
+    Workspace,
+  })
   return serializeResult(result)
 }
 
-export const executeTypeScript = async (
-  code: string,
-): Promise<TypeScriptExecutionResult> => {
+export const executeTypeScript = async (code: string): Promise<TypeScriptExecutionResult> => {
   try {
     const result: TypeScriptExecutionSuccess = {
       result: await evaluate(code),

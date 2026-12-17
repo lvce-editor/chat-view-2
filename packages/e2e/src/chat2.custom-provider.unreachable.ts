@@ -4,13 +4,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.custom-provider.unreachable'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.backendUrl': 'http://127.0.0.1:8787',
@@ -30,9 +24,7 @@ export const test: Test = async ({
 
   await runChatAction(Command, 'model-picker')
   const offline = Locator('button[name="model:custom/offline/"]')
-  await expect(offline).toContainText(
-    'Offline Ollama · Could not reach Offline Ollama at http://127.0.0.1:8789/offline.',
-  )
+  await expect(offline).toContainText('Offline Ollama · Could not reach Offline Ollama at http://127.0.0.1:8789/offline.')
   await expect(offline).toHaveAttribute('disabled', '')
   const lvceOption = Locator('button[name="model:gpt-5.4-mini"]')
   await expect(lvceOption).toBeVisible()

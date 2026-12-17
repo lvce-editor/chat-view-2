@@ -1,10 +1,6 @@
 import { WebWorkerRpcClient } from '@lvce-editor/rpc'
 import type { AgentStepOptions } from './parts/AgentBackend/AgentBackend.ts'
-import type {
-  SubagentRequest,
-  SubagentResult,
-  WorkerStep,
-} from './parts/Subagents/SubagentProtocol.ts'
+import type { SubagentRequest, SubagentResult, WorkerStep } from './parts/Subagents/SubagentProtocol.ts'
 import { createAgentChatApi } from './parts/AgentChatApi/AgentChatApi.ts'
 import { createMemoryTaskStore } from './parts/TaskStore/TaskStore.ts'
 
@@ -54,9 +50,7 @@ const run = async (request: SubagentRequest): Promise<SubagentResult> => {
       await rpc.invoke('ChatAgentHost.trace', request.id, event)
     },
   })
-  const answer = task.events.findLast(
-    (event) => event.type === 'assistant-message',
-  )?.text
+  const answer = task.events.findLast((event) => event.type === 'assistant-message')?.text
   if (answer && task.status === 'completed') {
     return { output: answer, status: 'completed' }
   }

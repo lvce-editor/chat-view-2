@@ -7,9 +7,7 @@ test('returns deterministic test models', async () => {
   const models = await api.listModels()
 
   expect(models).toHaveLength(5)
-  expect(models.slice(0, 2).every((model) => model.id.startsWith('gpt-'))).toBe(
-    true,
-  )
+  expect(models.slice(0, 2).every((model) => model.id.startsWith('gpt-'))).toBe(true)
 })
 
 test('limits the number of returned tasks', async () => {
@@ -35,15 +33,7 @@ test('keeps an append-only event history for a completed task', async () => {
 
   expect(task.title).toBe('A new task')
   expect(task.status).toBe('completed')
-  expect(task.events.map((event) => event.type)).toEqual([
-    'user-message',
-    'status',
-    'activity',
-    'activity',
-    'assistant-message',
-    'changes',
-    'status',
-  ])
+  expect(task.events.map((event) => event.type)).toEqual(['user-message', 'status', 'activity', 'activity', 'assistant-message', 'changes', 'status'])
   const tasks = await api.listTasks(20)
   expect(tasks).toHaveLength(20)
   expect(tasks[0]).toEqual(task)
@@ -55,10 +45,6 @@ test('provides a five-file change fixture with line totals', async () => {
   const { changedFiles } = summarizeTask(task)
 
   expect(changedFiles).toHaveLength(5)
-  expect(changedFiles.reduce((total, file) => total + file.additions, 0)).toBe(
-    51,
-  )
-  expect(changedFiles.reduce((total, file) => total + file.deletions, 0)).toBe(
-    10,
-  )
+  expect(changedFiles.reduce((total, file) => total + file.additions, 0)).toBe(51)
+  expect(changedFiles.reduce((total, file) => total + file.deletions, 0)).toBe(10)
 })

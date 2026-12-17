@@ -25,10 +25,7 @@ test('declares the TypeScript evaluation web worker rpc', async () => {
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
   expect(manifest.rpc).toContainEqual({
-    contentSecurityPolicy: [
-      "default-src 'none'",
-      "script-src 'self' 'unsafe-eval'",
-    ],
+    contentSecurityPolicy: ["default-src 'none'", "script-src 'self' 'unsafe-eval'"],
     id: 'builtin.chat-view-2.typescript-evaluation-worker',
     name: 'Chat 2 TypeScript Evaluation Worker',
     type: 'web-worker',
@@ -92,11 +89,7 @@ test('contributes the headless chat commands for browser evaluations', async () 
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  for (const id of [
-    'chat2.createSession',
-    'chat2.runPrompt',
-    'chat2.sendMessage',
-  ]) {
+  for (const id of ['chat2.createSession', 'chat2.runPrompt', 'chat2.sendMessage']) {
     expect(manifest.commands).toContainEqual(expect.objectContaining({ id }))
     expect(manifest.activation).toContain(`onCommand:${id}`)
   }
@@ -169,8 +162,7 @@ test('opens sidebar chats on mousedown by default', async () => {
 
   expect(manifest.configuration['chat2.taskOpenMode']).toEqual({
     default: 'mousedown',
-    description:
-      'Open a chat when pressing a sidebar item or after clicking it.',
+    description: 'Open a chat when pressing a sidebar item or after clicking it.',
     enum: ['mousedown', 'click'],
     type: 'string',
   })
@@ -180,9 +172,7 @@ test('contributes every preference read by Chat 2', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  expect(
-    Object.keys(manifest.configuration).toSorted((a, b) => a.localeCompare(b)),
-  ).toEqual(
+  expect(Object.keys(manifest.configuration).toSorted((a, b) => a.localeCompare(b))).toEqual(
     [
       'chat2.backendUrl',
       'chat2.aiNativeTheme',

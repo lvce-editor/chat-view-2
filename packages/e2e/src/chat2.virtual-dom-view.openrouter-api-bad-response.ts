@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.openrouter-api-bad-response'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.selectedModelId': 'openrouter/test/api-bad-response',

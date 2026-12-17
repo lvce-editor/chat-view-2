@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.message-font-family'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.aiNativeTheme': 'claude',
@@ -28,18 +22,12 @@ export const test: Test = async ({
   const code = Locator('.ChatMessageUser .ChatCodeContent')
   const aiNativeLayout = Locator('.ChatAiNativeLayout')
   await expect(userMessage).toHaveCSS('font-family', 'Arial, sans-serif')
-  await expect(assistantMessage).toHaveCSS(
-    'font-family',
-    '"Courier New", monospace',
-  )
+  await expect(assistantMessage).toHaveCSS('font-family', '"Courier New", monospace')
   await expect(code).toHaveCSS('font-family', 'monospace')
 
   await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
   await expect(aiNativeLayout).toBeVisible()
   await expect(userMessage).toHaveCSS('font-family', 'Arial, sans-serif')
-  await expect(assistantMessage).toHaveCSS(
-    'font-family',
-    '"Courier New", monospace',
-  )
+  await expect(assistantMessage).toHaveCSS('font-family', '"Courier New", monospace')
   await expect(code).toHaveCSS('font-family', 'monospace')
 }

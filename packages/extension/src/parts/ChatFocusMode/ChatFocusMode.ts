@@ -1,10 +1,7 @@
 import { executeCommand, getPreference } from '@lvce-editor/api'
 import type { ChatViewState } from '../ChatView/ChatViewState.ts'
 
-type ExecuteCommand = (
-  id: string,
-  ...args: readonly unknown[]
-) => Promise<unknown>
+type ExecuteCommand = (id: string, ...args: readonly unknown[]) => Promise<unknown>
 
 export const getFocusModeEnabled = async (): Promise<boolean> => {
   try {
@@ -14,9 +11,7 @@ export const getFocusModeEnabled = async (): Promise<boolean> => {
   }
 }
 
-export const getFocusMode = async (
-  execute: ExecuteCommand = executeCommand,
-): Promise<boolean> => {
+export const getFocusMode = async (execute: ExecuteCommand = executeCommand): Promise<boolean> => {
   try {
     return (await execute('Layout.getSideBarFocusMode')) === true
   } catch {

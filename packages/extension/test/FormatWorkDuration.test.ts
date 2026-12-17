@@ -59,9 +59,7 @@ test('stops completed work at the terminal event even after task updates', () =>
     updatedAt: '2026-07-17T12:00:00.000Z',
   }
 
-  expect(
-    getWorkDurationSeconds(task, Date.parse('2026-07-17T12:00:00.000Z')),
-  ).toBe(2)
+  expect(getWorkDurationSeconds(task, Date.parse('2026-07-17T12:00:00.000Z'))).toBe(2)
 })
 
 test('measures only the latest resumed turn', () => {

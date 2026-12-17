@@ -1,10 +1,4 @@
-import {
-  deleteSecret,
-  getPreference,
-  showQuickInput,
-  showQuickPick,
-  storeSecret,
-} from '@lvce-editor/api'
+import { deleteSecret, getPreference, showQuickInput, showQuickPick, storeSecret } from '@lvce-editor/api'
 import {
   type CustomProviderSettings,
   getProviderApiKeySecretName,
@@ -15,9 +9,7 @@ import {
 export interface ProviderApiKeyHost {
   readonly deleteSecret: (key: string) => Promise<void>
   readonly getPreference: (key: string) => Promise<unknown>
-  readonly showQuickInput: (options: {
-    readonly placeholder: string
-  }) => Promise<string | undefined>
+  readonly showQuickInput: (options: { readonly placeholder: string }) => Promise<string | undefined>
   readonly showQuickPick: (options: {
     readonly items: readonly {
       readonly description: string
@@ -37,24 +29,15 @@ const defaultHost: ProviderApiKeyHost = {
   storeSecret,
 }
 
-const getProviders = async (
-  host: ProviderApiKeyHost,
-): Promise<readonly CustomProviderSettings[]> => {
-  const providers = parseCustomProviders(
-    await host.getPreference(providersPreferenceKey),
-  )
+const getProviders = async (host: ProviderApiKeyHost): Promise<readonly CustomProviderSettings[]> => {
+  const providers = parseCustomProviders(await host.getPreference(providersPreferenceKey))
   if (providers.length === 0) {
-    throw new Error(
-      'No model providers are configured. Add a provider to the chat2.providers setting first.',
-    )
+    throw new Error('No model providers are configured. Add a provider to the chat2.providers setting first.')
   }
   return providers
 }
 
-const selectProviderId = async (
-  host: ProviderApiKeyHost,
-  providerId: unknown,
-): Promise<string | undefined> => {
+const selectProviderId = async (host: ProviderApiKeyHost, providerId: unknown): Promise<string | undefined> => {
   const providers = await getProviders(host)
   if (typeof providerId === 'string' && providerId) {
     if (providers.every((provider) => provider.id !== providerId)) {
@@ -73,10 +56,7 @@ const selectProviderId = async (
     })),
     placeholder: 'Select a model provider',
   })
-  return typeof selected === 'string' &&
-    providers.some((provider) => provider.id === selected)
-    ? selected
-    : undefined
+  return typeof selected === 'string' && providers.some((provider) => provider.id === selected) ? selected : undefined
 }
 
 // The key goes only to the editor's secret storage, never to settings or chats.
@@ -85,10 +65,7 @@ export interface ProviderApiKeyOptions {
   readonly providerId?: unknown
 }
 
-export const setProviderApiKey = async (
-  { apiKey, providerId }: ProviderApiKeyOptions,
-  host: ProviderApiKeyHost = defaultHost,
-): Promise<void> => {
+export const setProviderApiKey = async ({ apiKey, providerId }: ProviderApiKeyOptions, host: ProviderApiKeyHost = defaultHost): Promise<void> => {
   const id = await selectProviderId(host, providerId)
   if (!id) {
     return
@@ -110,10 +87,7 @@ export const setProviderApiKey = async (
   await host.storeSecret(getProviderApiKeySecretName(id), key)
 }
 
-export const clearProviderApiKey = async (
-  { providerId }: ProviderApiKeyOptions,
-  host: ProviderApiKeyHost = defaultHost,
-): Promise<void> => {
+export const clearProviderApiKey = async ({ providerId }: ProviderApiKeyOptions, host: ProviderApiKeyHost = defaultHost): Promise<void> => {
   const id = await selectProviderId(host, providerId)
   if (!id) {
     return

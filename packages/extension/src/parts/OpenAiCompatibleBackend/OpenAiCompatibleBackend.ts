@@ -1,18 +1,9 @@
 // cspell:words ollama lmstudio qwen
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type { AgentToolCall } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
-import type {
-  AgentBackend,
-  AgentInput,
-  AgentStepOptions,
-  AgentStepResult,
-} from '../AgentBackend/AgentBackend.ts'
+import type { AgentBackend, AgentInput, AgentStepOptions, AgentStepResult } from '../AgentBackend/AgentBackend.ts'
 import type { ChatModel, ChatTokenUsage } from '../ChatApi/ChatApi.ts'
-import {
-  type CustomProvider,
-  getCustomModelId,
-  parseCustomModelId,
-} from '../CustomProviders/CustomProviders.ts'
+import { type CustomProvider, getCustomModelId, parseCustomModelId } from '../CustomProviders/CustomProviders.ts'
 
 export interface OpenAiCompatibleBackendOptions {
   readonly fetch?: typeof fetch
@@ -54,32 +45,19 @@ export class CustomProviderError extends Error {
   }
 }
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
-  Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 
-const getOllamaRoot = (baseUrl: string): string =>
-  baseUrl.endsWith('/v1') ? baseUrl.slice(0, -'/v1'.length) : baseUrl
+const getOllamaRoot = (baseUrl: string): string => (baseUrl.endsWith('/v1') ? baseUrl.slice(0, -'/v1'.length) : baseUrl)
 
-const getApiRoot = (provider: CustomProvider): string =>
-  provider.kind === 'ollama'
-    ? `${getOllamaRoot(provider.baseUrl)}/v1`
-    : provider.baseUrl
+const getApiRoot = (provider: CustomProvider): string => (provider.kind === 'ollama' ? `${getOllamaRoot(provider.baseUrl)}/v1` : provider.baseUrl)
 
 const getModelListUrl = (provider: CustomProvider): string =>
-  provider.kind === 'ollama'
-    ? `${getOllamaRoot(provider.baseUrl)}/api/tags`
-    : `${provider.baseUrl}/models`
+  provider.kind === 'ollama' ? `${getOllamaRoot(provider.baseUrl)}/api/tags` : `${provider.baseUrl}/models`
 
-const getRequestHeaders = (
-  provider: CustomProvider,
-  json: boolean,
-): Record<string, string> => ({
+const getRequestHeaders = (provider: CustomProvider, json: boolean): Record<string, string> => ({
   ...(json && { 'Content-Type': 'application/json' }),
   ...provider.headers,
-  ...(provider.apiKey &&
-    (provider.apiKeyHeader
-      ? { [provider.apiKeyHeader]: provider.apiKey }
-      : { Authorization: `Bearer ${provider.apiKey}` })),
+  ...(provider.apiKey && (provider.apiKeyHeader ? { [provider.apiKeyHeader]: provider.apiKey } : { Authorization: `Bearer ${provider.apiKey}` })),
 })
 
 // Never echo credentials that a misbehaving server reflects in an error body.
@@ -104,8 +82,7 @@ const getUnreachableMessage = (provider: CustomProvider): string => {
   return `Could not reach ${provider.name} at ${provider.baseUrl}. Check that the server is running and allows requests from Lvce Editor (CORS).${hint}`
 }
 
-const isTimeoutError = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === 'TimeoutError'
+const isTimeoutError = (error: unknown): boolean => error instanceof DOMException && error.name === 'TimeoutError'
 
 const sendRequest = async (
   provider: CustomProvider,
@@ -125,10 +102,7 @@ const sendRequest = async (
     }
     init.signal?.throwIfAborted()
     if (error instanceof TypeError) {
-      throw new CustomProviderError(
-        getUnreachableMessage(provider),
-        'E_CUSTOM_PROVIDER_UNREACHABLE',
-      )
+      throw new CustomProviderError(getUnreachableMessage(provider), 'E_CUSTOM_PROVIDER_UNREACHABLE')
     }
     throw error
   }
@@ -156,9 +130,7 @@ const readErrorDetail = async (response: Response): Promise<string> => {
   const text = await readText(response)
   try {
     const value: unknown = JSON.parse(text)
-    const detail = isRecord(value)
-      ? getErrorText(value.error) || getErrorText(value)
-      : undefined
+    const detail = isRecord(value) ? getErrorText(value.error) || getErrorText(value) : undefined
     if (detail) {
       return detail
     }
@@ -168,30 +140,14 @@ const readErrorDetail = async (response: Response): Promise<string> => {
   return text.trim() || response.statusText
 }
 
-const createHttpError = async (
-  provider: CustomProvider,
-  response: Response,
-  action: string,
-): Promise<CustomProviderError> => {
-  const detail = redact(provider, await readErrorDetail(response)).slice(
-    0,
-    maxErrorDetailLength,
-  )
-  const authHint =
-    response.status === 401 || response.status === 403
-      ? ` Check the API key for ${provider.name}.`
-      : ''
+const createHttpError = async (provider: CustomProvider, response: Response, action: string): Promise<CustomProviderError> => {
+  const detail = redact(provider, await readErrorDetail(response)).slice(0, maxErrorDetailLength)
+  const authHint = response.status === 401 || response.status === 403 ? ` Check the API key for ${provider.name}.` : ''
   const suffix = detail ? `: ${detail}` : ''
-  return new CustomProviderError(
-    `${provider.name} ${action} failed (${response.status})${suffix}.${authHint}`,
-    'E_CUSTOM_PROVIDER_HTTP',
-  )
+  return new CustomProviderError(`${provider.name} ${action} failed (${response.status})${suffix}.${authHint}`, 'E_CUSTOM_PROVIDER_HTTP')
 }
 
-const parseModelNames = (
-  provider: CustomProvider,
-  value: unknown,
-): readonly string[] => {
+const parseModelNames = (provider: CustomProvider, value: unknown): readonly string[] => {
   if (!isRecord(value)) {
     return []
   }
@@ -203,10 +159,7 @@ const parseModelNames = (
     if (!isRecord(item)) {
       return []
     }
-    const name =
-      provider.kind === 'ollama'
-        ? (item.model ?? item.name)
-        : (item.id ?? item.name)
+    const name = provider.kind === 'ollama' ? (item.model ?? item.name) : (item.id ?? item.name)
     return typeof name === 'string' && name ? [name] : []
   })
 }
@@ -226,9 +179,7 @@ const getText = (value: unknown): string => {
     return ''
   }
   return value
-    .map((part: unknown) =>
-      isRecord(part) && typeof part.text === 'string' ? part.text : '',
-    )
+    .map((part: unknown) => (isRecord(part) && typeof part.text === 'string' ? part.text : ''))
     .filter(Boolean)
     .join('\n')
 }
@@ -236,11 +187,7 @@ const getText = (value: unknown): string => {
 const getImageUrls = (value: unknown): readonly string[] =>
   Array.isArray(value)
     ? value.flatMap((part: unknown): readonly string[] =>
-        isRecord(part) &&
-        part.type === 'input_image' &&
-        typeof part.image_url === 'string'
-          ? [part.image_url]
-          : [],
+        isRecord(part) && part.type === 'input_image' && typeof part.image_url === 'string' ? [part.image_url] : [],
       )
     : []
 
@@ -256,8 +203,7 @@ const toContent = (value: unknown): readonly ChatContentPart[] => {
 }
 
 // Plain text keeps text-only messages compatible with every chat server.
-const toUserContent = (value: unknown): ChatMessage['content'] =>
-  getImageUrls(value).length > 0 ? toContent(value) : getText(value)
+const toUserContent = (value: unknown): ChatMessage['content'] => (getImageUrls(value).length > 0 ? toContent(value) : getText(value))
 
 const toToolCall = (item: HistoryItem): ChatToolCall => ({
   function: {
@@ -270,8 +216,7 @@ const toToolCall = (item: HistoryItem): ChatToolCall => ({
 
 const toToolMessage = (item: HistoryItem): ChatMessage => {
   const text = getText(item.output)
-  const fallback =
-    getImageUrls(item.output).length > 0 ? 'The tool returned images.' : ''
+  const fallback = getImageUrls(item.output).length > 0 ? 'The tool returned images.' : ''
   return {
     content: text || fallback,
     role: 'tool',
@@ -307,10 +252,7 @@ const createToolImagesMessage = (images: readonly string[]): ChatMessage => ({
   role: 'user',
 })
 
-const appendToolCall = (
-  messages: ChatMessage[],
-  toolCall: ChatToolCall,
-): void => {
+const appendToolCall = (messages: ChatMessage[], toolCall: ChatToolCall): void => {
   const last = messages.at(-1)
   if (last?.role === 'assistant') {
     messages[messages.length - 1] = {
@@ -324,9 +266,7 @@ const appendToolCall = (
 
 // Conversation history uses the same Responses item format as other
 // locally stored histories, so switching models keeps one format.
-export const toChatMessages = (
-  items: readonly HistoryItem[],
-): readonly ChatMessage[] => {
+export const toChatMessages = (items: readonly HistoryItem[]): readonly ChatMessage[] => {
   const messages: ChatMessage[] = []
   let pendingImages: readonly string[] = []
   for (const item of items) {
@@ -345,10 +285,7 @@ export const toChatMessages = (
     }
     // Reasoning, web search and other provider-specific items have no
     // chat/completions equivalent.
-    const message =
-      item.type === undefined || item.type === 'message'
-        ? toRoleMessage(item)
-        : undefined
+    const message = item.type === undefined || item.type === 'message' ? toRoleMessage(item) : undefined
     if (message) {
       messages.push(message)
     }
@@ -398,9 +335,7 @@ const parseUsage = (value: unknown): ChatTokenUsage | undefined => {
   }
   const inputTokens = value.prompt_tokens
   const outputTokens = value.completion_tokens
-  return typeof inputTokens === 'number' && typeof outputTokens === 'number'
-    ? { inputTokens, outputTokens }
-    : undefined
+  return typeof inputTokens === 'number' && typeof outputTokens === 'number' ? { inputTokens, outputTokens } : undefined
 }
 
 const applyToolCallDelta = (accumulator: StreamState, value: unknown): void => {
@@ -411,10 +346,7 @@ const applyToolCallDelta = (accumulator: StreamState, value: unknown): void => {
     if (!isRecord(delta)) {
       continue
     }
-    const index =
-      typeof delta.index === 'number'
-        ? delta.index
-        : accumulator.toolCalls.length
+    const index = typeof delta.index === 'number' ? delta.index : accumulator.toolCalls.length
     const call = (accumulator.toolCalls[index] ||= {
       arguments: '',
       callId: '',
@@ -450,9 +382,7 @@ const applyChunk = async (
     )
   }
   accumulator.usage = parseUsage(chunk.usage) || accumulator.usage
-  const choice: unknown = Array.isArray(chunk.choices)
-    ? chunk.choices[0]
-    : undefined
+  const choice: unknown = Array.isArray(chunk.choices) ? chunk.choices[0] : undefined
   if (!isRecord(choice)) {
     return
   }
@@ -492,10 +422,7 @@ const readStream = async (
     try {
       chunk = JSON.parse(data)
     } catch {
-      throw new CustomProviderError(
-        `${provider.name} returned an invalid streaming response.`,
-        'E_CUSTOM_PROVIDER_BAD_RESPONSE',
-      )
+      throw new CustomProviderError(`${provider.name} returned an invalid streaming response.`, 'E_CUSTOM_PROVIDER_BAD_RESPONSE')
     }
     await applyChunk(provider, accumulator, chunk, onTextDelta)
     return false
@@ -523,13 +450,9 @@ const readStream = async (
   }
 }
 
-const createToolCallId = (index: number): string =>
-  `call_${crypto.randomUUID().replaceAll('-', '')}_${index}`
+const createToolCallId = (index: number): string => `call_${crypto.randomUUID().replaceAll('-', '')}_${index}`
 
-const toAssistantHistory = (
-  text: string,
-  toolCalls: readonly AgentToolCall[],
-): readonly HistoryItem[] => [
+const toAssistantHistory = (text: string, toolCalls: readonly AgentToolCall[]): readonly HistoryItem[] => [
   ...(text
     ? [
         {
@@ -574,27 +497,18 @@ export const createOpenAiCompatibleBackend = ({
     try {
       value = await response.json()
     } catch {
-      throw new CustomProviderError(
-        `${provider.name} returned an invalid model list.`,
-        'E_CUSTOM_PROVIDER_BAD_RESPONSE',
-      )
+      throw new CustomProviderError(`${provider.name} returned an invalid model list.`, 'E_CUSTOM_PROVIDER_BAD_RESPONSE')
     }
     const names = parseModelNames(provider, value)
     if (names.length === 0) {
-      throw new CustomProviderError(
-        `${provider.name} returned no models.`,
-        'E_CUSTOM_PROVIDER_NO_MODELS',
-      )
+      throw new CustomProviderError(`${provider.name} returned no models.`, 'E_CUSTOM_PROVIDER_NO_MODELS')
     }
     return names.map((model) => toModel(provider, model))
   },
   async runStep(options): Promise<AgentStepResult> {
     const parsed = parseCustomModelId(options.modelId)
     if (!parsed || parsed.providerId !== provider.id) {
-      throw new CustomProviderError(
-        `The model ${options.modelId} does not belong to ${provider.name}.`,
-        'E_CUSTOM_PROVIDER_MODEL',
-      )
+      throw new CustomProviderError(`The model ${options.modelId} does not belong to ${provider.name}.`, 'E_CUSTOM_PROVIDER_MODEL')
     }
     if (options.previousResponseId && !options.responseHistory) {
       throw new CustomProviderError(
@@ -602,51 +516,35 @@ export const createOpenAiCompatibleBackend = ({
         'E_CUSTOM_PROVIDER_HISTORY',
       )
     }
-    const conversation = [
-      ...(options.responseHistory || []),
-      ...options.input.map(mapInput),
-    ]
-    const response = await sendRequest(
-      provider,
-      fetchImplementation,
-      `${getApiRoot(provider)}/chat/completions`,
-      {
-        body: JSON.stringify({
-          messages: [
-            { content: getInstructions(options), role: 'system' },
-            ...toChatMessages(conversation),
-          ],
-          model: parsed.model,
-          stream: true,
-          stream_options: { include_usage: true },
-          ...(options.tools.length > 0 && {
-            tools: options.tools.map((tool) => ({
-              function: {
-                description: tool.description,
-                name: tool.name,
-                parameters: tool.inputSchema,
-              },
-              type: 'function',
-            })),
-          }),
+    const conversation = [...(options.responseHistory || []), ...options.input.map(mapInput)]
+    const response = await sendRequest(provider, fetchImplementation, `${getApiRoot(provider)}/chat/completions`, {
+      body: JSON.stringify({
+        messages: [{ content: getInstructions(options), role: 'system' }, ...toChatMessages(conversation)],
+        model: parsed.model,
+        stream: true,
+        stream_options: { include_usage: true },
+        ...(options.tools.length > 0 && {
+          tools: options.tools.map((tool) => ({
+            function: {
+              description: tool.description,
+              name: tool.name,
+              parameters: tool.inputSchema,
+            },
+            type: 'function',
+          })),
         }),
-        headers: getRequestHeaders(provider, true),
-        method: 'POST',
-        ...(options.signal && { signal: options.signal }),
-      },
-    )
+      }),
+      headers: getRequestHeaders(provider, true),
+      method: 'POST',
+      ...(options.signal && { signal: options.signal }),
+    })
     if (!response.ok) {
       throw await createHttpError(provider, response, 'request')
     }
     const accumulator: StreamState = { text: '', toolCalls: [] }
     const contentType = response.headers.get('content-type') || ''
     if (contentType.includes('application/json')) {
-      await applyChunk(
-        provider,
-        accumulator,
-        await response.json(),
-        options.onTextDelta,
-      )
+      await applyChunk(provider, accumulator, await response.json(), options.onTextDelta)
     } else {
       await readStream(provider, response, accumulator, options.onTextDelta)
     }
@@ -658,10 +556,7 @@ export const createOpenAiCompatibleBackend = ({
         name: call.name,
       }))
     return {
-      responseHistory: [
-        ...conversation,
-        ...toAssistantHistory(accumulator.text, toolCalls),
-      ],
+      responseHistory: [...conversation, ...toAssistantHistory(accumulator.text, toolCalls)],
       // Direct providers keep history locally; there is no server response id.
       responseId: '',
       text: accumulator.text,

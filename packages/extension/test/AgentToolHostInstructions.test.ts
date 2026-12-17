@@ -9,12 +9,7 @@ const createFileSystem = (
   files: Readonly<Record<string, string>>,
   symlinks: readonly string[] = [],
 ): AgentFileSystem & { readonly files: Map<string, string> } => {
-  const contents = new Map(
-    Object.entries(files).map(([path, content]) => [
-      `${workspace}${path}`,
-      content,
-    ]),
-  )
+  const contents = new Map(Object.entries(files).map(([path, content]) => [`${workspace}${path}`, content]))
   return {
     exists: async (uri) => contents.has(uri),
     files: contents,
@@ -65,10 +60,7 @@ const createHost = (fileSystem: AgentFileSystem) =>
     workspaceUriProvider: async () => workspace,
   })
 
-const readFile = async (
-  host: ReturnType<typeof createHost>,
-  path: string,
-): Promise<string> => {
+const readFile = async (host: ReturnType<typeof createHost>, path: string): Promise<string> => {
   const result = await host.execute({
     arguments: JSON.stringify({ uri: `${workspace}${path}` }),
     callId: `read-${path}`,
@@ -86,9 +78,7 @@ test('includes the root AGENTS.md in the workspace context', async () => {
     }),
   )
 
-  await expect(host.getWorkspaceContext()).resolves.toContain(
-    'Repository instructions from AGENTS.md:\nUse tabs for indentation.\n',
-  )
+  await expect(host.getWorkspaceContext()).resolves.toContain('Repository instructions from AGENTS.md:\nUse tabs for indentation.\n')
 })
 
 test('adds nested AGENTS.md instructions when reading a file in a subfolder', async () => {
@@ -106,12 +96,8 @@ test('adds nested AGENTS.md instructions when reading a file in a subfolder', as
 
   expect(content).toContain('1: export const value = 1')
   expect(content).not.toContain('Root rules')
-  const appIndex = content.indexOf(
-    'Instructions from packages/app/AGENTS.md apply to files in packages/app/.',
-  )
-  const sourceIndex = content.indexOf(
-    'Instructions from packages/app/src/AGENTS.md apply to files in packages/app/src/.',
-  )
+  const appIndex = content.indexOf('Instructions from packages/app/AGENTS.md apply to files in packages/app/.')
+  const sourceIndex = content.indexOf('Instructions from packages/app/src/AGENTS.md apply to files in packages/app/src/.')
   expect(appIndex).toBeGreaterThan(content.indexOf('[hash '))
   expect(sourceIndex).toBeGreaterThan(appIndex)
   expect(content).toContain('App rules')
@@ -150,9 +136,7 @@ test('does not repeat a nested AGENTS.md that the agent reads directly', async (
 
   expect(direct).toContain('1: App rules')
   expect(direct).not.toContain('Instructions from')
-  expect(await readFile(host, 'packages/app/a.ts')).not.toContain(
-    'Instructions from',
-  )
+  expect(await readFile(host, 'packages/app/a.ts')).not.toContain('Instructions from')
 })
 
 test('adds nested AGENTS.md instructions when editing or creating a file', async () => {
@@ -174,15 +158,9 @@ test('adds nested AGENTS.md instructions when editing or creating a file', async
   })
 
   expect(result.isError).toBe(false)
-  expect(result.content).toMatch(
-    /^Updated packages\/app\/new\/file\.ts \[hash/u,
-  )
-  expect(result.content).toContain(
-    'Instructions from packages/app/AGENTS.md apply to files in packages/app/.',
-  )
-  expect(fileSystem.files.get(`${workspace}packages/app/new/file.ts`)).toBe(
-    'created\n',
-  )
+  expect(result.content).toMatch(/^Updated packages\/app\/new\/file\.ts \[hash/u)
+  expect(result.content).toContain('Instructions from packages/app/AGENTS.md apply to files in packages/app/.')
+  expect(fileSystem.files.get(`${workspace}packages/app/new/file.ts`)).toBe('created\n')
 })
 
 test('keeps tool results unchanged without nested AGENTS.md files', async () => {
@@ -196,23 +174,13 @@ test('keeps tool results unchanged without nested AGENTS.md files', async () => 
   )
   await host.beginTurn('task-1')
 
-  expect(await readFile(host, 'src/index.ts')).toMatch(
-    /^1: export \{\}\n2: \n\n\[hash [\da-f]{8}; lines 1-2 of 2\]$/u,
-  )
-  expect(await readFile(host, 'node_modules/pkg/index.js')).not.toContain(
-    'Dependency rules',
-  )
+  expect(await readFile(host, 'src/index.ts')).toMatch(/^1: export \{\}\n2: \n\n\[hash [\da-f]{8}; lines 1-2 of 2\]$/u)
+  expect(await readFile(host, 'node_modules/pkg/index.js')).not.toContain('Dependency rules')
 })
 
 test('ignores nested AGENTS.md symbolic links', async () => {
-  const host = createHost(
-    createFileSystem({ 'packages/app/a.ts': 'a\n' }, [
-      'packages/app/AGENTS.md',
-    ]),
-  )
+  const host = createHost(createFileSystem({ 'packages/app/a.ts': 'a\n' }, ['packages/app/AGENTS.md']))
   await host.beginTurn('task-1')
 
-  expect(await readFile(host, 'packages/app/a.ts')).not.toContain(
-    'Instructions from',
-  )
+  expect(await readFile(host, 'packages/app/a.ts')).not.toContain('Instructions from')
 })

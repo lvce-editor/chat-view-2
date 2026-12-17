@@ -28,14 +28,9 @@ const getCachePath = (cacheDirectory: string, key: string): string => {
   return join(cacheDirectory, `${key}.json`)
 }
 
-export const readCachedResponse = async (
-  cacheDirectory: string,
-  key: string,
-): Promise<RecordedHttpResponse | undefined> => {
+export const readCachedResponse = async (cacheDirectory: string, key: string): Promise<RecordedHttpResponse | undefined> => {
   try {
-    return JSON.parse(
-      await readFile(getCachePath(cacheDirectory, key), 'utf8'),
-    ) as RecordedHttpResponse
+    return JSON.parse(await readFile(getCachePath(cacheDirectory, key), 'utf8')) as RecordedHttpResponse
   } catch (error) {
     const { code } = error as NodeJS.ErrnoException
     if (code === 'ENOENT') {
@@ -45,11 +40,7 @@ export const readCachedResponse = async (
   }
 }
 
-export const writeCachedResponse = async (
-  cacheDirectory: string,
-  key: string,
-  response: RecordedHttpResponse,
-): Promise<void> => {
+export const writeCachedResponse = async (cacheDirectory: string, key: string, response: RecordedHttpResponse): Promise<void> => {
   await mkdir(cacheDirectory, { recursive: true })
   const path = getCachePath(cacheDirectory, key)
   const temporaryPath = `${path}.${randomUUID()}.tmp`

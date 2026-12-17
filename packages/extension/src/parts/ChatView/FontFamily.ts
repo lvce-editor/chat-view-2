@@ -3,19 +3,14 @@ import type { ReadPreference } from './FontSize.ts'
 
 export const defaultFontFamily = 'inherit'
 export const fontFamilyPreference = 'chat2.fontFamily'
-export const defaultAssistantMessageFontFamily =
-  "Georgia, 'Times New Roman', serif"
+export const defaultAssistantMessageFontFamily = "Georgia, 'Times New Roman', serif"
 export const defaultUserMessageFontFamily = 'sans-serif'
-export const assistantMessageFontFamilyPreference =
-  'chat2.assistantMessageFontFamily'
+export const assistantMessageFontFamilyPreference = 'chat2.assistantMessageFontFamily'
 export const userMessageFontFamilyPreference = 'chat2.userMessageFontFamily'
 
 const unsafeFontFamilyPattern = /[;{}\r\n]/
 
-export const normalizeFontFamily = (
-  value: unknown,
-  fallback = defaultFontFamily,
-): string => {
+export const normalizeFontFamily = (value: unknown, fallback = defaultFontFamily): string => {
   if (typeof value !== 'string') {
     return fallback
   }
@@ -26,9 +21,7 @@ export const normalizeFontFamily = (
   return normalized
 }
 
-export const readFontFamily = async (
-  readPreference: ReadPreference = getPreference,
-): Promise<string> => {
+export const readFontFamily = async (readPreference: ReadPreference = getPreference): Promise<string> => {
   try {
     return normalizeFontFamily(await readPreference(fontFamilyPreference))
   } catch {

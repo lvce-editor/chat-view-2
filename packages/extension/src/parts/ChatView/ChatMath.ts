@@ -3,10 +3,7 @@ import { createRpc } from '@lvce-editor/api'
 
 interface MathRpc {
   readonly dispose: () => Promise<void> | void
-  readonly invoke: (
-    method: string,
-    ...params: readonly unknown[]
-  ) => Promise<unknown>
+  readonly invoke: (method: string, ...params: readonly unknown[]) => Promise<unknown>
 }
 
 const rpcId = 'builtin.chat-view-2.chat-math-worker'
@@ -29,29 +26,19 @@ const getRpc = (): Promise<MathRpc> => {
   return newRpcPromise
 }
 
-export const getMathKey = (source: string, displayMode: boolean): string =>
-  `${displayMode ? 'display' : 'inline'}:${source}`
+export const getMathKey = (source: string, displayMode: boolean): string => `${displayMode ? 'display' : 'inline'}:${source}`
 
-export const getRenderedMath = (
-  source: string,
-  displayMode: boolean,
-): readonly VirtualDomNode[] | undefined =>
+export const getRenderedMath = (source: string, displayMode: boolean): readonly VirtualDomNode[] | undefined =>
   renderedMath.get(getMathKey(source, displayMode))
 
-export const renderMath = async (
-  source: string,
-  displayMode: boolean,
-): Promise<readonly VirtualDomNode[]> => {
+export const renderMath = async (source: string, displayMode: boolean): Promise<readonly VirtualDomNode[]> => {
   const key = getMathKey(source, displayMode)
   const cached = renderedMath.get(key)
   if (cached) {
     return cached
   }
   const rpc = await getRpc()
-  const result = await rpc.invoke(
-    displayMode ? 'ChatMath.getMathBlockDom' : 'ChatMath.getMathInlineDom',
-    { displayMode, text: source },
-  )
+  const result = await rpc.invoke(displayMode ? 'ChatMath.getMathBlockDom' : 'ChatMath.getMathInlineDom', { displayMode, text: source })
   const nodes = result as readonly VirtualDomNode[]
   renderedMath.set(key, nodes)
   return nodes

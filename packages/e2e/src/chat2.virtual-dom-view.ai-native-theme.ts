@@ -14,8 +14,5 @@ export const test: Test = async ({ Command, expect, Locator, Settings }) => {
   const messages = Locator('.ChatMessagesContent')
   await expect(aiLayout).toBeVisible()
   await expect(aiLayout).toHaveCSS('background-color', 'rgb(250, 249, 246)')
-  await expect(messages).toHaveCSS(
-    'font-family',
-    'Georgia, "Times New Roman", serif',
-  )
+  await expect(messages).toHaveCSS('font-family', 'Georgia, "Times New Roman", serif')
 }

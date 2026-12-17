@@ -1,9 +1,5 @@
 import { expect, jest, test } from '@jest/globals'
-import {
-  aiNativeThemePreference,
-  normalizeAiNativeTheme,
-  readAiNativeTheme,
-} from '../src/parts/ChatView/AiNativeTheme.ts'
+import { aiNativeThemePreference, normalizeAiNativeTheme, readAiNativeTheme } from '../src/parts/ChatView/AiNativeTheme.ts'
 
 test('supports the three built-in AI-native themes', () => {
   expect(normalizeAiNativeTheme('default')).toBe('default')
@@ -13,9 +9,7 @@ test('supports the three built-in AI-native themes', () => {
 
 test('falls back to the default theme for unknown or unavailable preferences', async () => {
   expect(normalizeAiNativeTheme('unknown')).toBe('default')
-  await expect(readAiNativeTheme(async () => 'unknown')).resolves.toBe(
-    'default',
-  )
+  await expect(readAiNativeTheme(async () => 'unknown')).resolves.toBe('default')
   await expect(
     readAiNativeTheme(async () => {
       throw new Error('preference unavailable')

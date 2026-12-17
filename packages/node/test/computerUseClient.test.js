@@ -44,15 +44,7 @@ test('adds launch and save screenshot tools without replacing native tools', () 
 
   assert.deepEqual(
     tools.map((tool) => tool.name),
-    [
-      'launch_app',
-      'doctor',
-      'save_screenshot',
-      'click',
-      'press_key',
-      'screenshot',
-      'type_text',
-    ],
+    ['launch_app', 'doctor', 'save_screenshot', 'click', 'press_key', 'screenshot', 'type_text'],
   )
   assert.equal(tools[2].description, 'native')
   assert.match(tools[3].description, relativeClickGuidanceRegex)
@@ -88,10 +80,7 @@ test('rejects unsafe desktop application ids and uris', async () => {
     desktopFileIdRegex,
   )
   await assert.rejects(
-    launchApplication(
-      { desktop_id: 'google-chrome', uris: ['javascript:alert(1)'] },
-      async () => {},
-    ),
+    launchApplication({ desktop_id: 'google-chrome', uris: ['javascript:alert(1)'] }, async () => {}),
     unsupportedUriRegex,
   )
 })
@@ -123,29 +112,12 @@ test('clicks window screenshot coordinates with the X11 backend', async () => {
     },
   )
 
-  assert.deepEqual(calls, [
-    [
-      'windowactivate',
-      '--sync',
-      '42',
-      'mousemove',
-      '--sync',
-      '693',
-      '590',
-      'click',
-      '--repeat',
-      '2',
-      '1',
-    ],
-  ])
+  assert.deepEqual(calls, [['windowactivate', '--sync', '42', 'mousemove', '--sync', '693', '590', 'click', '--repeat', '2', '1']])
   assert.match(result.content[0].text, x11ClickResultRegex)
 })
 
 test('falls back when xdotool or X11 coordinate input is unavailable', async () => {
-  const noCoordinates = await clickWithXdotool(
-    { element_index: 1 },
-    { listWindows: async () => assert.fail('must not list windows') },
-  )
+  const noCoordinates = await clickWithXdotool({ element_index: 1 }, { listWindows: async () => assert.fail('must not list windows') })
   const noX11 = await clickWithXdotool(
     { x: 1, y: 2 },
     {
@@ -175,9 +147,7 @@ test('falls back when xdotool or X11 coordinate input is unavailable', async () 
 })
 
 test('saves a screenshot inside the user home without overwriting', async (t) => {
-  const homeDirectory = await mkdtemp(
-    join(tmpdir(), 'chat-view-2-computer-use-'),
-  )
+  const homeDirectory = await mkdtemp(join(tmpdir(), 'chat-view-2-computer-use-'))
   t.after(() => rm(homeDirectory, { force: true, recursive: true }))
   const path = join(homeDirectory, 'screenshot.png')
   const screenshot = {
@@ -196,17 +166,11 @@ test('saves a screenshot inside the user home without overwriting', async (t) =>
 
   assert.equal((await readFile(path)).toString(), 'image-bytes')
   assert.match(result.content[0].text, saveResultRegex)
-  await assert.rejects(
-    saveScreenshotImage(screenshot, path, { homeDirectory }),
-    existsErrorRegex,
-  )
+  await assert.rejects(saveScreenshotImage(screenshot, path, { homeDirectory }), existsErrorRegex)
 })
 
 test('rejects screenshot paths outside the user home', () => {
   const homeDirectory = join(tmpdir(), 'chat-view-2-home')
   const outsidePath = join(tmpdir(), 'chat-view-2-outside', 'screenshot.png')
-  assert.throws(
-    () => resolveScreenshotPath(outsidePath, homeDirectory),
-    outsideHomeRegex,
-  )
+  assert.throws(() => resolveScreenshotPath(outsidePath, homeDirectory), outsideHomeRegex)
 })

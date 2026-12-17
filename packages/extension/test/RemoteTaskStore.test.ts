@@ -40,10 +40,7 @@ const setup = () => {
   let failSave = false
   // eslint-disable-next-line sonarjs/cognitive-complexity
   const fetch = jest.fn<typeof globalThis.fetch>(async (url, init) => {
-    const path = (url as string).replace(
-      'https://backend.test/api/chat-storage',
-      '',
-    )
+    const path = (url as string).replace('https://backend.test/api/chat-storage', '')
     if (!path) return Response.json(account)
     const id = path.split('/').at(-1)!
     if (init?.method === 'POST') {
@@ -51,10 +48,7 @@ const setup = () => {
       if (body.action === 'save') {
         if (failSave) throw new Error('Disconnected')
         if (body.revision !== (saved.get(id)?.storageRevision || 0))
-          return Response.json(
-            { error: 'Chat changed on another device' },
-            { status: 409 },
-          )
+          return Response.json({ error: 'Chat changed on another device' }, { status: 409 })
         const revision = body.revision + 1
         saved.set(id, { ...body.task, storageRevision: revision })
         return Response.json({ revision })
@@ -63,9 +57,7 @@ const setup = () => {
       if (!current) return new Response(null, { status: 404 })
       const updated = {
         ...current,
-        ...(body.action === 'archive'
-          ? { archived: true }
-          : { title: body.title, titleGenerated: true }),
+        ...(body.action === 'archive' ? { archived: true } : { title: body.title, titleGenerated: true }),
         storageRevision: current.storageRevision! + 1,
       }
       saved.set(id, updated)
@@ -78,9 +70,7 @@ const setup = () => {
           .filter((value) => !value.archived)
           .toArray(),
       })
-    return saved.has(id)
-      ? Response.json({ task: saved.get(id) })
-      : new Response(null, { status: 404 })
+    return saved.has(id) ? Response.json({ task: saved.get(id) }) : new Response(null, { status: 404 })
   })
   const options = {
     accessToken: 'token',
@@ -157,14 +147,10 @@ test('a newer GET does not allow an old task to overwrite another device', async
   const old = (await store.get('one'))!
   state.saved.set('one', task('other device', 2))
   await store.get('one')
-  await expect(
-    store.save({ ...old, events: task('stale').events }),
-  ).rejects.toThrow('another device')
+  await expect(store.save({ ...old, events: task('stale').events })).rejects.toThrow('another device')
   expect(state.saved.get('one')?.events).toEqual(task('other device').events)
   const fresh = await createAccountTaskStore(state.options)
-  const recovery = (await fresh.list(20)).find((value) =>
-    value.id.startsWith('unsynced-'),
-  )!
+  const recovery = (await fresh.list(20)).find((value) => value.id.startsWith('unsynced-'))!
   expect(recovery.title).toBe('Unsynced copy: Chat')
   expect((await fresh.get(recovery.id))?.events).toEqual(task('stale').events)
 })
@@ -241,9 +227,7 @@ test('token refresh cannot retry chat content under a different account', async 
 test('a rejected refreshed token requires login with a specific reason instead of the raw server error', async () => {
   const state = setup()
   const onLoginRequired = jest.fn()
-  const refreshAccessToken = jest.fn(
-    async (_rejectedToken?: string) => 'fresh-token',
-  )
+  const refreshAccessToken = jest.fn(async (_rejectedToken?: string) => 'fresh-token')
   await expect(
     createAccountTaskStore({
       ...state.options,
@@ -273,19 +257,13 @@ test('a failed refresh names the refresh failure', async () => {
   await expect(
     createAccountTaskStore({
       ...state.options,
-      fetch: async () =>
-        Response.json(
-          { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' },
-          { status: 401 },
-        ),
+      fetch: async () => Response.json({ code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' }, { status: 401 }),
       onLoginRequired,
       refreshAccessToken: async () => {
         throw new Error('refresh token already used')
       },
     }),
-  ).rejects.toThrow(
-    'The access token has expired, and renewing it with the refresh token failed: refresh token already used. Please log in again.',
-  )
+  ).rejects.toThrow('The access token has expired, and renewing it with the refresh token failed: refresh token already used. Please log in again.')
   expect(onLoginRequired).toHaveBeenCalledTimes(1)
 })
 
@@ -298,10 +276,7 @@ test('an expired token is renewed transparently before listing chats', async () 
     fetch: async (url, init) => {
       const { Authorization } = init?.headers as Record<string, string>
       if (Authorization === 'Bearer expired-token') {
-        return Response.json(
-          { code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' },
-          { status: 401 },
-        )
+        return Response.json({ code: 'E_TOKEN_EXPIRED', error: 'The access token has expired' }, { status: 401 })
       }
       return original(url, init)
     },

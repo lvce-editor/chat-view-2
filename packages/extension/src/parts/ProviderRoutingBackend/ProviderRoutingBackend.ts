@@ -1,28 +1,16 @@
-import type {
-  AgentBackend,
-  AgentStepOptions,
-  AgentStepResult,
-} from '../AgentBackend/AgentBackend.ts'
+import type { AgentBackend, AgentStepOptions, AgentStepResult } from '../AgentBackend/AgentBackend.ts'
 import type { ChatAllowance, ChatModel } from '../ChatApi/ChatApi.ts'
-import {
-  type CustomProvider,
-  getCustomModelId,
-  parseCustomModelId,
-} from '../CustomProviders/CustomProviders.ts'
+import { type CustomProvider, getCustomModelId, parseCustomModelId } from '../CustomProviders/CustomProviders.ts'
 
 export interface ProviderBackend {
   readonly backend: AgentBackend
   readonly provider: CustomProvider
 }
 
-const getErrorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error)
+const getErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 // Keeps a failed provider visible in the picker without making it selectable.
-const createUnavailableProviderModel = (
-  provider: CustomProvider,
-  error: unknown,
-): ChatModel => ({
+const createUnavailableProviderModel = (provider: CustomProvider, error: unknown): ChatModel => ({
   available: false,
   id: getCustomModelId(provider.id, ''),
   label: provider.name,
@@ -32,10 +20,7 @@ const createUnavailableProviderModel = (
 
 // Routes `custom/<provider>/<model>` ids directly to user-configured providers
 // and every other model to the Lvce backend.
-export const createProviderRoutingBackend = (
-  defaultBackend: AgentBackend,
-  providers: readonly ProviderBackend[],
-): AgentBackend => {
+export const createProviderRoutingBackend = (defaultBackend: AgentBackend, providers: readonly ProviderBackend[]): AgentBackend => {
   if (providers.length === 0) {
     return defaultBackend
   }
@@ -44,13 +29,9 @@ export const createProviderRoutingBackend = (
     if (!parsed) {
       return undefined
     }
-    const match = providers.find(
-      ({ provider }) => provider.id === parsed.providerId,
-    )
+    const match = providers.find(({ provider }) => provider.id === parsed.providerId)
     if (!match) {
-      throw new Error(
-        `The model provider "${parsed.providerId}" is not configured. Check the chat2.providers setting.`,
-      )
+      throw new Error(`The model provider "${parsed.providerId}" is not configured. Check the chat2.providers setting.`)
     }
     return match.backend
   }
@@ -75,10 +56,9 @@ export const createProviderRoutingBackend = (
           if (result.status === 'fulfilled') {
             return result.value
           }
-          const provider = providers[index]?.provider
-          return provider
-            ? [createUnavailableProviderModel(provider, result.reason)]
-            : []
+          // providerResults has one result per provider, in the same order.
+          const { provider } = providers[index]
+          return [createUnavailableProviderModel(provider, result.reason)]
         },
       )
       if (defaultResult.status === 'fulfilled') {

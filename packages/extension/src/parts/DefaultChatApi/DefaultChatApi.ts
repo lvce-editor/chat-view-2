@@ -2,20 +2,14 @@ import type { AgentFileSystemAccess } from '@lvce-editor/chat-tool-worker/parts/
 import { getWorkspaceUri } from '@lvce-editor/api'
 import type { ChatApi } from '../ChatApi/ChatApi.ts'
 import { createAgentChatApi } from '../AgentChatApi/AgentChatApi.ts'
-import {
-  type BackendConfiguration,
-  resolveBackendConfiguration,
-} from '../BackendConfiguration/BackendConfiguration.ts'
+import { type BackendConfiguration, resolveBackendConfiguration } from '../BackendConfiguration/BackendConfiguration.ts'
 import { createRemoteAgentToolHost } from '../ChatToolWorker/ChatToolWorker.ts'
 import { createContextCompactor } from '../ContextCompaction/ContextCompaction.ts'
 import { createMockChatApi } from '../MockChatApi/MockChatApi.ts'
 import { createOpenAiCompatibleBackend } from '../OpenAiCompatibleBackend/OpenAiCompatibleBackend.ts'
 import { createProviderRoutingBackend } from '../ProviderRoutingBackend/ProviderRoutingBackend.ts'
 import { createAccountTaskStore } from '../RemoteTaskStore/RemoteTaskStore.ts'
-import {
-  createResponsesBackend,
-  getAgentInstructions,
-} from '../ResponsesBackend/ResponsesBackend.ts'
+import { createResponsesBackend, getAgentInstructions } from '../ResponsesBackend/ResponsesBackend.ts'
 import { withSubagentTool } from '../Subagents/SubagentToolHost.ts'
 import { runSubagentWorker } from '../Subagents/SubagentWorker.ts'
 import { createIndexedDbTaskStore } from '../TaskStore/TaskStore.ts'
@@ -47,8 +41,7 @@ export const createDefaultChatApi = async ({
     responseMethod,
     titleModelId = 'gpt-6-luna',
     useMockBackend = false,
-  } = providedConfiguration ||
-  (await resolveBackendConfiguration(undefined, providedAccessToken))
+  } = providedConfiguration || (await resolveBackendConfiguration(undefined, providedAccessToken))
   if (useMockBackend) {
     return createMockChatApi(120)
   }
@@ -75,11 +68,7 @@ export const createDefaultChatApi = async ({
     // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
     async createToolHost(task, options) {
       const workspaceUri = task.workspaceUri || ''
-      const host = await createRemoteAgentToolHost(
-        fileSystemAccess,
-        workspaceUri,
-        computerUseEnabled,
-      )
+      const host = await createRemoteAgentToolHost(fileSystemAccess, workspaceUri, computerUseEnabled)
       if (!subagentLimit) {
         return host
       }
@@ -89,11 +78,7 @@ export const createDefaultChatApi = async ({
         onTrace: options?.onTrace,
         // eslint-disable-next-line @typescript-eslint/prefer-readonly-parameter-types
         async run(prompt, onTrace, signal) {
-          const readOnlyHost = await createRemoteAgentToolHost(
-            { allowRead: readWorkspace, allowWrite: false, root: '.' },
-            workspaceUri,
-            false,
-          )
+          const readOnlyHost = await createRemoteAgentToolHost({ allowRead: readWorkspace, allowWrite: false, root: '.' }, workspaceUri, false)
           try {
             return await runSubagentWorker({
               backend,

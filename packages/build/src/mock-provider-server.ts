@@ -1,8 +1,4 @@
-import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 
 // A deterministic OpenAI-compatible and Ollama-style provider for e2e tests of
 // user-configured model providers. It never forwards requests anywhere.
@@ -13,27 +9,14 @@ export interface MockProviderServer {
 
 const expectedApiKey = 'e2e-provider-key'
 
-const setCorsHeaders = (
-  request: IncomingMessage,
-  response: ServerResponse,
-): void => {
-  response.setHeader(
-    'Access-Control-Allow-Origin',
-    request.headers.origin || '*',
-  )
+const setCorsHeaders = (request: IncomingMessage, response: ServerResponse): void => {
+  response.setHeader('Access-Control-Allow-Origin', request.headers.origin || '*')
   response.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-  response.setHeader(
-    'Access-Control-Allow-Headers',
-    request.headers['access-control-request-headers'] || '*',
-  )
+  response.setHeader('Access-Control-Allow-Headers', request.headers['access-control-request-headers'] || '*')
   response.setHeader('Vary', 'Origin')
 }
 
-const sendJson = (
-  response: ServerResponse,
-  status: number,
-  value: unknown,
-): void => {
+const sendJson = (response: ServerResponse, status: number, value: unknown): void => {
   response.writeHead(status, { 'Content-Type': 'application/json' })
   response.end(JSON.stringify(value))
 }
@@ -46,43 +29,26 @@ const readBody = async (request: IncomingMessage): Promise<string> => {
   return Buffer.concat(chunks).toString('utf8')
 }
 
-const handleChat = async (
-  request: IncomingMessage,
-  response: ServerResponse,
-): Promise<void> => {
+const handleChat = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
   const body = JSON.parse(await readBody(request)) as {
     readonly messages?: readonly { readonly role?: string }[]
     readonly model?: string
   }
-  const keyStatus =
-    request.headers.authorization === `Bearer ${expectedApiKey}`
-      ? 'key ok'
-      : 'key missing'
-  const headerStatus =
-    request.headers['x-mock-header'] === 'present'
-      ? 'header ok'
-      : 'header missing'
-  const turns = (body.messages || []).filter(
-    (message) => message.role === 'user',
-  ).length
+  const keyStatus = request.headers.authorization === `Bearer ${expectedApiKey}` ? 'key ok' : 'key missing'
+  const headerStatus = request.headers['x-mock-header'] === 'present' ? 'header ok' : 'header missing'
+  const turns = (body.messages || []).filter((message) => message.role === 'user').length
   const text = `Hello from ${body.model} (${keyStatus}, ${headerStatus}, turn ${turns})`
   response.writeHead(200, { 'Content-Type': 'text/event-stream' })
   const words = text.split(' ')
   for (const [index, word] of words.entries()) {
     const content = index === 0 ? word : ` ${word}`
-    response.write(
-      `data: ${JSON.stringify({ choices: [{ delta: { content }, index: 0 }] })}\n\n`,
-    )
+    response.write(`data: ${JSON.stringify({ choices: [{ delta: { content }, index: 0 }] })}\n\n`)
   }
-  response.write(
-    `data: ${JSON.stringify({ choices: [], usage: { completion_tokens: words.length, prompt_tokens: 10 } })}\n\n`,
-  )
+  response.write(`data: ${JSON.stringify({ choices: [], usage: { completion_tokens: words.length, prompt_tokens: 10 } })}\n\n`)
   response.end('data: [DONE]\n\n')
 }
 
-export const startMockProviderServer = async (
-  port: number,
-): Promise<MockProviderServer> => {
+export const startMockProviderServer = async (port: number): Promise<MockProviderServer> => {
   const server = createServer((request, response) => {
     const pathname = new URL(request.url || '/', 'http://localhost').pathname
     // Simulates a stopped local server without leaving the allowed test origins.

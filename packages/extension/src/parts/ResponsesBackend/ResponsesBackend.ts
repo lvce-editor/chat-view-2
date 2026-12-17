@@ -1,17 +1,7 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/prefer-readonly-parameter-types, regex/hoist-regex, sonarjs/no-nested-conditional, sonarjs/super-linear-regex, unicorn/prefer-iterator-to-array */
 import type { AgentToolCall } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
-import type {
-  AgentBackend,
-  AgentInput,
-  AgentStepOptions,
-  AgentStepResult,
-} from '../AgentBackend/AgentBackend.ts'
-import type {
-  ChatAllowance,
-  ChatImageAttachment,
-  ChatModel,
-  ChatTokenUsage,
-} from '../ChatApi/ChatApi.ts'
+import type { AgentBackend, AgentInput, AgentStepOptions, AgentStepResult } from '../AgentBackend/AgentBackend.ts'
+import type { ChatAllowance, ChatImageAttachment, ChatModel, ChatTokenUsage } from '../ChatApi/ChatApi.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import {
   accessTokenRejectedCode,
@@ -67,10 +57,7 @@ type MutableResponsesWebSocket = {
   -readonly [Key in keyof ResponsesWebSocket]: ResponsesWebSocket[Key]
 }
 
-type ResponsesWebSocketFactory = (
-  url: string,
-  protocols: readonly string[],
-) => MutableResponsesWebSocket
+type ResponsesWebSocketFactory = (url: string, protocols: readonly string[]) => MutableResponsesWebSocket
 
 const webSocketConnecting = 0
 const webSocketOpen = 1
@@ -109,10 +96,7 @@ const waitForClaudeRetry = (signal?: AbortSignal): Promise<void> => {
   })
 }
 
-const retryClaudeFetch = async (
-  send: () => Promise<Response>,
-  signal?: AbortSignal,
-): Promise<Response> => {
+const retryClaudeFetch = async (send: () => Promise<Response>, signal?: AbortSignal): Promise<Response> => {
   try {
     return await send()
   } catch (error) {
@@ -147,8 +131,7 @@ class WebSocketUpgradeError extends Error {
   }
 }
 
-const defaultCreateWebSocket: ResponsesWebSocketFactory = (url, protocols) =>
-  new WebSocket(url, [...protocols])
+const defaultCreateWebSocket: ResponsesWebSocketFactory = (url, protocols) => new WebSocket(url, [...protocols])
 
 const trimTrailingSlash = (value: string): string => value.replace(/\/+$/, '')
 
@@ -183,40 +166,25 @@ export const getAgentInstructions = (options: AgentStepOptions): string =>
     ? `${defaultAgentInstructions}\n\n${computerUseInstructions}`
     : defaultAgentInstructions
 
-const supportsImageGenerationTool = (modelId: string): boolean =>
-  /^(?:openai\/)?gpt-[56](?:[.-]|$)/iu.test(modelId)
+const supportsImageGenerationTool = (modelId: string): boolean => /^(?:openai\/)?gpt-[56](?:[.-]|$)/iu.test(modelId)
 
 const requestsImageGeneration = (input: AgentStepOptions['input']): boolean =>
-  input.some(
-    (item) =>
-      'role' in item &&
-      item.role === 'user' &&
-      /\b(?:image|picture|illustration|photo|artwork|drawing|logo|icon|draw|paint)\b/iu.test(
-        item.content,
-      ),
-  )
+  input.some((item) => 'role' in item && /\b(?:image|picture|illustration|photo|artwork|drawing|logo|icon|draw|paint)\b/iu.test(item.content))
 
 const usesImageGeneration = (options: AgentStepOptions): boolean =>
-  supportsImageGenerationTool(options.modelId) &&
-  requestsImageGeneration(options.input)
+  supportsImageGenerationTool(options.modelId) && requestsImageGeneration(options.input)
 
 type LocalHistoryProvider = 'OpenRouter' | 'Claude'
 
-const getProviderWithLocalHistory = (
-  modelId: string,
-): LocalHistoryProvider | undefined => {
+const getProviderWithLocalHistory = (modelId: string): LocalHistoryProvider | undefined => {
   if (modelId.startsWith('openrouter/')) return 'OpenRouter'
   if (isConnectedClaudeModel(modelId)) return 'Claude'
   return undefined
 }
 
-const supportsOpenAiWebSearch = (modelId: string): boolean =>
-  !getProviderWithLocalHistory(modelId.toLowerCase())
+const supportsOpenAiWebSearch = (modelId: string): boolean => !getProviderWithLocalHistory(modelId.toLowerCase())
 
-const createResponseRequest = (
-  options: AgentStepOptions,
-  openAiWebSearch: boolean,
-): Readonly<Record<string, unknown>> => ({
+const createResponseRequest = (options: AgentStepOptions, openAiWebSearch: boolean): Readonly<Record<string, unknown>> => ({
   input: options.input.map(mapInput),
   instructions: getAgentInstructions(options),
   ...(openAiWebSearch &&
@@ -239,57 +207,35 @@ const createResponseRequest = (
       parameters: tool.inputSchema,
       type: 'function',
     })),
-    ...(openAiWebSearch && supportsOpenAiWebSearch(options.modelId)
-      ? [{ type: 'web_search' }]
-      : []),
-    ...(usesImageGeneration(options)
-      ? [{ model: 'gpt-image-2.5-sunburst', type: 'image_generation' }]
-      : []),
+    ...(openAiWebSearch && supportsOpenAiWebSearch(options.modelId) ? [{ type: 'web_search' }] : []),
+    ...(usesImageGeneration(options) ? [{ model: 'gpt-image-2.5-sunburst', type: 'image_generation' }] : []),
   ],
 })
 
-const getRecord = (
-  value: unknown,
-): Readonly<Record<string, unknown>> | undefined =>
-  value && typeof value === 'object'
-    ? (value as Readonly<Record<string, unknown>>)
-    : undefined
+const getRecord = (value: unknown): Readonly<Record<string, unknown>> | undefined =>
+  value && typeof value === 'object' ? (value as Readonly<Record<string, unknown>>) : undefined
 
 const isImageGenerationStartEvent = (event: ResponseEvent): boolean =>
-  event.type === 'response.output_item.added' &&
-  event.item?.type === 'image_generation_call'
+  event.type === 'response.output_item.added' && event.item?.type === 'image_generation_call'
 
-const notifyImageGenerationStart = async (
-  options: AgentStepOptions,
-): Promise<void> => {
+const notifyImageGenerationStart = async (options: AgentStepOptions): Promise<void> => {
   if (usesImageGeneration(options)) {
     await options.onImageGenerationStart?.()
   }
 }
 
-const getResponseImages = (response: {
-  readonly output?: readonly unknown[]
-}): readonly ChatImageAttachment[] => {
+const getResponseImages = (response: { readonly output?: readonly unknown[] }): readonly ChatImageAttachment[] => {
   if (!Array.isArray(response.output)) {
     return []
   }
   const images: ChatImageAttachment[] = []
   for (const [index, value] of response.output.entries()) {
     const item = getRecord(value)
-    if (
-      item?.type !== 'image_generation_call' ||
-      typeof item.result !== 'string'
-    ) {
+    if (item?.type !== 'image_generation_call' || typeof item.result !== 'string') {
       continue
     }
-    const format =
-      typeof item.output_format === 'string' ? item.output_format : 'png'
-    const mimeType =
-      format === 'jpeg'
-        ? 'image/jpeg'
-        : format === 'webp'
-          ? 'image/webp'
-          : 'image/png'
+    const format = typeof item.output_format === 'string' ? item.output_format : 'png'
+    const mimeType = format === 'jpeg' ? 'image/jpeg' : format === 'webp' ? 'image/webp' : 'image/png'
     images.push({
       dataUrl: `data:${mimeType};base64,${item.result}`,
       mimeType,
@@ -299,9 +245,7 @@ const getResponseImages = (response: {
   return images
 }
 
-const getResponseImageGenerationError = (response: {
-  readonly output?: readonly unknown[]
-}): string => {
+const getResponseImageGenerationError = (response: { readonly output?: readonly unknown[] }): string => {
   if (!Array.isArray(response.output)) {
     return ''
   }
@@ -324,9 +268,7 @@ const getResponseImageGenerationError = (response: {
   const code = typeof error?.code === 'string' ? error.code : ''
   const message = typeof error?.message === 'string' ? error.message : ''
   const detail = [code, message].filter(Boolean).join(': ')
-  return detail
-    ? `Image generation failed (${detail}).`
-    : 'Image generation failed.'
+  return detail ? `Image generation failed (${detail}).` : 'Image generation failed.'
 }
 
 const appendImageGenerationError = (text: string, error: string): string => {
@@ -341,11 +283,7 @@ const parseModels = (value: unknown): readonly ChatModel[] => {
     throw new Error('Model catalog returned an invalid response')
   }
   const record = value as Readonly<Record<string, unknown>>
-  const items = Array.isArray(record.data)
-    ? record.data
-    : Array.isArray(record.models)
-      ? record.models
-      : []
+  const items = Array.isArray(record.data) ? record.data : Array.isArray(record.models) ? record.models : []
   return items.flatMap((item): readonly ChatModel[] => {
     if (!item || typeof item !== 'object') {
       return []
@@ -354,42 +292,25 @@ const parseModels = (value: unknown): readonly ChatModel[] => {
     if (typeof model.id !== 'string') {
       return []
     }
-    const provider =
-      typeof model.provider === 'string' ? model.provider : 'openai'
-    if (
-      !['openai', 'openrouter'].includes(provider.toLowerCase()) &&
-      !(
-        provider.toLowerCase() === 'anthropic' &&
-        isConnectedClaudeModel(model.id)
-      )
-    ) {
+    const provider = typeof model.provider === 'string' ? model.provider : 'openai'
+    if (!['openai', 'openrouter'].includes(provider.toLowerCase()) && !(provider.toLowerCase() === 'anthropic' && isConnectedClaudeModel(model.id))) {
       return []
     }
     return [
       {
         available: model.available !== false,
         id: model.id,
-        label:
-          typeof model.label === 'string'
-            ? model.label
-            : typeof model.name === 'string'
-              ? model.name
-              : model.id,
+        label: typeof model.label === 'string' ? model.label : typeof model.name === 'string' ? model.name : model.id,
         planEligible: model.planEligible !== false,
         ...(Array.isArray(model.thinkingModes) && {
-          thinkingModes: model.thinkingModes.filter(
-            (mode): mode is 'low' | 'medium' | 'high' =>
-              ['low', 'medium', 'high'].includes(mode as string),
-          ),
+          thinkingModes: model.thinkingModes.filter((mode): mode is 'low' | 'medium' | 'high' => ['low', 'medium', 'high'].includes(mode as string)),
         }),
       },
     ]
   })
 }
 
-const parseErrorDetails = (
-  value: unknown,
-): { readonly code?: string; readonly message: string } => {
+const parseErrorDetails = (value: unknown): { readonly code?: string; readonly message: string } => {
   if (typeof value === 'string') {
     return { message: value }
   }
@@ -413,13 +334,9 @@ const parseErrorDetails = (
   }
 }
 
-const parseErrorMessage = (value: unknown): string =>
-  parseErrorDetails(value).message
+const parseErrorMessage = (value: unknown): string => parseErrorDetails(value).message
 
-const getErrorDetails = async (
-  response: Response,
-  fallback = response.statusText,
-): Promise<{ readonly code?: string; readonly message: string }> => {
+const getErrorDetails = async (response: Response, fallback = response.statusText): Promise<{ readonly code?: string; readonly message: string }> => {
   try {
     const details = parseErrorDetails(await response.json())
     return { ...details, message: details.message || fallback }
@@ -428,10 +345,7 @@ const getErrorDetails = async (
   }
 }
 
-const getErrorMessage = async (
-  response: Response,
-  fallback = response.statusText,
-): Promise<string> => {
+const getErrorMessage = async (response: Response, fallback = response.statusText): Promise<string> => {
   const details = await getErrorDetails(response, fallback)
   return details.message
 }
@@ -446,17 +360,12 @@ const getOpenRouterErrorMessage = (status: number): string | undefined => {
   return undefined
 }
 
-const getModelRequestErrorMessage = async (
-  response: Response,
-  isOpenRouter: boolean,
-): Promise<string> => {
+const getModelRequestErrorMessage = async (response: Response, isOpenRouter: boolean): Promise<string> => {
   const details = await getErrorDetails(response)
   if (isOpenRouter && details.code === openRouterApiBadResponseCode) {
     return `${details.message} (${openRouterApiBadResponseCode}, ${response.status})`
   }
-  const openRouterErrorMessage = isOpenRouter
-    ? getOpenRouterErrorMessage(response.status)
-    : undefined
+  const openRouterErrorMessage = isOpenRouter ? getOpenRouterErrorMessage(response.status) : undefined
   if (openRouterErrorMessage) {
     return openRouterErrorMessage
   }
@@ -477,9 +386,7 @@ const getWebSocketUrl = (root: string, path: string): string => {
 
 const getApiUrl = (root: string, path: string): string => {
   if (!root) {
-    throw new Error(
-      'Chat backend is not configured. Configure the LVCE backend to use chat.',
-    )
+    throw new Error('Chat backend is not configured. Configure the LVCE backend to use chat.')
   }
   const apiRoot = root.endsWith('/api') ? root : `${root}/api`
   return `${apiRoot}${path}`
@@ -515,10 +422,7 @@ const runWebSocketRequest = (
   }
 
   const closeSocket = (): void => {
-    if (
-      socket.readyState === webSocketConnecting ||
-      socket.readyState === webSocketOpen
-    ) {
+    if (socket.readyState === webSocketConnecting || socket.readyState === webSocketOpen) {
       socket.close()
     }
   }
@@ -572,11 +476,7 @@ const runWebSocketRequest = (
       await options.onImageGenerationStart?.()
       return
     }
-    if (
-      event.type === 'response.output_item.done' &&
-      item?.type === 'function_call' &&
-      item.name
-    ) {
+    if (event.type === 'response.output_item.done' && item?.type === 'function_call' && item.name) {
       const callId = item.call_id || item.id || `call-${toolCalls.size + 1}`
       toolCalls.set(callId, {
         arguments: item.arguments || '{}',
@@ -601,26 +501,18 @@ const runWebSocketRequest = (
       return
     }
     if (event.type === 'response.failed' || event.type === 'error') {
-      throw new Error(
-        parseErrorMessage(event.error) ||
-          event.response?.error?.message ||
-          'The model request failed',
-      )
+      throw new Error(parseErrorMessage(event.error) || event.response?.error?.message || 'The model request failed')
     }
   }
 
-  const processMessage = async (
-    message: MessageEvent<unknown>,
-  ): Promise<void> => {
+  const processMessage = async (message: MessageEvent<unknown>): Promise<void> => {
     try {
       await processing
       if (settled) {
         return
       }
       if (typeof message.data !== 'string') {
-        throw new TypeError(
-          'The backend returned a non-text WebSocket response',
-        )
+        throw new TypeError('The backend returned a non-text WebSocket response')
       }
       let event: ResponseEvent
       try {
@@ -643,9 +535,7 @@ const runWebSocketRequest = (
     fail(
       opened
         ? new Error(`Model response stream closed before completion${detail}`)
-        : new WebSocketUpgradeError(
-            `Could not open the model response stream${detail}`,
-          ),
+        : new WebSocketUpgradeError(`Could not open the model response stream${detail}`),
     )
   }
 
@@ -667,13 +557,7 @@ const runWebSocketRequest = (
     processing = processMessage(message)
   }
   socket.onerror = () => {
-    fail(
-      opened
-        ? new Error('The model response stream failed')
-        : new WebSocketUpgradeError(
-            'Could not connect to the model response stream',
-          ),
-    )
+    fail(opened ? new Error('The model response stream failed') : new WebSocketUpgradeError('Could not connect to the model response stream'))
   }
   socket.onclose = (event) => {
     void handleClose(event)
@@ -690,39 +574,20 @@ const runWebSocketStep = async (
   openAiWebSearch: boolean,
 ): Promise<AgentStepResult> => {
   try {
-    return await runWebSocketRequest(
-      root,
-      accessToken,
-      createWebSocket,
-      options,
-      openAiWebSearch,
-      '/api/v1/responses',
-    )
+    return await runWebSocketRequest(root, accessToken, createWebSocket, options, openAiWebSearch, '/api/v1/responses')
   } catch (error) {
     if (!(error instanceof WebSocketUpgradeError)) {
       throw error
     }
-    return runWebSocketRequest(
-      root,
-      accessToken,
-      createWebSocket,
-      options,
-      openAiWebSearch,
-      '/api/v1/realtime',
-    )
+    return runWebSocketRequest(root, accessToken, createWebSocket, options, openAiWebSearch, '/api/v1/realtime')
   }
 }
 
-const isTokenCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+const isTokenCount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 
 const parseTokenUsage = (value: unknown): ChatTokenUsage | undefined => {
   const usage = getRecord(value)
-  if (
-    !usage ||
-    !isTokenCount(usage.input_tokens) ||
-    !isTokenCount(usage.output_tokens)
-  ) {
+  if (!usage || !isTokenCount(usage.input_tokens) || !isTokenCount(usage.output_tokens)) {
     return undefined
   }
   return { inputTokens: usage.input_tokens, outputTokens: usage.output_tokens }
@@ -766,10 +631,7 @@ const feedLabels = new Map([
   ['oai-sports', 'OpenAI sports feed'],
 ])
 
-const collectSearchSources = (
-  item: Readonly<Record<string, unknown>>,
-  feeds: Set<string>,
-): void => {
+const collectSearchSources = (item: Readonly<Record<string, unknown>>, feeds: Set<string>): void => {
   const action = getRecord(item.action)
   if (!Array.isArray(action?.sources)) {
     return
@@ -779,26 +641,19 @@ const collectSearchSources = (
     if (!source) {
       continue
     }
-    const label =
-      feedLabels.get(String(source.name)) ||
-      feedLabels.get(String(source.type)) ||
-      feedLabels.get(String(source.url))
+    const label = feedLabels.get(String(source.name)) || feedLabels.get(String(source.type)) || feedLabels.get(String(source.url))
     if (label) {
       feeds.add(label)
     }
   }
 }
 
-const getMessagePartText = (
-  part: Readonly<Record<string, unknown>>,
-): string => {
+const getMessagePartText = (part: Readonly<Record<string, unknown>>): string => {
   const { annotations: annotationValue, text } = part
   if (typeof text !== 'string') {
     return ''
   }
-  const annotations: readonly unknown[] = Array.isArray(annotationValue)
-    ? annotationValue
-    : []
+  const annotations: readonly unknown[] = Array.isArray(annotationValue) ? annotationValue : []
   const citations: { end: number; markdown: string }[] = []
   for (const annotation of annotations) {
     const citation = getRecord(annotation)
@@ -815,10 +670,7 @@ const getMessagePartText = (
     if (url.protocol !== 'https:' && url.protocol !== 'http:') {
       continue
     }
-    const title =
-      typeof citation.title === 'string'
-        ? citation.title.replaceAll(sourceTitleBrackets, '')
-        : url.hostname
+    const title = typeof citation.title === 'string' ? citation.title.replaceAll(sourceTitleBrackets, '') : url.hostname
     citations.push({
       end: citation.end_index as number,
       markdown: ` [${title}](${url.href.replaceAll('(', '%28').replaceAll(')', '%29')})`,
@@ -832,28 +684,21 @@ const getMessagePartText = (
   return result
 }
 
-const collectMessageText = (
-  item: Readonly<Record<string, unknown>>,
-): string => {
+const collectMessageText = (item: Readonly<Record<string, unknown>>): string => {
   if (!Array.isArray(item.content)) {
     return ''
   }
   const chunks = item.content.map((value) => {
     const part = getRecord(value)
-    return part?.type === 'output_text' || part?.type === 'text'
-      ? getMessagePartText(part)
-      : ''
+    return part?.type === 'output_text' || part?.type === 'text' ? getMessagePartText(part) : ''
   })
   return chunks.join('')
 }
 
-const getResponseText = (
-  response: Readonly<Record<string, unknown>>,
-): string => {
+const getResponseText = (response: Readonly<Record<string, unknown>>): string => {
   const imageGenerationError = getResponseImageGenerationError(response)
   if (!Array.isArray(response.output)) {
-    const text =
-      typeof response.output_text === 'string' ? response.output_text : ''
+    const text = typeof response.output_text === 'string' ? response.output_text : ''
     return appendImageGenerationError(text, imageGenerationError)
   }
   const feeds = new Set<string>()
@@ -867,20 +712,13 @@ const getResponseText = (
       chunks.push(collectMessageText(item))
     }
   }
-  const text =
-    chunks.join('') ||
-    (typeof response.output_text === 'string' ? response.output_text : '')
+  const text = chunks.join('') || (typeof response.output_text === 'string' ? response.output_text : '')
   const references = [...feeds]
-  const responseText =
-    references.length > 0
-      ? `${text}\n\nSources: ${references.join(', ')}`
-      : text
+  const responseText = references.length > 0 ? `${text}\n\nSources: ${references.join(', ')}` : text
   return appendImageGenerationError(responseText, imageGenerationError)
 }
 
-const getResponseToolCalls = (
-  response: Readonly<Record<string, unknown>>,
-): readonly AgentToolCall[] => {
+const getResponseToolCalls = (response: Readonly<Record<string, unknown>>): readonly AgentToolCall[] => {
   if (!Array.isArray(response.output)) {
     return []
   }
@@ -890,12 +728,7 @@ const getResponseToolCalls = (
     if (item?.type !== 'function_call' || typeof item.name !== 'string') {
       continue
     }
-    const callId =
-      typeof item.call_id === 'string'
-        ? item.call_id
-        : typeof item.id === 'string'
-          ? item.id
-          : `call-${toolCalls.length + 1}`
+    const callId = typeof item.call_id === 'string' ? item.call_id : typeof item.id === 'string' ? item.id : `call-${toolCalls.length + 1}`
     toolCalls.push({
       arguments: typeof item.arguments === 'string' ? item.arguments : '{}',
       callId,
@@ -914,10 +747,7 @@ const readResponse = async (
   if (!value || (provider && !Array.isArray(value.output))) {
     throw new Error(`${provider || 'The model'} returned an invalid response`)
   }
-  if (
-    provider === 'Claude' &&
-    getRecord(value.incomplete_details)?.reason === 'max_output_tokens'
-  ) {
+  if (provider === 'Claude' && getRecord(value.incomplete_details)?.reason === 'max_output_tokens') {
     throw new ResponsesBackendError(
       'Claude reached its output limit before finishing. Try breaking the task into smaller steps.',
       'E_CLAUDE_MAX_OUTPUT_TOKENS',
@@ -926,16 +756,8 @@ const readResponse = async (
   const images = getResponseImages(value)
   const text = getResponseText(value)
   const toolCalls = getResponseToolCalls(value)
-  if (
-    provider === 'Claude' &&
-    !text.trim() &&
-    toolCalls.length === 0 &&
-    images.length === 0
-  ) {
-    throw new ResponsesBackendError(
-      'Claude returned no answer or tool calls. Try breaking the task into smaller steps.',
-      'E_CLAUDE_EMPTY_RESPONSE',
-    )
+  if (provider === 'Claude' && !text.trim() && toolCalls.length === 0 && images.length === 0) {
+    throw new ResponsesBackendError('Claude returned no answer or tool calls. Try breaking the task into smaller steps.', 'E_CLAUDE_EMPTY_RESPONSE')
   }
   const usage = parseTokenUsage(value.usage)
   return {
@@ -966,24 +788,15 @@ export const createResponsesBackend = ({
   let refreshPending: Promise<string> | undefined
   const requireLogin = (): never => {
     onLoginRequired?.()
-    throw new ResponsesBackendError(
-      loginRequiredMessage,
-      noAccessTokenProvidedCode,
-    )
+    throw new ResponsesBackendError(loginRequiredMessage, noAccessTokenProvidedCode)
   }
   // Explain exactly why the session ended instead of echoing a generic 401.
-  const requireLoginAgain = (
-    rejection: TokenRejection,
-    failure: RefreshFailure,
-  ): never => {
+  const requireLoginAgain = (rejection: TokenRejection, failure: RefreshFailure): never => {
     const reason = getLoginRequiredReason(rejection, failure)
     onLoginRequired?.(reason)
     throw new ResponsesBackendError(reason, accessTokenRejectedCode)
   }
-  const recoverAccessToken = async (
-    rejectedToken: string | undefined,
-    rejection: TokenRejection,
-  ): Promise<void> => {
+  const recoverAccessToken = async (rejectedToken: string | undefined, rejection: TokenRejection): Promise<void> => {
     if (currentAccessToken && currentAccessToken !== rejectedToken) {
       return
     }
@@ -1007,10 +820,7 @@ export const createResponsesBackend = ({
       requireLoginAgain(rejection, { type: 'no-new-token' })
     }
   }
-  const authenticatedFetch = async (
-    url: string,
-    init: RequestInit,
-  ): Promise<Response> => {
+  const authenticatedFetch = async (url: string, init: RequestInit): Promise<Response> => {
     const rejectedToken = currentAccessToken
     let response = await fetchImplementation(url, {
       ...init,
@@ -1033,18 +843,10 @@ export const createResponsesBackend = ({
     }
     return response
   }
-  const runAuthenticatedWebSocket = async (
-    options: AgentStepOptions,
-  ): Promise<AgentStepResult> => {
+  const runAuthenticatedWebSocket = async (options: AgentStepOptions): Promise<AgentStepResult> => {
     const rejectedToken = currentAccessToken
     try {
-      return await runWebSocketStep(
-        root,
-        currentAccessToken,
-        createWebSocket,
-        options,
-        openAiWebSearch,
-      )
+      return await runWebSocketStep(root, currentAccessToken, createWebSocket, options, openAiWebSearch)
     } catch (error) {
       // Browser WebSocket errors hide the upgrade status. Confirm an auth
       // rejection with a read-only request before refreshing or retrying.
@@ -1063,25 +865,16 @@ export const createResponsesBackend = ({
       await recoverAccessToken(rejectedToken, rejection)
       options.signal?.throwIfAborted()
       try {
-        return await runWebSocketStep(
-          root,
-          currentAccessToken,
-          createWebSocket,
-          options,
-          openAiWebSearch,
-        )
+        return await runWebSocketStep(root, currentAccessToken, createWebSocket, options, openAiWebSearch)
       } catch (retryError) {
         if (!(retryError instanceof WebSocketUpgradeError)) {
           throw retryError
         }
-        const retryProbe = await fetchImplementation(
-          getApiUrl(root, '/v1/models'),
-          {
-            credentials: 'include',
-            headers: getHeaders(currentAccessToken),
-            ...(options.signal && { signal: options.signal }),
-          },
-        )
+        const retryProbe = await fetchImplementation(getApiUrl(root, '/v1/models'), {
+          credentials: 'include',
+          headers: getHeaders(currentAccessToken),
+          ...(options.signal && { signal: options.signal }),
+        })
         if (retryProbe.status === 401) {
           requireLoginAgain(rejection, {
             rejection: await readTokenRejection(retryProbe),
@@ -1094,28 +887,25 @@ export const createResponsesBackend = ({
   }
   return {
     async generateTitle(message, modelId) {
-      const response = await authenticatedFetch(
-        getApiUrl(root, '/v1/responses'),
-        {
-          body: JSON.stringify({
-            input: [
-              {
-                content: [{ text: message, type: 'input_text' }],
-                role: 'user',
-              },
-            ],
-            instructions:
-              'Create a concise, descriptive title for the user message. Preserve its main subject and intent; do not drop an important noun just because the message uses introductory or filler words. For example, title “image of a cat” as “Cat image”, not “Image of”. Correct spelling mistakes. Return only the title, with no quotes or explanation.',
-            max_output_tokens: 40,
-            model: modelId,
-            store: false,
-            stream: false,
-            tools: [],
-          }),
-          credentials: 'include',
-          method: 'POST',
-        },
-      )
+      const response = await authenticatedFetch(getApiUrl(root, '/v1/responses'), {
+        body: JSON.stringify({
+          input: [
+            {
+              content: [{ text: message, type: 'input_text' }],
+              role: 'user',
+            },
+          ],
+          instructions:
+            'Create a concise, descriptive title for the user message. Preserve its main subject and intent; do not drop an important noun just because the message uses introductory or filler words. For example, title “image of a cat” as “Cat image”, not “Image of”. Correct spelling mistakes. Return only the title, with no quotes or explanation.',
+          max_output_tokens: 40,
+          model: modelId,
+          store: false,
+          stream: false,
+          tools: [],
+        }),
+        credentials: 'include',
+        method: 'POST',
+      })
       if (!response.ok) {
         throw new Error(await getModelRequestErrorMessage(response, false))
       }
@@ -1126,10 +916,7 @@ export const createResponsesBackend = ({
       return result.text
     },
     async getAllowance(modelId) {
-      if (
-        modelId.startsWith('openrouter/') ||
-        isConnectedClaudeModel(modelId)
-      ) {
+      if (modelId.startsWith('openrouter/') || isConnectedClaudeModel(modelId)) {
         return undefined
       }
       const response = await authenticatedFetch(getApiUrl(root, '/v1/status'), {
@@ -1150,21 +937,13 @@ export const createResponsesBackend = ({
       if (!response.ok) {
         if (response.status === 401) {
           if (!currentAccessToken) {
-            throw new ResponsesBackendError(
-              loginRequiredMessage,
-              noAccessTokenProvidedCode,
-            )
+            throw new ResponsesBackendError(loginRequiredMessage, noAccessTokenProvidedCode)
           }
           const rejection = await readTokenRejection(response)
-          throw new ResponsesBackendError(
-            `Could not load models: ${describeTokenRejection(rejection)}`,
-            accessTokenRejectedCode,
-          )
+          throw new ResponsesBackendError(`Could not load models: ${describeTokenRejection(rejection)}`, accessTokenRejectedCode)
         }
         const message = await getErrorMessage(response, response.statusText)
-        throw new Error(
-          `Could not load models (${response.status}): ${message}`,
-        )
+        throw new Error(`Could not load models (${response.status}): ${message}`)
       }
       const models = parseModels(await response.json())
       if (models.length === 0) {
@@ -1175,14 +954,10 @@ export const createResponsesBackend = ({
     async runStep(options) {
       const provider = getProviderWithLocalHistory(options.modelId)
       if (provider && options.previousResponseId && !options.responseHistory) {
-        throw new Error(
-          `${provider} conversation history is unavailable. Start a new chat.`,
-        )
+        throw new Error(`${provider} conversation history is unavailable. Start a new chat.`)
       }
       const request = createResponseRequest(options, openAiWebSearch)
-      const conversationInput = provider
-        ? [...(options.responseHistory || []), ...options.input.map(mapInput)]
-        : []
+      const conversationInput = provider ? [...(options.responseHistory || []), ...options.input.map(mapInput)] : []
       if (responseMethod === 'websocket' && !provider) {
         return runAuthenticatedWebSocket(options)
       }
@@ -1203,17 +978,9 @@ export const createResponsesBackend = ({
         ...(options.signal && { signal: options.signal }),
       }
       const send = () => authenticatedFetch(url, init)
-      const response =
-        provider === 'Claude'
-          ? await retryClaudeFetch(send, options.signal)
-          : await send()
+      const response = provider === 'Claude' ? await retryClaudeFetch(send, options.signal) : await send()
       if (!response.ok) {
-        throw new Error(
-          await getModelRequestErrorMessage(
-            response,
-            provider === 'OpenRouter',
-          ),
-        )
+        throw new Error(await getModelRequestErrorMessage(response, provider === 'OpenRouter'))
       }
       return readResponse(response, provider, conversationInput)
     },

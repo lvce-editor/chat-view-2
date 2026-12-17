@@ -3,14 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.status-command'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, KeyBoard, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({ 'chat2.useMockBackend': true })
   await Command.executeExtensionCommand('chat2.show')
@@ -60,9 +53,7 @@ export const test: Test = async ({
   await expect(popup).toBeVisible()
   const modelToggle = Locator('button[name="model-picker"]')
   await runChatAction(Command, modelToggle)
-  const modelOption = Locator(
-    'button[name="model:openrouter/test/api-bad-response"]',
-  )
+  const modelOption = Locator('button[name="model:openrouter/test/api-bad-response"]')
   await expect(modelOption).toBeVisible()
   await runChatAction(Command, 'model:openrouter/test/api-bad-response')
   await expect(popup).toHaveCount(0)

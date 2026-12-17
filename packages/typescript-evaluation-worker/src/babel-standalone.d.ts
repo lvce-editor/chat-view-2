@@ -10,8 +10,5 @@ declare module '@babel/standalone' {
     readonly code?: string
   }
 
-  export const transform: (
-    code: string,
-    options?: TransformOptions,
-  ) => TransformResult
+  export const transform: (code: string, options?: TransformOptions) => TransformResult
 }

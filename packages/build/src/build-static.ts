@@ -1,13 +1,5 @@
 import { createHash } from 'node:crypto'
-import {
-  access,
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  writeFile,
-} from 'node:fs/promises'
+import { access, cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import path, { join } from 'node:path'
@@ -23,10 +15,8 @@ const serverPackagePath = join(root, 'packages', 'server', 'package.json')
 const serverRequire = createRequire(serverPackagePath)
 const { exportStatic } = serverRequire('@lvce-editor/shared-process')
 
-const boardExtensionUrl =
-  'https://github.com/lvce-editor/board-view-worker/releases/download/v0.5.1/board-view-worker-v0.5.1.tar.br'
-const boardExtensionSha256 =
-  'e7e6aae310e4742a48efae815997c2fc3395e29084a47e1d92eb0b657afe6a20'
+const boardExtensionUrl = 'https://github.com/lvce-editor/board-view-worker/releases/download/v0.5.1/board-view-worker-v0.5.1.tar.br'
+const boardExtensionSha256 = 'e7e6aae310e4742a48efae815997c2fc3395e29084a47e1d92eb0b657afe6a20'
 
 const assertFileExists = async (file: string): Promise<void> => {
   try {
@@ -41,10 +31,7 @@ const readJson = async <T>(file: string): Promise<T> => {
   return JSON.parse(content) as T
 }
 
-const assertChatExtensionEntry = (
-  entries: readonly Record<string, unknown>[],
-  file: string,
-): Record<string, unknown> => {
+const assertChatExtensionEntry = (entries: readonly Record<string, unknown>[], file: string): Record<string, unknown> => {
   const entry = entries.find((entry) => entry.id === extensionId)
   if (!entry) {
     throw new Error(`Expected ${file} to include ${extensionId}`)
@@ -57,49 +44,27 @@ const assertStaticChatExtension = async (commitHash: string): Promise<void> => {
   const extensionDir = path.join(commitDir, 'extensions', extensionId)
   const extensionJsonPath = path.join(extensionDir, 'extension.json')
   const extensionsJsonPath = path.join(commitDir, 'config', 'extensions.json')
-  const webExtensionsJsonPath = path.join(
-    commitDir,
-    'config',
-    'webExtensions.json',
-  )
+  const webExtensionsJsonPath = path.join(commitDir, 'config', 'webExtensions.json')
 
   await assertFileExists(extensionJsonPath)
 
-  const extensionJson =
-    await readJson<Record<string, unknown>>(extensionJsonPath)
+  const extensionJson = await readJson<Record<string, unknown>>(extensionJsonPath)
   if (typeof extensionJson.browser !== 'string' || !extensionJson.browser) {
     throw new Error(`Expected ${extensionJsonPath} to define a browser entry`)
   }
   await assertFileExists(path.join(extensionDir, extensionJson.browser))
 
-  const extensionsJson =
-    await readJson<readonly Record<string, unknown>[]>(extensionsJsonPath)
-  const extensionEntry = assertChatExtensionEntry(
-    extensionsJson,
-    extensionsJsonPath,
-  )
+  const extensionsJson = await readJson<readonly Record<string, unknown>[]>(extensionsJsonPath)
+  const extensionEntry = assertChatExtensionEntry(extensionsJson, extensionsJsonPath)
   const expectedPathSuffix = `/${commitHash}/extensions/${extensionId}`
-  if (
-    typeof extensionEntry.path !== 'string' ||
-    !extensionEntry.path.endsWith(expectedPathSuffix)
-  ) {
-    throw new Error(
-      `Expected ${extensionsJsonPath} path for ${extensionId} to end with ${expectedPathSuffix}, got ${extensionEntry.path}`,
-    )
+  if (typeof extensionEntry.path !== 'string' || !extensionEntry.path.endsWith(expectedPathSuffix)) {
+    throw new Error(`Expected ${extensionsJsonPath} path for ${extensionId} to end with ${expectedPathSuffix}, got ${extensionEntry.path}`)
   }
 
-  const webExtensionsJson = await readJson<readonly Record<string, unknown>[]>(
-    webExtensionsJsonPath,
-  )
+  const webExtensionsJson = await readJson<readonly Record<string, unknown>[]>(webExtensionsJsonPath)
   assertChatExtensionEntry(webExtensionsJson, webExtensionsJsonPath)
 
-  const workerPath = path.join(
-    commitDir,
-    'packages',
-    'extension-management-worker',
-    'dist',
-    'extensionManagementWorkerMain.js',
-  )
+  const workerPath = path.join(commitDir, 'packages', 'extension-management-worker', 'dist', 'extensionManagementWorkerMain.js')
   const worker = await readFile(workerPath, 'utf8')
   const requiredRuntimeContext = [
     `return typeof assetDir !== 'string' || assetDir.length === 0;`,
@@ -108,9 +73,7 @@ const assertStaticChatExtension = async (commitHash: string): Promise<void> => {
     `platform: Web`,
   ]
   if (requiredRuntimeContext.some((snippet) => !worker.includes(snippet))) {
-    throw new Error(
-      `Expected ${workerPath} to include static web runtime context resolution`,
-    )
+    throw new Error(`Expected ${workerPath} to include static web runtime context resolution`)
   }
 }
 
@@ -129,17 +92,10 @@ const exportChatAndBoard = async (): Promise<{ commitHash: string }> => {
       throw new Error(`Board extension download failed: ${response.status}`)
     }
     const archive = Buffer.from(await response.arrayBuffer())
-    if (
-      createHash('sha256').update(archive).digest('hex') !==
-      boardExtensionSha256
-    ) {
+    if (createHash('sha256').update(archive).digest('hex') !== boardExtensionSha256) {
       throw new Error('Board extension archive SHA-256 mismatch')
     }
-    await pipeline(
-      Readable.from(archive),
-      createBrotliDecompress(),
-      tar.extract(boardExtensionPath),
-    )
+    await pipeline(Readable.from(archive), createBrotliDecompress(), tar.extract(boardExtensionPath))
     return await exportStatic({
       extensionPath: 'packages/extension',
       page: 'chat',
@@ -153,16 +109,11 @@ const exportChatAndBoard = async (): Promise<{ commitHash: string }> => {
 }
 const { commitHash } = await exportChatAndBoard()
 
-await cp(
-  path.join(root, 'dist2'),
-  path.join(root, 'dist', commitHash, 'extensions', extensionId),
-  { recursive: true, force: true },
-)
+await cp(path.join(root, 'dist2'), path.join(root, 'dist', commitHash, 'extensions', extensionId), { recursive: true, force: true })
 
 const html = await readFile(path.join(root, 'dist', 'index.html'), 'utf8')
 // Select the board before view activation; the host otherwise restores Explorer.
-const configPattern =
-  /(<script id="Config" type="application\/json">)([\s\S]*?)(<\/script>)/
+const configPattern = /(<script id="Config" type="application\/json">)([\s\S]*?)(<\/script>)/
 const configMatch = configPattern.exec(html)
 if (!configMatch) {
   throw new Error('Expected static HTML to contain the runtime Config script')
@@ -170,11 +121,7 @@ if (!configMatch) {
 const config = JSON.parse(configMatch[2])
 if (
   !Array.isArray(config.preloadWorkers) ||
-  config.preloadWorkers.some((worker: string) =>
-    ['editorWorker', 'fileSystemWorker', 'syntaxHighlightingWorker'].includes(
-      worker,
-    ),
-  )
+  config.preloadWorkers.some((worker: string) => ['editorWorker', 'fileSystemWorker', 'syntaxHighlightingWorker'].includes(worker))
 ) {
   throw new Error('Expected the application page preload configuration')
 }
@@ -185,8 +132,7 @@ config.initialLayout = {
 }
 const boardHtml = html.replace(
   configPattern,
-  (_, start: string, _content: string, end: string) =>
-    `${start}\n${JSON.stringify(config, null, 2)}\n${end}`,
+  (_, start: string, _content: string, end: string) => `${start}\n${JSON.stringify(config, null, 2)}\n${end}`,
 )
 for (const route of ['boards', 'board']) {
   const boardPath = path.join(root, 'dist', route)

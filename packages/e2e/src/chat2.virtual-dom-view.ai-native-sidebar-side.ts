@@ -3,15 +3,7 @@ import { openChatTask, runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.ai-native-sidebar-side'
 
-export const test: Test = async ({
-  Command,
-  ComponentState,
-  expect,
-  KeyBoard,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, ComponentState, expect, KeyBoard, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.aiNativeTheme': 'default',
@@ -34,15 +26,9 @@ export const test: Test = async ({
       await Command.execute(`Layout.moveSideBar${side}`)
       await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
       await expect(chat).toBeVisible()
-      await expect(chat).toHaveCSS(
-        'flex-direction',
-        side === 'Right' ? 'row-reverse' : 'row',
-      )
+      await expect(chat).toHaveCSS('flex-direction', side === 'Right' ? 'row-reverse' : 'row')
       await expect(sessions).toBeVisible()
-      await expect(activityBarLayout).toHaveCSS(
-        'background-color',
-        'rgb(245, 245, 245)',
-      )
+      await expect(activityBarLayout).toHaveCSS('background-color', 'rgb(245, 245, 245)')
       await expect(sessions).toHaveCSS('background-color', 'rgb(250, 250, 250)')
       const sash = Locator('.ChatSessionsSash')
       await expect(sash).toHaveAttribute('role', 'separator')
@@ -94,9 +80,7 @@ export const test: Test = async ({
       const message = `Long conversation ${side} `.repeat(100)
       // This scenario tests layout preservation, so initialize the long draft
       // through the worker state instead of racing native typing with rerenders.
-      const state = await ComponentState.getState<Record<string, unknown>>(
-        component.uid,
-      )
+      const state = await ComponentState.getState<Record<string, unknown>>(component.uid)
       await ComponentState.setState(component.uid, { ...state, draft: message })
       await expect(composer).toHaveValue(message)
 
@@ -191,16 +175,11 @@ export const test: Test = async ({
       await expect(chat).toHaveCount(0)
       // A second entry must retain the same side after restoring the IDE.
       await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
-      await expect(chat).toHaveCSS(
-        'flex-direction',
-        side === 'Right' ? 'row-reverse' : 'row',
-      )
-      await expect(activityBarLayout).toHaveCSS(
-        'background-color',
-        'rgb(245, 245, 245)',
-      )
+      await expect(chat).toHaveCSS('flex-direction', side === 'Right' ? 'row-reverse' : 'row')
+      await expect(activityBarLayout).toHaveCSS('background-color', 'rgb(245, 245, 245)')
       await expect(sessions).toHaveCSS('background-color', 'rgb(250, 250, 250)')
       await Command.executeExtensionCommand('chat2.toggleAiNativeLayout')
+      await expect(chat).toHaveCount(0)
     }
   } finally {
     await Command.execute('PointerCapture.unmock')

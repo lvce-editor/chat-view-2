@@ -17,16 +17,10 @@ void test('generates a real UI browser evaluation', () => {
   })
 
   strictEqual(source.includes(serializedWorkspace), true)
-  strictEqual(
-    source.includes('Workspace.setPath(configuration.workspace)'),
-    true,
-  )
+  strictEqual(source.includes('Workspace.setPath(configuration.workspace)'), true)
   strictEqual(source.includes("'chat2.toggleAiNativeLayout'"), true)
   strictEqual(source.includes("KeyBoard.press('Enter')"), true)
   strictEqual(source.includes("'chat2.responseMethod': 'websocket'"), true)
-  strictEqual(
-    source.includes('Create \\"index.html\\".\\nThen verify it.'),
-    true,
-  )
+  strictEqual(source.includes('Create \\"index.html\\".\\nThen verify it.'), true)
   strictEqual(source.includes('Locator'), true)
 })

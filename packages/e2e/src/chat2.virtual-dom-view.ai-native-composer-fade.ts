@@ -3,13 +3,7 @@ import { runChatAction } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.ai-native-composer-fade'
 
-export const test: Test = async ({
-  Command,
-  expect,
-  Locator,
-  Main,
-  Settings,
-}) => {
+export const test: Test = async ({ Command, expect, Locator, Main, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.aiNativeTheme': 'claude',
@@ -32,7 +26,5 @@ export const test: Test = async ({
   await expect(changes).toContainText('Edited 5 files')
   await expect(composer).toBeVisible()
   await composer.type('Keep the composer interactive beneath the message fade')
-  await expect(composer).toHaveValue(
-    'Keep the composer interactive beneath the message fade',
-  )
+  await expect(composer).toHaveValue('Keep the composer interactive beneath the message fade')
 }

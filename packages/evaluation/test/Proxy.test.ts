@@ -1,11 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import { deepStrictEqual, rejects, strictEqual } from 'node:assert'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, test } from 'node:test'
@@ -18,11 +14,7 @@ const missingScenarioRecording = /Replay recording missing.*test-scenario/u
 const missingCredentialRecording = /Replay recording missing.*replay-only/u
 
 afterEach(async () => {
-  await Promise.all(
-    temporaryDirectories.map((path) =>
-      rm(path, { force: true, recursive: true }),
-    ),
-  )
+  await Promise.all(temporaryDirectories.map((path) => rm(path, { force: true, recursive: true })))
   temporaryDirectories.length = 0
 })
 
@@ -36,10 +28,7 @@ void test('records and replays response and tool data', async () => {
     'data: {"type":"response.completed","response":{"id":"response-1"}}',
     '',
   ].join('\n')
-  const handleUpstreamRequest = async (
-    request: IncomingMessage,
-    response: ServerResponse,
-  ): Promise<void> => {
+  const handleUpstreamRequest = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const chunks: Buffer[] = []
     for await (const chunk of request) {
       chunks.push(Buffer.from(chunk))
@@ -90,14 +79,8 @@ void test('records and replays response and tool data', async () => {
   const modelsResponse = await fetch(`${proxy.origin}/v1/models`, {
     headers: { Origin: 'https://editor.test' },
   })
-  strictEqual(
-    modelsResponse.headers.get('access-control-allow-origin'),
-    'https://editor.test',
-  )
-  strictEqual(
-    modelsResponse.headers.get('access-control-allow-credentials'),
-    'true',
-  )
+  strictEqual(modelsResponse.headers.get('access-control-allow-origin'), 'https://editor.test')
+  strictEqual(modelsResponse.headers.get('access-control-allow-credentials'), 'true')
 
   const firstResponse = await send()
   strictEqual(await firstResponse.text(), responseBody)
@@ -109,9 +92,7 @@ void test('records and replays response and tool data', async () => {
     model: 'test-model',
   })
 
-  const transcript = JSON.parse(
-    await readFile(transcriptPath, 'utf8'),
-  ) as EvaluationTranscript
+  const transcript = JSON.parse(await readFile(transcriptPath, 'utf8')) as EvaluationTranscript
   strictEqual(transcript.exchanges.length, 2)
   strictEqual(transcript.exchanges[0].source, 'upstream')
   strictEqual(transcript.exchanges[1].source, 'cache')
@@ -122,9 +103,7 @@ void test('records and replays response and tool data', async () => {
       name: 'read_file',
     },
   ])
-  deepStrictEqual(transcript.exchanges[0].toolResults, [
-    { callId: 'previous-call', output: 'file contents' },
-  ])
+  deepStrictEqual(transcript.exchanges[0].toolResults, [{ callId: 'previous-call', output: 'file contents' }])
 
   await proxy.close()
   const closed = Promise.withResolvers<void>()
@@ -239,11 +218,8 @@ void test('replay mode forbids upstream requests even with a valid credential co
 })
 
 void test('replays recorded events over the production WebSocket protocol', async () => {
-  const { createCacheKey, writeCachedResponse } =
-    await import('../src/Cache.ts')
-  const temporaryDirectory = await mkdtemp(
-    join(tmpdir(), 'chat-replay-socket-'),
-  )
+  const { createCacheKey, writeCachedResponse } = await import('../src/Cache.ts')
+  const temporaryDirectory = await mkdtemp(join(tmpdir(), 'chat-replay-socket-'))
   temporaryDirectories.push(temporaryDirectory)
   const body = {
     input: [{ content: 'Hello', role: 'user' }],
@@ -256,17 +232,11 @@ void test('replays recorded events over the production WebSocket protocol', asyn
     { response: { id: 'resp-recorded' }, type: 'response.completed' },
   ]
   const cacheDirectory = join(temporaryDirectory, 'cache')
-  await writeCachedResponse(
-    cacheDirectory,
-    createCacheKey({ body, method: 'POST', path: '/v1/responses' }),
-    {
-      body: events
-        .map((event) => `data: ${JSON.stringify(event)}\n\n`)
-        .join(''),
-      headers: { 'content-type': 'text/event-stream' },
-      status: 200,
-    },
-  )
+  await writeCachedResponse(cacheDirectory, createCacheKey({ body, method: 'POST', path: '/v1/responses' }), {
+    body: events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(''),
+    headers: { 'content-type': 'text/event-stream' },
+    status: 200,
+  })
   const proxy = await startEvaluationProxy({
     cacheDirectory,
     model: 'test-model',
@@ -275,10 +245,7 @@ void test('replays recorded events over the production WebSocket protocol', asyn
     upstreamBaseUrl: 'http://127.0.0.1:1/v1',
   })
   try {
-    const socket = new WebSocket(
-      `${proxy.origin.replace('http:', 'ws:')}/api/v1/responses`,
-      ['lvce.responses.v1', 'test-token'],
-    )
+    const socket = new WebSocket(`${proxy.origin.replace('http:', 'ws:')}/api/v1/responses`, ['lvce.responses.v1', 'test-token'])
     const received: unknown[] = []
     await new Promise<void>((resolve, reject) => {
       socket.onopen = (): void =>
@@ -387,13 +354,10 @@ void test('records portable workspace URIs upstream and replays them in another 
   })
   await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve))
   const address = upstream.address()
-  if (!address || typeof address === 'string')
-    throw new Error('Expected upstream port')
+  if (!address || typeof address === 'string') throw new Error('Expected upstream port')
   const proxies: Awaited<ReturnType<typeof startEvaluationProxy>>[] = []
   try {
-    const workspaces = ['workspace-one', 'workspace-two'].map(
-      (name) => pathToFileURL(join(directory, name)).href,
-    )
+    const workspaces = ['workspace-one', 'workspace-two'].map((name) => pathToFileURL(join(directory, name)).href)
     for (const [index, workspaceUri] of workspaces.entries()) {
       const proxy = await startEvaluationProxy({
         apiKey: 'test-key',
@@ -416,9 +380,7 @@ void test('records portable workspace URIs upstream and replays them in another 
         text: input,
       })
     }
-    deepStrictEqual(inputs, [
-      'memfs:///recorded-workspace/src/a.ts\ncwd: /recorded-workspace',
-    ])
+    deepStrictEqual(inputs, ['memfs:///recorded-workspace/src/a.ts\ncwd: /recorded-workspace'])
   } finally {
     await Promise.all(proxies.map((proxy) => proxy.close()))
     await new Promise<void>((resolve) => upstream.close(() => resolve()))

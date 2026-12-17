@@ -1,14 +1,8 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, @typescript-eslint/prefer-readonly-parameter-types */
-import type {
-  ChatApi,
-  ChatModel,
-  ChatRunOptions,
-  ChatTask,
-} from '../ChatApi/ChatApi.ts'
+import type { ChatApi, ChatModel, ChatRunOptions, ChatTask } from '../ChatApi/ChatApi.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 
-export const mockResponse =
-  'I inspected the relevant files, made the scoped change, and verified the result.'
+export const mockResponse = 'I inspected the relevant files, made the scoped change, and verified the result.'
 
 const models: readonly ChatModel[] = [
   {
@@ -83,18 +77,11 @@ const taskTitles = [
   'Triage open PRs',
 ] as const
 
-const createTask = (
-  id: string,
-  title: string,
-  modelId = models[0].id,
-): ChatTask => {
+const createTask = (id: string, title: string, modelId = models[0].id): ChatTask => {
   const timestamp = new Date().toISOString()
   return {
     createdAt: timestamp,
-    events: [
-      createEvent({ text: title, type: 'user-message' }),
-      createEvent({ text: mockResponse, type: 'assistant-message' }),
-    ],
+    events: [createEvent({ text: title, type: 'user-message' }), createEvent({ text: mockResponse, type: 'assistant-message' })],
     id,
     modelId,
     status: 'completed',
@@ -126,27 +113,19 @@ const wait = async (delayMs: number, signal?: AbortSignal): Promise<void> => {
   await promise
 }
 
-const emit = async (
-  task: ChatTask,
-  options?: ChatRunOptions,
-): Promise<ChatTask> => {
+const emit = async (task: ChatTask, options?: ChatRunOptions): Promise<ChatTask> => {
   await options?.onUpdate?.(task)
   return task
 }
 
 export const createMockChatApi = (delayMs = 0): ChatApi => {
-  let tasks = taskTitles.map((title, index) =>
-    createTask(`mock-task-${index + 1}`, title),
-  )
+  let tasks = taskTitles.map((title, index) => createTask(`mock-task-${index + 1}`, title))
   const archivedTaskIds = new Set<string>()
   const failedOpenRouterTaskIds = new Set<string>()
   let nextTaskId = tasks.length + 1
   const steering = new Map<string, string[]>()
 
-  const run = async (
-    initialTask: ChatTask,
-    options?: ChatRunOptions,
-  ): Promise<ChatTask> => {
+  const run = async (initialTask: ChatTask, options?: ChatRunOptions): Promise<ChatTask> => {
     let task = await emit(setStatus(initialTask, 'running'), options)
     const activity = createEvent({
       detail: 'search_workspace',
@@ -169,27 +148,15 @@ export const createMockChatApi = (delayMs = 0): ChatApi => {
       const mockOpenRouterError = mockOpenRouterErrors.get(task.modelId)
       if (mockOpenRouterError && !failedOpenRouterTaskIds.has(task.id)) {
         failedOpenRouterTaskIds.add(task.id)
-        task = appendEvent(
-          task,
-          createEvent({ message: mockOpenRouterError, type: 'error' }),
-        )
+        task = appendEvent(task, createEvent({ message: mockOpenRouterError, type: 'error' }))
         task = setStatus(task, 'failed')
-        tasks = [task, ...tasks.filter((item) => item.id !== task.id)].slice(
-          0,
-          20,
-        )
-        return emit(task, options)
+        tasks = [task, ...tasks.filter((item) => item.id !== task.id)].slice(0, 20)
+        return await emit(task, options)
       }
       const updates = steering.get(task.id) || []
       steering.delete(task.id)
-      const response =
-        updates.length > 0
-          ? `${mockResponse}\n\nApplied steering: ${updates.join(' ')}`
-          : mockResponse
-      task = appendEvent(
-        task,
-        createEvent({ text: response, type: 'assistant-message' }),
-      )
+      const response = updates.length > 0 ? `${mockResponse}\n\nApplied steering: ${updates.join(' ')}` : mockResponse
+      task = appendEvent(task, createEvent({ text: response, type: 'assistant-message' }))
       task = appendEvent(
         task,
         createEvent({
@@ -231,10 +198,7 @@ export const createMockChatApi = (delayMs = 0): ChatApi => {
       )
       task = setStatus(task, 'completed')
     } catch {
-      task = appendEvent(
-        task,
-        createEvent({ text: 'Stopped.', type: 'assistant-message' }),
-      )
+      task = appendEvent(task, createEvent({ text: 'Stopped.', type: 'assistant-message' }))
       task = setStatus(task, 'completed')
     }
     tasks = [task, ...tasks.filter((item) => item.id !== task.id)].slice(0, 20)
@@ -246,11 +210,7 @@ export const createMockChatApi = (delayMs = 0): ChatApi => {
       archivedTaskIds.add(id)
     },
     async createTask(message, modelId, options) {
-      const task = createTask(
-        `mock-task-${nextTaskId++}`,
-        getTitle(message),
-        modelId,
-      )
+      const task = createTask(`mock-task-${nextTaskId++}`, getTitle(message), modelId)
       const initial: ChatTask = {
         ...task,
         events: [
@@ -273,9 +233,7 @@ export const createMockChatApi = (delayMs = 0): ChatApi => {
       return models
     },
     async listTasks(limit) {
-      return tasks
-        .filter((task) => !archivedTaskIds.has(task.id))
-        .slice(0, Math.max(0, limit))
+      return tasks.filter((task) => !archivedTaskIds.has(task.id)).slice(0, Math.max(0, limit))
     },
     async renameTask(id, title) {
       const index = tasks.findIndex((task) => task.id === id)
@@ -293,14 +251,9 @@ export const createMockChatApi = (delayMs = 0): ChatApi => {
       return renamed
     },
     async revertTask(task) {
-      const changedFileCount =
-        task.events.findLast((event) => event.type === 'changes')?.files
-          .length || 0
+      const changedFileCount = task.events.findLast((event) => event.type === 'changes')?.files.length || 0
       const updated = appendEvent(
-        appendEvent(
-          task,
-          createEvent({ checksPassed: 0, files: [], type: 'changes' }),
-        ),
+        appendEvent(task, createEvent({ checksPassed: 0, files: [], type: 'changes' })),
         createEvent({
           text: `Reverted ${changedFileCount} changed ${changedFileCount === 1 ? 'file' : 'files'}.`,
           type: 'assistant-message',

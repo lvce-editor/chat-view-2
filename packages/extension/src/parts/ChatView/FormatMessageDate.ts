@@ -14,10 +14,7 @@ const formatDuration = (seconds: number): string => {
   return `${value} ${unit}${value === 1 ? '' : 's'}`
 }
 
-export const formatMessageDate = (
-  timestamp: string,
-  now = Date.now(),
-): string => {
+export const formatMessageDate = (timestamp: string, now = Date.now()): string => {
   const date = new Date(timestamp)
   const time = date.getTime()
   if (Number.isNaN(time)) {
@@ -32,7 +29,5 @@ export const formatMessageDate = (
 }
 
 export const formatWorkDuration = (seconds: number): string => {
-  return formatDuration(
-    Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0,
-  )
+  return formatDuration(Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0)
 }

@@ -1,9 +1,6 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type, regex/hoist-regex */
 import { expect, jest, test } from '@jest/globals'
-import {
-  createAgentToolHost,
-  type AgentFileSystem,
-} from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
+import { createAgentToolHost, type AgentFileSystem } from '@lvce-editor/chat-tool-worker/parts/AgentToolHost/AgentToolHost.ts'
 
 const workspace = 'remote-ssh://user@example.com:2222/home/project%20files/'
 const uri = `${workspace}src/hello%20world.txt`
@@ -52,22 +49,21 @@ test('reads remote text with line numbers and preserves encoded paths', async ()
   })
 })
 
-test.each([
-  'remote-ssh://other@example.com:2222/home/project%20files/src/file.txt',
-  `${workspace}../outside.txt`,
-  `${workspace}.git/config`,
-])('rejects remote URI outside workspace confinement: %s', async (target) => {
-  await expect(
-    createHost().execute({
-      arguments: JSON.stringify({ uri: target }),
-      callId: 'read-1',
-      name: 'read_file',
-    }),
-  ).resolves.toEqual({
-    content: expect.stringContaining('URI must stay inside the workspace'),
-    isError: true,
-  })
-})
+test.each(['remote-ssh://other@example.com:2222/home/project%20files/src/file.txt', `${workspace}../outside.txt`, `${workspace}.git/config`])(
+  'rejects remote URI outside workspace confinement: %s',
+  async (target) => {
+    await expect(
+      createHost().execute({
+        arguments: JSON.stringify({ uri: target }),
+        callId: 'read-1',
+        name: 'read_file',
+      }),
+    ).resolves.toEqual({
+      content: expect.stringContaining('URI must stay inside the workspace'),
+      isError: true,
+    })
+  },
+)
 
 test('searches remote directories and returns matching lines', async () => {
   await expect(
