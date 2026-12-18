@@ -45,7 +45,7 @@ jobs:
         with:
           name: stress-headless-macos
           path: stress-logs/*.log
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   exported-macos:
     runs-on: macos-15
@@ -89,7 +89,7 @@ jobs:
         with:
           name: stress-exported-macos
           path: stress-logs/*.log
-          if-no-files-found: ignore
+          if-no-files-found: error
 
   desktop-recorded:
     runs-on: ubuntu-24.04
@@ -124,4 +124,4 @@ jobs:
         with:
           name: stress-desktop
           path: stress-logs/*.log
-          if-no-files-found: ignore
+          if-no-files-found: error
