@@ -260,6 +260,11 @@
 .ChatComposerArea {
   position: relative;
   flex: 0 0 auto;
+  box-sizing: border-box;
+  width: 100%;
+  /* 680px composer column plus its 16px gutters, so popups inset by 16px line up with the composer. */
+  max-width: 712px;
+  margin-inline: auto;
 }
 
 .ChatComposer {
@@ -1405,6 +1410,7 @@
 .ChatComposerAreaAiNative {
   box-sizing: border-box;
   width: min(100%, 780px);
+  max-width: none;
   margin-inline: auto;
 }
 
