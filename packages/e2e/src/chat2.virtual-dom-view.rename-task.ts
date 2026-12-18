@@ -3,7 +3,7 @@ import { openChatTask, runChatViewCommand } from './_ChatCommands.ts'
 
 export const name = 'chat2.virtual-dom-view.rename-task'
 
-export const test: Test = async ({ Command, ContextMenu, expect, KeyBoard, Locator, Main, QuickPick, Settings }) => {
+export const test: Test = async ({ Command, ContextMenu, expect, Locator, Main, QuickPick, Settings }) => {
   await Main.closeAllEditors()
   await Settings.update({
     'chat2.aiNativeTheme': 'default',
@@ -26,7 +26,7 @@ export const test: Test = async ({ Command, ContextMenu, expect, KeyBoard, Locat
   await expect(input).toHaveValue('Add worker memory usage')
   await QuickPick.setValue('Memory usage notes')
   await expect(input).toHaveValue('Memory usage notes')
-  await KeyBoard.press('Enter')
+  await QuickPick.selectCurrentIndex()
   await expect(title).toHaveText('Memory usage notes')
   await expect(firstTask).toHaveText('Memory usage notes')
 

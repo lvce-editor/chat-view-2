@@ -151,8 +151,11 @@ export const test = async ({ electronApp, expect, page }: Context): Promise<void
     await expect(page).toHaveTitle(new RegExp(basename(workspace), 'u'))
     await openFile('src/add.js')
     await toggleLayout()
+    // Wait for the layout switch and composer focus before sending zoom keys, or the keybinding layer may miss them.
+    await page.locator('.Workbench.AiNativeLayout').waitFor()
     const zoomComposer = page.locator('textarea[name="composer"]')
     await zoomComposer.focus()
+    await expect(zoomComposer).toBeFocused()
     const initialZoom = await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor())
     assert.equal(typeof initialZoom, 'number')
     await page.keyboard.press(`${modifier}+Shift+Equal`)
@@ -161,6 +164,7 @@ export const test = async ({ electronApp, expect, page }: Context): Promise<void
       .toBeGreaterThan(initialZoom)
     await expect(zoomComposer).toHaveValue('')
     const zoomedIn = await electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor())
+    await expect(zoomComposer).toBeFocused()
     await page.keyboard.press(`${modifier}+Minus`)
     await expect
       .poll(() => electronApp.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.getZoomFactor()))
