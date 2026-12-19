@@ -16,6 +16,7 @@ import {
   submitActiveChatViewInstance,
 } from '../src/parts/ChatView/CreateInstance.ts'
 import { createMockChatApi, mockResponse } from '../src/parts/MockChatApi/MockChatApi.ts'
+import { sessionLockName } from '../src/parts/SessionLock/SessionLock.ts'
 import { taskStoreChannelName } from '../src/parts/TaskStore/TaskStore.ts'
 
 const getText = (dom: readonly VirtualDomNode[]): string => {
@@ -3326,5 +3327,139 @@ test('new chat command remembers the last composer after focus moves away', asyn
   } finally {
     first.dispose?.()
     second.dispose?.()
+  }
+})
+
+const heldSessionLockNames = async (): Promise<readonly (string | undefined)[]> => {
+  const { held = [] } = await navigator.locks.query()
+  return held.map((lock: Readonly<LockInfo>) => lock.name)
+}
+
+// Holds the session's Web Lock outside the view, as another window would.
+const openSessionInAnotherWindow = async () => {
+  const granted = Promise.withResolvers<void>()
+  const close = Promise.withResolvers<void>()
+  const stolen = Promise.withResolvers<boolean>()
+  const hold = async (): Promise<void> => {
+    try {
+      await navigator.locks.request(sessionLockName('mock-task-1'), { steal: true }, async () => {
+        granted.resolve()
+        await close.promise
+      })
+      stolen.resolve(false)
+    } catch {
+      stolen.resolve(true)
+    }
+  }
+  void hold()
+  await granted.promise
+  return { close: close.resolve, stolen: stolen.promise }
+}
+
+const createSessionInstance = async () => {
+  const api = createMockChatApi()
+  const sendMessage = jest.spyOn(api, 'sendMessage')
+  const requestRerender = jest.fn(async () => {})
+  const instance = await createInstance({ ...createViewContext({ selectedTaskId: 'mock-task-1' }), requestRerender }, api)
+  instance.render()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  return { instance, requestRerender, sendMessage }
+}
+
+const sessionOpenElsewhereText = 'This session is still open somewhere else.'
+
+test('a session open in another window replaces the composer with a notice and blocks sending', async () => {
+  const otherWindow = await openSessionInAnotherWindow()
+  try {
+    const { instance, requestRerender, sendMessage } = await createSessionInstance()
+
+    expect(requestRerender).toHaveBeenCalled()
+    expect(instance.getState().sessionOpenElsewhere).toBe(true)
+    const dom = instance.render()
+    expect(getText(dom)).toContain(sessionOpenElsewhereText)
+    expect(getNodesByClass(dom, 'ChatSessionOpenElsewhere')).toHaveLength(1)
+    expect(dom.find((node) => node.name === 'open-session-here')?.type).toBe(VirtualDomElements.Button)
+    expect(getNodesByClass(dom, 'ChatComposer')).toHaveLength(0)
+
+    await dispatch(instance, { name: 'composer', type: 'input', value: 'Send from here' })
+    await instance.submit()
+    expect(sendMessage).not.toHaveBeenCalled()
+    instance.dispose?.()
+  } finally {
+    otherWindow.close()
+  }
+})
+
+test('open here anyway takes the session from the other window and restores the composer', async () => {
+  const otherWindow = await openSessionInAnotherWindow()
+  try {
+    const { instance } = await createSessionInstance()
+    const focusRequest = instance.getContext()['chat2.focusComposerRequest']
+
+    await dispatch(instance, { name: 'open-session-here', type: 'click' })
+
+    await expect(otherWindow.stolen).resolves.toBe(true)
+    expect(instance.getState().sessionOpenElsewhere).toBe(false)
+    expect(instance.getContext()['chat2.focusComposerRequest']).toBe(!focusRequest)
+    const dom = instance.render()
+    expect(getText(dom)).not.toContain(sessionOpenElsewhereText)
+    expect(getNodesByClass(dom, 'ChatComposer')).toHaveLength(1)
+    expect(await heldSessionLockNames()).toContain(sessionLockName('mock-task-1'))
+    instance.dispose?.()
+  } finally {
+    otherWindow.close()
+  }
+})
+
+test('a session taken over by another window shows the notice in the previous window', async () => {
+  const { instance, requestRerender } = await createSessionInstance()
+  expect(instance.getState().sessionOpenElsewhere).toBe(false)
+  expect(getNodesByClass(instance.render(), 'ChatComposer')).toHaveLength(1)
+  requestRerender.mockClear()
+
+  const otherWindow = await openSessionInAnotherWindow()
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(requestRerender).toHaveBeenCalledTimes(1)
+    expect(getText(instance.render())).toContain(sessionOpenElsewhereText)
+    instance.dispose?.()
+  } finally {
+    otherWindow.close()
+  }
+})
+
+test('a single window keeps the composer and releases sessions it no longer shows', async () => {
+  const { instance } = await createSessionInstance()
+  expect(getText(instance.render())).not.toContain(sessionOpenElsewhereText)
+  expect(await heldSessionLockNames()).toContain(sessionLockName('mock-task-1'))
+
+  await dispatch(instance, { name: 'task:mock-task-2', type: 'click' })
+  instance.render()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(getText(instance.render())).not.toContain(sessionOpenElsewhereText)
+  const held = await heldSessionLockNames()
+  expect(held).toContain(sessionLockName('mock-task-2'))
+  expect(held).not.toContain(sessionLockName('mock-task-1'))
+
+  instance.dispose?.()
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  expect(await heldSessionLockNames()).not.toContain(sessionLockName('mock-task-2'))
+})
+
+test('starting a new chat clears the notice for the previous session', async () => {
+  const otherWindow = await openSessionInAnotherWindow()
+  try {
+    const { instance } = await createSessionInstance()
+    expect(instance.getState().sessionOpenElsewhere).toBe(true)
+
+    await instance.newChat()
+    const dom = instance.render()
+
+    expect(instance.getState().sessionOpenElsewhere).toBe(false)
+    expect(getNodesByClass(dom, 'ChatComposer')).toHaveLength(1)
+    instance.dispose?.()
+  } finally {
+    otherWindow.close()
   }
 })

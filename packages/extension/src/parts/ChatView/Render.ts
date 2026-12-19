@@ -979,8 +979,37 @@ const renderStatusPopup = (state: Readonly<ChatViewState>): readonly Dom.Node[] 
   ]
 }
 
+const renderSessionOpenElsewhere = (): Dom.Node => {
+  const children = [
+    Dom.div('ChatSessionOpenElsewhereText', [Dom.textNode(UiStrings.sessionOpenElsewhere)]),
+    Dom.button('open-session-here', UiStrings.openSessionHereAnyway, 'ChatSessionOpenElsewhereButton'),
+  ]
+  return [
+    {
+      childCount: children.length,
+      className: 'ChatSessionOpenElsewhere',
+      role: AriaRoles.Status,
+      type: VirtualDomElements.Div,
+    },
+    ...children.flat(),
+  ]
+}
+
 const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
-  const { composerImages, draft, followUpBehavior, modelPickerOpen, preserveComposerValue = false, selectedModelId, selectedTask } = state
+  const {
+    composerImages,
+    draft,
+    followUpBehavior,
+    modelPickerOpen,
+    preserveComposerValue = false,
+    selectedModelId,
+    selectedTask,
+    sessionOpenElsewhere,
+  } = state
+  if (selectedTask && sessionOpenElsewhere) {
+    // Sending from two windows can interleave the session's messages.
+    return Dom.div('ChatComposerArea', [renderSessionOpenElsewhere()])
+  }
   const running = isRunning(selectedTask)
   const placeholder = running
     ? followUpBehavior === 'steer'
