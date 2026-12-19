@@ -35,6 +35,7 @@ import { createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 import { isSameCustomProviders } from '../CustomProviders/CustomProviders.ts'
 import { createDefaultChatApi, type DefaultChatApiOptions } from '../DefaultChatApi/DefaultChatApi.ts'
 import { getFileHandles, initializeImageTransfer } from '../InitializeImageTransfer/InitializeImageTransfer.ts'
+import { sessionLocks } from '../SessionLock/SessionLock.ts'
 import { readDraft, writeDraft, taskStoreChannelName } from '../TaskStore/TaskStore.ts'
 import { readAiNativeTheme } from './AiNativeTheme.ts'
 import { isChatViewState } from './ChatViewComponentState.ts'
@@ -666,6 +667,41 @@ export const createInstance = async (
   let workingTimer: ReturnType<typeof setInterval> | undefined
   const archivedTaskIds = new Set<string>()
   let scrollToLatestTurn = state.focusMode && Boolean(state.selectedTask)
+  // Identifies this view among the owners of a session lock.
+  const sessionLockOwner = {}
+  let sessionLockTaskId: string | undefined
+
+  const showSessionOpenElsewhere = (id: string): void => {
+    if (disposed || sessionLockTaskId !== id) {
+      return
+    }
+    state.sessionOpenElsewhere = true
+    void context?.requestRerender()
+  }
+
+  // Runs on every render, so every path that changes the selected session is covered.
+  const syncSessionLock = (): void => {
+    const id = state.selectedTask?.id
+    if (id === sessionLockTaskId) {
+      return
+    }
+    if (sessionLockTaskId) {
+      sessionLocks.release(sessionLockTaskId, sessionLockOwner)
+    }
+    sessionLockTaskId = id
+    state.sessionOpenElsewhere = false
+    if (!id) {
+      return
+    }
+    void sessionLocks
+      .acquire(id, sessionLockOwner, () => showSessionOpenElsewhere(id))
+      .then((held) => {
+        if (!held) {
+          showSessionOpenElsewhere(id)
+        }
+      })
+      .catch(() => {})
+  }
 
   const addImageFiles = async (files: readonly File[]): Promise<void> => {
     const imageFiles = files.filter(isImageFile)
@@ -949,6 +985,30 @@ export const createInstance = async (
     await context?.requestRerender()
   }
 
+  const openSessionHere = async (): Promise<void> => {
+    const id = state.selectedTask?.id
+    if (!id || !state.sessionOpenElsewhere) {
+      return
+    }
+    await sessionLocks.takeOver(id, sessionLockOwner, () => showSessionOpenElsewhere(id))
+    if (disposed || sessionLockTaskId !== id) {
+      sessionLocks.release(id, sessionLockOwner)
+      return
+    }
+    state.sessionOpenElsewhere = false
+    focusComposerRequest = !focusComposerRequest
+    // The other window may have changed the session while this one was blocked.
+    // The host serializes view commands, so the refresh must not hold up this
+    // event: its rerender request would wait for the event to finish.
+    void refreshTasks().catch(async (error: unknown) => {
+      if (disposed) {
+        return
+      }
+      state.errorMessage = error instanceof Error ? error.message : 'Unable to refresh chat tasks'
+      await context?.requestRerender()
+    })
+  }
+
   const showStatus = async (): Promise<void> => {
     const popup = {
       modelId: state.selectedModelId,
@@ -985,6 +1045,7 @@ export const createInstance = async (
     )
     if (
       state.loginRequired ||
+      state.sessionOpenElsewhere === true ||
       (!message && attachments.length === 0) ||
       state.composerImages.some((image) => image.status !== 'ready') ||
       !state.selectedModelId
@@ -1205,6 +1266,9 @@ export const createInstance = async (
     dispose(): void {
       disposed = true
       imageCache.dispose()
+      if (sessionLockTaskId) {
+        sessionLocks.release(sessionLockTaskId, sessionLockOwner)
+      }
       taskChangeChannel?.close()
       if (taskRefreshTimeout !== undefined) {
         clearTimeout(taskRefreshTimeout)
@@ -1392,6 +1456,10 @@ export const createInstance = async (
       }
       if (event.name === 'toggle-sessions') {
         state.sessionsVisible = !state.sessionsVisible
+        return
+      }
+      if (event.name === 'open-session-here') {
+        await openSessionHere()
         return
       }
       if (event.name === 'stop') {
@@ -1742,6 +1810,7 @@ export const createInstance = async (
       await openTask(id, true)
     },
     render(): readonly VirtualDomNode[] {
+      syncSessionLock()
       const { selectedTask } = state
       if (selectedTask) {
         const messages = selectedTask.events

@@ -46,6 +46,8 @@ export interface ChatViewState {
   readonly selectedModelId: string
   readonly selectedTask: ChatTask | undefined
   readonly selectedThinkingMode: 'low' | 'medium' | 'high'
+  // The selected session is open in another window, so the composer is replaced by a notice.
+  readonly sessionOpenElsewhere?: boolean
   readonly sessionsListVisible: boolean
   readonly sessionsVisible: boolean
   readonly sessionsWidth?: number
