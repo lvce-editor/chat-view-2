@@ -106,7 +106,7 @@ test('concurrent conversations keep separate tool sessions and original workspac
   expect(first.workspaceUri).toBe('memfs:///first/')
   expect(second.workspaceUri).toBe('memfs:///second/')
   await api.sendMessage(first, 'follow-up')
-  expect(hosts.map((task) => task.workspaceUri)).toEqual(['memfs:///first/', 'memfs:///second/', 'memfs:///first/'])
+  expect(hosts.map((task) => task.workspaceUri)).toStrictEqual(['memfs:///first/', 'memfs:///second/', 'memfs:///first/'])
   expect(hosts[0].id).not.toBe(hosts[1].id)
 })
 
@@ -246,7 +246,7 @@ test('an explicit continuation after interruption starts a fresh response chain 
   expect(resumed.workspaceUri).toBe(task.workspaceUri)
   const request = runStep.mock.calls[0]?.[0]
   expect(request.previousResponseId).toBeUndefined()
-  expect(request.input).toEqual([
+  expect(request.input).toStrictEqual([
     expect.objectContaining({
       content: expect.stringContaining('Original request'),
     }),

@@ -8,18 +8,18 @@ test('transforms typed code and returns the exported main result', async () => {
       const fibonacci: NumberFunction = (value) => value < 2 ? value : fibonacci(value - 1) + fibonacci(value - 2)
       export const main = ({ Workspace }: { Workspace: { uri: string } }) => ({ value: fibonacci(6), uri: Workspace.uri })
     `),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     result: '{"value":8,"uri":"file:///workspace/"}',
     success: true,
   })
 })
 
 test('supports asynchronous main functions and independent module exports', async () => {
-  await expect(executeTypeScript('export const main = async () => await Promise.resolve("first")')).resolves.toEqual({
+  await expect(executeTypeScript('export const main = async () => await Promise.resolve("first")')).resolves.toStrictEqual({
     result: '"first"',
     success: true,
   })
-  await expect(executeTypeScript('export const main = () => "second"')).resolves.toEqual({ result: '"second"', success: true })
+  await expect(executeTypeScript('export const main = () => "second"')).resolves.toStrictEqual({ result: '"second"', success: true })
 })
 
 test('provides reusable in-memory FileSystem and Workspace mocks', async () => {
@@ -30,7 +30,7 @@ test('provides reusable in-memory FileSystem and Workspace mocks', async () => {
         return await FileSystem.readFile(Workspace.uri + 'result.txt')
       }
     `),
-  ).resolves.toEqual({ result: '"saved"', success: true })
+  ).resolves.toStrictEqual({ result: '"saved"', success: true })
 })
 
 test.each([
@@ -48,5 +48,5 @@ test.each([
 
 test('continues executing after a failed request', async () => {
   await expect(executeTypeScript('export const main = () => { throw new Error("boom") }')).resolves.toMatchObject({ success: false })
-  await expect(executeTypeScript('export const main = () => 3')).resolves.toEqual({ result: '3', success: true })
+  await expect(executeTypeScript('export const main = () => 3')).resolves.toStrictEqual({ result: '3', success: true })
 })

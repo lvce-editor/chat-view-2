@@ -55,7 +55,7 @@ test('loads only OpenAI models from the authenticated catalog', async () => {
     fetch: fetchMock,
   })
 
-  await expect(backend.listModels()).resolves.toEqual([
+  await expect(backend.listModels()).resolves.toStrictEqual([
     {
       available: true,
       id: 'gpt-test',
@@ -186,7 +186,7 @@ test('generates a title with the selected model, a single message, and no tools'
   expect(request.instructions).toContain('Return only the title')
   expect(request.instructions).toContain('Preserve its main subject and intent')
   expect(request.instructions).toContain('“image of a cat” as “Cat image”')
-  expect(fetchMock.mock.calls[0]?.[1]?.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer editor-token' }))
+  expect(fetchMock.mock.calls[0]?.[1]?.headers).toStrictEqual(expect.objectContaining({ Authorization: 'Bearer editor-token' }))
 })
 
 test('rejects title response tool calls without running them', async () => {
@@ -245,7 +245,7 @@ test('sends image attachments with their MIME-aware data URLs', async () => {
   const request = JSON.parse(requestBody) as {
     input: readonly { content: readonly Readonly<Record<string, unknown>>[] }[]
   }
-  expect(request.input[0]?.content).toEqual([
+  expect(request.input[0]?.content).toStrictEqual([
     { text: 'What is in this image?', type: 'input_text' },
     { detail: 'auto', image_url: dataUrl, type: 'input_image' },
   ])
@@ -284,7 +284,7 @@ test('enables OpenAI web search by default and omits it when disabled', async ()
     const request = JSON.parse(body) as {
       readonly tools: readonly Readonly<Record<string, unknown>>[]
     }
-    expect(request.tools).toEqual([
+    expect(request.tools).toStrictEqual([
       {
         description: 'Read a file.',
         name: 'read_file',
@@ -336,7 +336,7 @@ test('refreshes and retries once when the backend rejects a stored token', async
     refreshAccessToken,
   })
 
-  await expect(backend.listModels()).resolves.toEqual([
+  await expect(backend.listModels()).resolves.toStrictEqual([
     {
       available: true,
       id: 'gpt-test',
@@ -346,7 +346,7 @@ test('refreshes and retries once when the backend rejects a stored token', async
   ])
   expect(refreshAccessToken).toHaveBeenCalledTimes(1)
   expect(fetchMock).toHaveBeenCalledTimes(2)
-  expect(fetchMock.mock.calls[1]?.[1]?.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer fresh-token' }))
+  expect(fetchMock.mock.calls[1]?.[1]?.headers).toStrictEqual(expect.objectContaining({ Authorization: 'Bearer fresh-token' }))
 })
 
 test('asks the user to log in when the access token is empty', async () => {
@@ -413,8 +413,8 @@ test('uses the Responses WebSocket for streamed text and function calls', async 
   socket.receive({ response: { id: 'response-1' }, type: 'response.completed' })
   const result = await resultPromise
 
-  expect(deltas).toEqual(['Inspecting ', 'now.'])
-  expect(result).toEqual({
+  expect(deltas).toStrictEqual(['Inspecting ', 'now.'])
+  expect(result).toStrictEqual({
     responseId: 'response-1',
     text: 'Inspecting now.',
     toolCalls: [
@@ -427,7 +427,7 @@ test('uses the Responses WebSocket for streamed text and function calls', async 
   })
   expect(fetchMock).not.toHaveBeenCalled()
   expect(createWebSocket).toHaveBeenCalledWith('wss://backend.example.com/api/v1/responses', ['lvce.responses.v1', 'access-token-123'])
-  expect(JSON.parse(socket.sent[0])).toEqual(
+  expect(JSON.parse(socket.sent[0])).toStrictEqual(
     expect.objectContaining({
       input: [
         {
@@ -451,7 +451,7 @@ test('uses the Responses WebSocket for streamed text and function calls', async 
       type: 'response.create',
     }),
   )
-  expect(JSON.parse(socket.sent[0]).tools).toEqual([{ type: 'web_search' }])
+  expect(JSON.parse(socket.sent[0]).tools).toStrictEqual([{ type: 'web_search' }])
   expect(JSON.parse(socket.sent[0])).not.toHaveProperty('stream')
 })
 
@@ -477,7 +477,7 @@ test('omits web search from Responses WebSocket requests when disabled', async (
   })
   await resultPromise
 
-  expect(JSON.parse(socket.sent[0] || '{}').tools).toEqual([])
+  expect(JSON.parse(socket.sent[0] || '{}').tools).toStrictEqual([])
 })
 
 test('explicitly describes registered computer-use access to the agent', async () => {
@@ -510,10 +510,10 @@ test('explicitly describes registered computer-use access to the agent', async (
     throw new TypeError('Expected a JSON request body')
   }
   const request = JSON.parse(body) as Readonly<Record<string, unknown>>
-  expect(request.instructions).toEqual(expect.stringContaining('You have direct access to observe and control the local Linux desktop'))
-  expect(request.instructions).toEqual(expect.stringContaining('start with computer_use_doctor'))
-  expect(request.instructions).toEqual(expect.stringContaining('Do not say that computer use or GUI control is unavailable'))
-  expect(request.instructions).toEqual(expect.stringContaining('relative: true'))
+  expect(request.instructions).toStrictEqual(expect.stringContaining('You have direct access to observe and control the local Linux desktop'))
+  expect(request.instructions).toStrictEqual(expect.stringContaining('start with computer_use_doctor'))
+  expect(request.instructions).toStrictEqual(expect.stringContaining('Do not say that computer use or GUI control is unavailable'))
+  expect(request.instructions).toStrictEqual(expect.stringContaining('relative: true'))
 })
 
 test('falls back to the realtime route when the responses upgrade fails', async () => {
@@ -560,14 +560,14 @@ test('falls back to the realtime route when the responses upgrade fails', async 
     type: 'response.completed',
   })
 
-  await expect(result).resolves.toEqual({
+  await expect(result).resolves.toStrictEqual({
     responseId: 'response-legacy',
     text: 'Legacy response.',
     toolCalls: [],
   })
   expect(createWebSocket).toHaveBeenNthCalledWith(1, 'wss://backend.example.com/api/v1/responses', ['lvce.responses.v1', 'access-token-123'])
   expect(createWebSocket).toHaveBeenNthCalledWith(2, 'wss://backend.example.com/api/v1/realtime', ['lvce.responses.v1', 'access-token-123'])
-  expect(JSON.parse(fallbackSocket.sent[0])).toEqual(
+  expect(JSON.parse(fallbackSocket.sent[0])).toStrictEqual(
     expect.objectContaining({
       model: 'gpt-test',
       type: 'response.create',
@@ -609,8 +609,8 @@ test('uses non-streaming responses unless streaming is explicitly supported', as
     tools: [],
   })
 
-  expect(deltas).toEqual([])
-  expect(result).toEqual({
+  expect(deltas).toStrictEqual([])
+  expect(result).toStrictEqual({
     responseId: 'response-2',
     text: 'Finished without streaming.',
     toolCalls: [
@@ -625,7 +625,7 @@ test('uses non-streaming responses unless streaming is explicitly supported', as
   if (typeof body !== 'string') {
     throw new TypeError('Expected a JSON request body')
   }
-  expect(JSON.parse(body)).toEqual(expect.objectContaining({ stream: false }))
+  expect(JSON.parse(body)).toStrictEqual(expect.objectContaining({ stream: false }))
 })
 
 test('surfaces backend errors without retrying unsafe work', async () => {
@@ -781,7 +781,7 @@ test('lists connected provider models alongside OpenAI models', async () => {
     ),
   })
   const models = await backend.listModels()
-  expect(models.map((model) => model.id)).toEqual(['gpt-test', 'openrouter/vendor/free:free', 'claude/claude-test'])
+  expect(models.map((model) => model.id)).toStrictEqual(['gpt-test', 'openrouter/vendor/free:free', 'claude/claude-test'])
 })
 
 test.each(['openrouter/vendor/free:free', 'claude/claude-test'])(
@@ -845,9 +845,9 @@ test.each(['openrouter/vendor/free:free', 'claude/claude-test'])(
     expect(request.previous_response_id).toBeUndefined()
     expect(request.store).toBe(false)
     expect(request.stream).toBe(false)
-    expect(request.tools).toEqual([])
+    expect(request.tools).toStrictEqual([])
     expect(request.include).toBeUndefined()
-    expect(request.input).toEqual([
+    expect(request.input).toStrictEqual([
       {
         content: [{ text: 'Read the file', type: 'input_text' }],
         role: 'user',
@@ -859,7 +859,7 @@ test.each(['openrouter/vendor/free:free', 'claude/claude-test'])(
         type: 'function_call_output',
       },
     ])
-    expect(fetchMock.mock.calls[1][1]?.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer lvce-token' }))
+    expect(fetchMock.mock.calls[1][1]?.headers).toStrictEqual(expect.objectContaining({ Authorization: 'Bearer lvce-token' }))
   },
 )
 
@@ -929,7 +929,7 @@ test('retries the same Claude step once after a dropped connection', async () =>
     text: 'Recovered',
   })
   expect(fetchMock).toHaveBeenCalledTimes(2)
-  expect(fetchMock.mock.calls[1]).toEqual(fetchMock.mock.calls[0])
+  expect(fetchMock.mock.calls[1]).toStrictEqual(fetchMock.mock.calls[0])
 })
 
 test('reports a coded Claude connection error when the retry also fails', async () => {
@@ -1266,7 +1266,7 @@ test('retries an HTTP response request only after authentication rejection', asy
   ).resolves.toMatchObject({ text: 'done' })
   expect(fetchMock).toHaveBeenCalledTimes(2)
   expect(fetchMock.mock.calls[1][1]?.body).toBe(fetchMock.mock.calls[0][1]?.body)
-  expect(fetchMock.mock.calls[1][1]?.headers).toEqual(expect.objectContaining({ Authorization: 'Bearer fresh' }))
+  expect(fetchMock.mock.calls[1][1]?.headers).toStrictEqual(expect.objectContaining({ Authorization: 'Bearer fresh' }))
 })
 
 test('does not resubmit a cancelled request after refreshing', async () => {
@@ -1519,7 +1519,7 @@ test('loads authoritative allowance without sending a model request', async () =
     baseUrl: 'https://backend.example.com',
     fetch: fetchMock,
   })
-  await expect(backend.getAllowance?.('gpt-test')).resolves.toEqual(allowance)
+  await expect(backend.getAllowance?.('gpt-test')).resolves.toStrictEqual(allowance)
   expect(fetchMock).toHaveBeenCalledTimes(1)
   expect(fetchMock).toHaveBeenCalledWith('https://backend.example.com/api/v1/status', expect.objectContaining({ credentials: 'include' }))
   await expect(backend.getAllowance?.('openrouter/provider/model')).resolves.toBeUndefined()
@@ -1561,7 +1561,7 @@ test('retains provider context usage from HTTP responses', async () => {
     onTextDelta() {},
     tools: [],
   })
-  expect(result.usage).toEqual({ inputTokens: 1200, outputTokens: 50 })
+  expect(result.usage).toStrictEqual({ inputTokens: 1200, outputTokens: 50 })
 })
 
 test('returns generated images from HTTP Responses and requests image generation', async () => {

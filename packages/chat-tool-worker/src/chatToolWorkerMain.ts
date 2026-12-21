@@ -32,8 +32,13 @@ interface SessionOptions {
 const sessions = new Map<string, AgentToolHost>()
 const requests = new Map<string, RequestState>()
 
+const parent: { rpc?: Rpc } = {}
+
 const getParentRpc = (): Rpc => {
-  return parentRpc
+  if (!parent.rpc) {
+    throw new Error('Chat tool worker RPC is not ready')
+  }
+  return parent.rpc
 }
 
 const getSession = (sessionId: string): AgentToolHost => {
@@ -216,4 +221,8 @@ const commandMap = {
   },
 }
 
-const parentRpc = await WebWorkerRpcClient.create({ commandMap })
+const main = async (): Promise<void> => {
+  parent.rpc = await WebWorkerRpcClient.create({ commandMap })
+}
+
+main()

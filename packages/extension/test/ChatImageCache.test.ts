@@ -34,7 +34,7 @@ test('caches image blobs and reuses an object URL until disposal', async () => {
   }
 
   try {
-    await expect(imageCache.resolve(image)).resolves.toEqual({
+    await expect(imageCache.resolve(image)).resolves.toStrictEqual({
       ...image,
       objectUrl: 'blob:chat-image',
     })

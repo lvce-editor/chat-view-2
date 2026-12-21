@@ -23,7 +23,7 @@ test('reads diagnostics through the diagnostics consumer api', async () => {
     { message: 'missing position', uri: 'file:///workspace/a.ts' },
   ])
 
-  await expect(getWorkspaceDiagnosticsWithCommand(executeCommand, ['file:///workspace/a.ts'])).resolves.toEqual([
+  await expect(getWorkspaceDiagnosticsWithCommand(executeCommand, ['file:///workspace/a.ts'])).resolves.toStrictEqual([
     {
       columnIndex: 6,
       message: 'Type error',

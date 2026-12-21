@@ -53,7 +53,7 @@ const createHost = ({
 test('uses the editor backend and authentication by default', async () => {
   const host = createHost()
 
-  await expect(resolveBackendConfiguration(host)).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host)).resolves.toStrictEqual({
     accessToken: 'editor-token',
     accountStorage: true,
     baseUrl: 'https://lvce-editor.dev',
@@ -75,7 +75,7 @@ test('uses editor authentication for an equivalent configured backend URL', asyn
     configuredBackendUrl: 'https://lvce-editor.dev',
   })
 
-  await expect(resolveBackendConfiguration(host)).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host)).resolves.toStrictEqual({
     accessToken: 'editor-token',
     accountStorage: true,
     baseUrl: 'https://lvce-editor.dev',
@@ -103,7 +103,7 @@ test('ignores the legacy streaming preference when selecting the transport', asy
 test('prefers prompt authentication for the editor backend', async () => {
   const host = createHost()
 
-  await expect(resolveBackendConfiguration(host, 'prompt-access-token')).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host, 'prompt-access-token')).resolves.toStrictEqual({
     accessToken: 'prompt-access-token',
     accountStorage: true,
     baseUrl: 'https://lvce-editor.dev',
@@ -120,7 +120,7 @@ test('does not expose editor authentication to a custom backend', async () => {
     configuredBackendUrl: 'https://backend.example.com',
   })
 
-  await expect(resolveBackendConfiguration(host, 'editor-access-token')).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host, 'editor-access-token')).resolves.toStrictEqual({
     accessToken: '',
     baseUrl: 'https://backend.example.com',
     openAiWebSearch: true,
@@ -133,7 +133,7 @@ test('does not expose editor authentication to a custom backend', async () => {
 test('uses the deterministic mock backend when explicitly configured', async () => {
   const host = createHost({ useMockBackend: true })
 
-  await expect(resolveBackendConfiguration(host)).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host)).resolves.toStrictEqual({
     accessToken: '',
     baseUrl: '',
     openAiWebSearch: true,
@@ -157,7 +157,7 @@ test('falls back to the mock backend when editor configuration is unavailable', 
     }),
   }
 
-  await expect(resolveBackendConfiguration(host)).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host)).resolves.toStrictEqual({
     accessToken: '',
     baseUrl: '',
     openAiWebSearch: true,
@@ -173,7 +173,7 @@ test('uses WebSockets for a custom backend only when explicitly configured', asy
     titleModelId: 'gpt-6-luna',
   })
 
-  await expect(resolveBackendConfiguration(host)).resolves.toEqual({
+  await expect(resolveBackendConfiguration(host)).resolves.toStrictEqual({
     accessToken: '',
     baseUrl: 'https://backend.example.com',
     openAiWebSearch: true,
@@ -184,7 +184,7 @@ test('uses WebSockets for a custom backend only when explicitly configured', asy
 })
 
 test('requires login only for the editor backend without an access token', async () => {
-  await expect(resolveBackendConfiguration(createHost({ accessToken: '' }))).resolves.toEqual({
+  await expect(resolveBackendConfiguration(createHost({ accessToken: '' }))).resolves.toStrictEqual({
     accessToken: '',
     accountStorage: true,
     baseUrl: 'https://lvce-editor.dev',
@@ -219,10 +219,10 @@ test('shares one refresh so a rotated refresh token is never reused', async () =
   const backendRefresh = configuration.refreshAccessToken?.('expired-token')
   const storeRefresh = configuration.refreshAccessToken?.('expired-token')
   renewal.resolve('fresh-token')
-  await expect(Promise.all([backendRefresh, storeRefresh])).resolves.toEqual(['fresh-token', 'fresh-token'])
+  await expect(Promise.all([backendRefresh, storeRefresh])).resolves.toStrictEqual(['fresh-token', 'fresh-token'])
   // A client that still held the old token reuses the renewed one.
   await expect(configuration.refreshAccessToken?.('expired-token')).resolves.toBe('fresh-token')
-  expect(refreshModes).toEqual(['if-needed', 'always'])
+  expect(refreshModes).toStrictEqual(['if-needed', 'always'])
 })
 
 test('preserves an explicit false web-search preference', async () => {
@@ -254,7 +254,7 @@ test('resolves configured providers with API keys from secret storage', async ()
 
   const configuration = await resolveBackendConfiguration(providerHost)
 
-  expect(configuration.providers).toEqual([
+  expect(configuration.providers).toStrictEqual([
     {
       apiKey: 'sk-secret',
       baseUrl: 'https://api.example.com/v1',
@@ -272,7 +272,7 @@ test('resolves configured providers with API keys from secret storage', async ()
     },
   ])
   expect(configuration.baseUrl).toBe('https://lvce-editor.dev')
-  expect(getSecret.mock.calls).toEqual([['chat2.provider.example.apiKey'], ['chat2.provider.ollama.apiKey']])
+  expect(getSecret.mock.calls).toStrictEqual([['chat2.provider.example.apiKey'], ['chat2.provider.ollama.apiKey']])
 })
 
 test('uses providers without keys when secret storage is unavailable', async () => {
@@ -286,5 +286,5 @@ test('uses providers without keys when secret storage is unavailable', async () 
     },
   })
 
-  expect(configuration.providers).toEqual([expect.not.objectContaining({ apiKey: expect.anything() })])
+  expect(configuration.providers).toStrictEqual([expect.not.objectContaining({ apiKey: expect.anything() })])
 })

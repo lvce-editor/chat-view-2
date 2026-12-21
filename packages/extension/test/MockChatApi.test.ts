@@ -24,7 +24,7 @@ test('archives a task from the task list', async () => {
   await api.archiveTask(task.id)
 
   await expect(api.listTasks(20)).resolves.toHaveLength(19)
-  await expect(api.getTask(task.id)).resolves.toEqual(task)
+  await expect(api.getTask(task.id)).resolves.toStrictEqual(task)
 })
 
 test('keeps an append-only event history for a completed task', async () => {
@@ -33,10 +33,18 @@ test('keeps an append-only event history for a completed task', async () => {
 
   expect(task.title).toBe('A new task')
   expect(task.status).toBe('completed')
-  expect(task.events.map((event) => event.type)).toEqual(['user-message', 'status', 'activity', 'activity', 'assistant-message', 'changes', 'status'])
+  expect(task.events.map((event) => event.type)).toStrictEqual([
+    'user-message',
+    'status',
+    'activity',
+    'activity',
+    'assistant-message',
+    'changes',
+    'status',
+  ])
   const tasks = await api.listTasks(20)
   expect(tasks).toHaveLength(20)
-  expect(tasks[0]).toEqual(task)
+  expect(tasks[0]).toStrictEqual(task)
 })
 
 test('provides a five-file change fixture with line totals', async () => {

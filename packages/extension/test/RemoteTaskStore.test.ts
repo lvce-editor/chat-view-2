@@ -126,8 +126,8 @@ test('a fresh device loads the conversation and images without uploading old loc
   } as ChatTask
   await first.save(imageTask)
   const second = await createAccountTaskStore(state.options)
-  expect((await second.get('one'))?.events).toEqual(imageTask.events)
-  expect((await second.list(20)).map((value) => value.id)).toEqual(['one'])
+  expect((await second.get('one'))?.events).toStrictEqual(imageTask.events)
+  expect((await second.list(20)).map((value) => value.id)).toStrictEqual(['one'])
   expect(state.saved.has('old-local')).toBe(false)
 })
 
@@ -148,11 +148,11 @@ test('a newer GET does not allow an old task to overwrite another device', async
   state.saved.set('one', task('other device', 2))
   await store.get('one')
   await expect(store.save({ ...old, events: task('stale').events })).rejects.toThrow('another device')
-  expect(state.saved.get('one')?.events).toEqual(task('other device').events)
+  expect(state.saved.get('one')?.events).toStrictEqual(task('other device').events)
   const fresh = await createAccountTaskStore(state.options)
   const recovery = (await fresh.list(20)).find((value) => value.id.startsWith('unsynced-'))!
   expect(recovery.title).toBe('Unsynced copy: Chat')
-  expect((await fresh.get(recovery.id))?.events).toEqual(task('stale').events)
+  expect((await fresh.get(recovery.id))?.events).toStrictEqual(task('stale').events)
 })
 
 test('interrupted network writes preserve a visible recovery copy across instances', async () => {
@@ -166,7 +166,7 @@ test('interrupted network writes preserve a visible recovery copy across instanc
   expect(copies[0]?.id).toMatch(unsyncedPattern)
   state.setFailSave(false)
   await fresh.save((await fresh.get(copies[0].id))!)
-  expect(state.saved.get(copies[0].id)?.events).toEqual(task().events)
+  expect(state.saved.get(copies[0].id)?.events).toStrictEqual(task().events)
 })
 
 test('disabling storage while open stops uploads and account switches fail closed', async () => {
@@ -282,5 +282,5 @@ test('an expired token is renewed transparently before listing chats', async () 
     },
     refreshAccessToken: async () => 'fresh-token',
   })
-  await expect(store.list(20)).resolves.toEqual([])
+  await expect(store.list(20)).resolves.toStrictEqual([])
 })

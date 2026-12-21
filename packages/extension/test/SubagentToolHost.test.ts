@@ -53,7 +53,7 @@ test('starts tasks concurrently and returns every result after the slowest worke
   expect(done).not.toHaveBeenCalled()
   slow.resolve({ output: 'findings', status: 'completed' })
   const completed = await result
-  expect(JSON.parse(completed.content)).toEqual([
+  expect(JSON.parse(completed.content)).toStrictEqual([
     { name: 'slow', output: 'findings', status: 'completed' },
     { name: 'failed', output: 'Worker failed', status: 'failed' },
   ])
@@ -63,7 +63,7 @@ test('starts tasks concurrently and returns every result after the slowest worke
       customType: 'subagent.finished',
     }),
   )
-  expect(await coordinator.getDefinitions()).toEqual([])
+  expect(await coordinator.getDefinitions()).toStrictEqual([])
   const extra = await coordinator.execute(delegate('extra'))
   expect(extra.isError).toBe(true)
   expect(run).toHaveBeenCalledTimes(2)

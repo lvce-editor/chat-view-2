@@ -58,7 +58,7 @@ test.each(['remote-ssh://other@example.com:2222/home/project%20files/src/file.tx
         callId: 'read-1',
         name: 'read_file',
       }),
-    ).resolves.toEqual({
+    ).resolves.toStrictEqual({
       content: expect.stringContaining('URI must stay inside the workspace'),
       isError: true,
     })
@@ -72,7 +72,7 @@ test('searches remote directories and returns matching lines', async () => {
       callId: 'search-1',
       name: 'search_workspace',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: `${uri}:2: Actual file text`,
     isError: false,
   })

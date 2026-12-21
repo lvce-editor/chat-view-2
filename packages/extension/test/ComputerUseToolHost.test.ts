@@ -34,7 +34,7 @@ test('loads prefixed computer-use tools and bundled skill instructions', async (
   expect(createRpc).toHaveBeenCalledWith({
     id: 'builtin.chat-view-2.computer-use',
   })
-  expect(host.getDefinitions()).toEqual(
+  expect(host.getDefinitions()).toStrictEqual(
     expect.arrayContaining([
       expect.objectContaining({
         name: 'computer_use_doctor',
@@ -86,7 +86,7 @@ test('delegates prefixed tool calls and keeps screenshot payloads bounded', asyn
       callId: 'call-1',
       name: 'computer_use_screenshot',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: expect.stringContaining('Computer-use returned a image/png'),
     isError: false,
     modelOutput: [

@@ -133,16 +133,16 @@ test('runs a multi-step tool loop and records a compact event history', async ()
     thinkingMode: 'high',
   })
 
-  expect(task.contextUsage).toEqual({
+  expect(task.contextUsage).toStrictEqual({
     inputTokens: 200,
     modelId: 'gpt-test',
     outputTokens: 20,
   })
   const storedTask = await api.getTask(task.id)
-  expect(storedTask?.contextUsage).toEqual(task.contextUsage)
+  expect(storedTask?.contextUsage).toStrictEqual(task.contextUsage)
   expect(task.status).toBe('completed')
   expect(execute).toHaveBeenCalledWith(expect.objectContaining({ name: 'read_file' }), undefined)
-  expect(runStep.mock.calls[1]?.[0].responseHistory).toEqual([
+  expect(runStep.mock.calls[1]?.[0].responseHistory).toStrictEqual([
     { content: 'Read file', role: 'user' },
     {
       arguments: '{}',
@@ -153,13 +153,13 @@ test('runs a multi-step tool loop and records a compact event history', async ()
   ])
   expect(runStep.mock.calls[0]?.[0].thinkingMode).toBe('high')
   expect(runStep.mock.calls[1]?.[0].thinkingMode).toBe('high')
-  expect(runStep.mock.calls[0]?.[0].input[0]).toEqual(expect.objectContaining({ attachments: [attachment] }))
-  expect(task.events[0]).toEqual(expect.objectContaining({ attachments: [attachment] }))
-  expect(task.responseHistory).toEqual([{ content: 'Finished', role: 'assistant' }])
+  expect(runStep.mock.calls[0]?.[0].input[0]).toStrictEqual(expect.objectContaining({ attachments: [attachment] }))
+  expect(task.events[0]).toStrictEqual(expect.objectContaining({ attachments: [attachment] }))
+  expect(task.responseHistory).toStrictEqual([{ content: 'Finished', role: 'assistant' }])
   const restoredTask = await api.getTask(task.id)
-  expect(restoredTask?.responseHistory).toEqual(task.responseHistory)
+  expect(restoredTask?.responseHistory).toStrictEqual(task.responseHistory)
   expect(runStep).toHaveBeenCalledTimes(2)
-  expect(runStep.mock.calls[1]?.[0].input).toEqual([
+  expect(runStep.mock.calls[1]?.[0].input).toStrictEqual([
     {
       callId: 'call-1',
       output: [
@@ -172,7 +172,7 @@ test('runs a multi-step tool loop and records a compact event history', async ()
       type: 'function-call-output',
     },
   ])
-  expect(summarizeTask(task)).toEqual(
+  expect(summarizeTask(task)).toStrictEqual(
     expect.objectContaining({
       changedFiles: [
         {
@@ -185,7 +185,7 @@ test('runs a multi-step tool loop and records a compact event history', async ()
       messages: expect.arrayContaining([expect.objectContaining({ text: 'The repository is ready.' })]),
     }),
   )
-  expect(trace).toEqual([
+  expect(trace).toStrictEqual([
     expect.objectContaining({
       content: 'Inspect this repo',
       role: 'user',
@@ -291,7 +291,7 @@ test.each([
     title: finalTitle,
     titleGenerated: true,
   })
-  expect(task.events).toEqual(
+  expect(task.events).toStrictEqual(
     expect.arrayContaining([
       expect.objectContaining({
         text: message,
@@ -356,7 +356,7 @@ test('answers a general question and follow-up when no workspace is open', async
   expect(summarizeTask(first).messages.at(-1)?.text).toBe('JSON is a text format for structured data.')
   expect(followUp.status).toBe('completed')
   expect(summarizeTask(followUp).messages.at(-1)?.text).toBe('Use quotes around property names and strings.')
-  expect(runStep.mock.calls[0]?.[0].input).toEqual(
+  expect(runStep.mock.calls[0]?.[0].input).toStrictEqual(
     expect.arrayContaining([
       expect.objectContaining({
         content: expect.stringContaining('Answer general questions without workspace access.'),
@@ -608,7 +608,7 @@ test.each(['verification', 'completion notification'])('retains steering receive
   const completed = await pending
   expect(completed.status).toBe('completed')
   expect(runStep).toHaveBeenCalledTimes(2)
-  expect(runStep.mock.calls[1]?.[0].input).toEqual([
+  expect(runStep.mock.calls[1]?.[0].input).toStrictEqual([
     expect.objectContaining({
       content: expect.stringContaining('Also cover the boundary condition'),
     }),
@@ -694,7 +694,7 @@ test('returns automatic verification failures to the model for repair', async ()
   const summary = summarizeTask(task)
 
   expect(runStep).toHaveBeenCalledTimes(3)
-  expect(runStep.mock.calls[2]?.[0].input).toEqual([
+  expect(runStep.mock.calls[2]?.[0].input).toStrictEqual([
     expect.objectContaining({
       content: expect.stringContaining('type-check failed'),
     }),

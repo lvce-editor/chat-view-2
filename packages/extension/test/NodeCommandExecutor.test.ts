@@ -45,7 +45,7 @@ test('runs Bash commands from a file URI workspace', async () => {
       timeoutMs: 1000,
     })
 
-    expect(result).toEqual({ exitCode: 0, output: basename(workspace) })
+    expect(result).toStrictEqual({ exitCode: 0, output: basename(workspace) })
     const definitions = (await createAgentToolHost({ commandExecutor: executor }).getDefinitions()).map((definition) => definition.name)
     expect(definitions).toContain('run_command')
   } finally {
@@ -64,7 +64,7 @@ test('limits command output', async () => {
     timeoutMs: 1000,
   })
 
-  expect(result).toEqual({ exitCode: 0, output: '12345' })
+  expect(result).toStrictEqual({ exitCode: 0, output: '12345' })
   expect(chunks.join('')).toBe('12345')
 })
 
@@ -93,7 +93,7 @@ test('stops a command when it is aborted', async () => {
   await started.promise
   controller.abort()
 
-  await expect(resultPromise).resolves.toEqual({
+  await expect(resultPromise).resolves.toStrictEqual({
     exitCode: 130,
     output: 'ready\n\nCommand was aborted',
   })
