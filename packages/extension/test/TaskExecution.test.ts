@@ -12,13 +12,13 @@ test('a second operation cannot enter an active conversation and can enter after
   await entered.promise
   const second = jest.fn(async () => 'second')
   try {
-    await expect(tryWithTaskExecution('exclusive-conversation', second)).resolves.toEqual({ acquired: false })
+    await expect(tryWithTaskExecution('exclusive-conversation', second)).resolves.toStrictEqual({ acquired: false })
     expect(second).not.toHaveBeenCalled()
   } finally {
     release.resolve()
   }
   await expect(first).resolves.toBe('first')
-  await expect(tryWithTaskExecution('exclusive-conversation', second)).resolves.toEqual({ acquired: true, value: 'second' })
+  await expect(tryWithTaskExecution('exclusive-conversation', second)).resolves.toStrictEqual({ acquired: true, value: 'second' })
 })
 
 test('an operation failure releases the conversation for a retry', async () => {
@@ -43,7 +43,7 @@ test('a lock held by another window prevents recovery and execution callbacks', 
     },
   })
   try {
-    await expect(tryWithTaskExecution('other-window', operation)).resolves.toEqual({ acquired: false })
+    await expect(tryWithTaskExecution('other-window', operation)).resolves.toStrictEqual({ acquired: false })
     await expect(withTaskExecution('other-window', operation)).rejects.toThrow('another window')
     expect(operation).not.toHaveBeenCalled()
   } finally {

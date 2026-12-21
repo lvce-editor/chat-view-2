@@ -54,7 +54,7 @@ test('lists models from an OpenAI-compatible /models endpoint', async () => {
     provider,
   })
 
-  await expect(backend.listModels()).resolves.toEqual([
+  await expect(backend.listModels()).resolves.toStrictEqual([
     {
       available: true,
       id: 'custom/example/coder-1',
@@ -69,7 +69,7 @@ test('lists models from an OpenAI-compatible /models endpoint', async () => {
     },
   ])
   expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.com/v1/models')
-  expect(getRequest(fetchMock).init.headers).toEqual({
+  expect(getRequest(fetchMock).init.headers).toStrictEqual({
     Authorization: `Bearer ${apiKey}`,
     'X-Team': 'editor',
   })
@@ -93,7 +93,7 @@ test('lists local Ollama models from /api/tags', async () => {
     },
   })
 
-  await expect(backend.listModels()).resolves.toEqual([
+  await expect(backend.listModels()).resolves.toStrictEqual([
     {
       available: true,
       id: 'custom/ollama/llama3.2:latest',
@@ -102,7 +102,7 @@ test('lists local Ollama models from /api/tags', async () => {
     },
   ])
   expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:11434/api/tags')
-  expect(getRequest(fetchMock).init.headers).toEqual({})
+  expect(getRequest(fetchMock).init.headers).toStrictEqual({})
 })
 
 test('lists LM Studio models from its OpenAI-compatible endpoint', async () => {
@@ -119,7 +119,7 @@ test('lists LM Studio models from its OpenAI-compatible endpoint', async () => {
     },
   })
 
-  await expect(backend.listModels()).resolves.toEqual([expect.objectContaining({ id: 'custom/lmstudio/qwen2.5-coder-7b' })])
+  await expect(backend.listModels()).resolves.toStrictEqual([expect.objectContaining({ id: 'custom/lmstudio/qwen2.5-coder-7b' })])
   expect(fetchMock.mock.calls[0]?.[0]).toBe('http://localhost:1234/v1/models')
 })
 
@@ -131,7 +131,7 @@ test('uses configured models without requesting a model list', async () => {
     provider: { ...provider, models: ['fixed-model'] },
   })
 
-  await expect(backend.listModels()).resolves.toEqual([expect.objectContaining({ id: 'custom/example/fixed-model' })])
+  await expect(backend.listModels()).resolves.toStrictEqual([expect.objectContaining({ id: 'custom/example/fixed-model' })])
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
@@ -243,12 +243,12 @@ test('streams text and tool calls from chat completions', async () => {
 
   expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.example.com/v1/chat/completions')
   const { body, init } = getRequest(fetchMock)
-  expect(init.headers).toEqual({
+  expect(init.headers).toStrictEqual({
     'api-key': apiKey,
     'Content-Type': 'application/json',
     'X-Team': 'editor',
   })
-  expect(body).toEqual({
+  expect(body).toStrictEqual({
     messages: [
       { content: 'System instructions', role: 'system' },
       { content: 'Hello', role: 'user' },
@@ -267,8 +267,8 @@ test('streams text and tool calls from chat completions', async () => {
       },
     ],
   })
-  expect(deltas).toEqual(['Let me ', 'check.'])
-  expect(result).toEqual({
+  expect(deltas).toStrictEqual(['Let me ', 'check.'])
+  expect(result).toStrictEqual({
     responseHistory: [
       { content: [{ text: 'Hello', type: 'input_text' }], role: 'user' },
       {
@@ -357,7 +357,7 @@ test('replays stored history, tool results and images as chat messages', () => {
       { call_id: 'call-2', output: 'file text', type: 'function_call_output' },
       { content: 'Thanks', role: 'user' },
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     {
       content: [
         { text: 'Describe', type: 'text' },
@@ -526,7 +526,7 @@ test('keeps the API key out of stored chats and traces', async () => {
   expect(followUp.status).toBe('completed')
   expect(fetchMock).toHaveBeenCalledTimes(3)
   // The follow-up replays the locally stored history.
-  expect(getRequest(fetchMock, 2).body.messages).toEqual(
+  expect(getRequest(fetchMock, 2).body.messages).toStrictEqual(
     expect.arrayContaining([
       { content: 'a.ts', role: 'tool', tool_call_id: 'call-1' },
       { content: 'Done.', role: 'assistant' },

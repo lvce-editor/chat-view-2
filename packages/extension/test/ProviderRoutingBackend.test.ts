@@ -50,7 +50,7 @@ test('merges provider models after Lvce models', async () => {
     },
   ])
 
-  await expect(backend.listModels()).resolves.toEqual([lvceModel, providerModel])
+  await expect(backend.listModels()).resolves.toStrictEqual([lvceModel, providerModel])
 })
 
 test('shows an unreachable provider as a disabled picker entry', async () => {
@@ -65,7 +65,7 @@ test('shows an unreachable provider as a disabled picker entry', async () => {
     },
   ])
 
-  await expect(backend.listModels()).resolves.toEqual([
+  await expect(backend.listModels()).resolves.toStrictEqual([
     lvceModel,
     {
       available: false,
@@ -98,7 +98,7 @@ test('keeps provider models when the Lvce backend is unavailable', async () => {
     ],
   )
 
-  await expect(backend.listModels()).resolves.toEqual([providerModel])
+  await expect(backend.listModels()).resolves.toStrictEqual([providerModel])
 })
 
 test('reports the Lvce error when no provider model is usable', async () => {
@@ -144,7 +144,7 @@ test('routes steps and allowance by model id', async () => {
   await expect(backend.runStep({ ...step, modelId: 'custom/removed/model' })).rejects.toThrow('The model provider "removed" is not configured.')
   await expect(backend.getAllowance?.('custom/ollama/llama3')).resolves.toBeUndefined()
   expect(lvce.getAllowance).not.toHaveBeenCalled()
-  await expect(backend.getAllowance?.('gpt-6-luna')).resolves.toEqual({
+  await expect(backend.getAllowance?.('gpt-6-luna')).resolves.toStrictEqual({
     windows: [],
   })
 })

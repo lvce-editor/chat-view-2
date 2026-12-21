@@ -32,7 +32,7 @@ test('reduces messages, activity, errors, and latest changes from events', () =>
     }),
   ].reduce(appendEvent, baseTask)
 
-  expect(summarizeTask(task)).toEqual(
+  expect(summarizeTask(task)).toStrictEqual(
     expect.objectContaining({
       changedFiles: [
         {

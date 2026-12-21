@@ -22,7 +22,7 @@ test('parses provider settings with defaults for local servers', () => {
         name: 'Example',
       },
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     {
       baseUrl: 'http://localhost:11434',
       headers: {},
@@ -50,7 +50,7 @@ test('parses provider settings with defaults for local servers', () => {
 })
 
 test('ignores invalid and duplicate providers', () => {
-  expect(parseCustomProviders('')).toEqual([])
+  expect(parseCustomProviders('')).toStrictEqual([])
   expect(
     parseCustomProviders([
       { id: 'no-url' },
@@ -60,7 +60,7 @@ test('ignores invalid and duplicate providers', () => {
       { baseUrl: 'https://a.example', id: 'dup' },
       { baseUrl: 'https://b.example', id: 'dup' },
     ]),
-  ).toEqual([
+  ).toStrictEqual([
     {
       baseUrl: 'https://a.example',
       headers: {},
@@ -72,7 +72,7 @@ test('ignores invalid and duplicate providers', () => {
 })
 
 test('parses provider-qualified model ids', () => {
-  expect(parseCustomModelId('custom/ollama/library/llama3:8b')).toEqual({
+  expect(parseCustomModelId('custom/ollama/library/llama3:8b')).toStrictEqual({
     model: 'library/llama3:8b',
     providerId: 'ollama',
   })
@@ -147,7 +147,7 @@ test('accepts provider and key arguments and clears empty keys', async () => {
   expect(host.showQuickPick).not.toHaveBeenCalled()
   expect(host.showQuickInput).not.toHaveBeenCalled()
   expect(host.storeSecret).toHaveBeenCalledWith('chat2.provider.ollama.apiKey', 'sk-direct')
-  expect(host.deleteSecret.mock.calls).toEqual([['chat2.provider.ollama.apiKey'], ['chat2.provider.example.apiKey']])
+  expect(host.deleteSecret.mock.calls).toStrictEqual([['chat2.provider.ollama.apiKey'], ['chat2.provider.example.apiKey']])
 })
 
 test('does not store keys for unknown or cancelled providers', async () => {

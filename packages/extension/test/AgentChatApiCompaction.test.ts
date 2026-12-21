@@ -87,8 +87,8 @@ test('resets an OpenAI response chain with a summary near the context window', a
   expect(runStep).toHaveBeenCalledTimes(3)
   const summaryOptions = runStep.mock.calls[1][0]
   expect(summaryOptions.previousResponseId).toBe('response-1')
-  expect(summaryOptions.tools).toEqual([])
-  expect(summaryOptions.input).toEqual([
+  expect(summaryOptions.tools).toStrictEqual([])
+  expect(summaryOptions.input).toStrictEqual([
     {
       callId: 'call-1',
       output: 'file contents',
@@ -108,12 +108,12 @@ test('resets an OpenAI response chain with a summary near the context window', a
   expect(content).toContain('"Inspect a.ts"')
   expect(content).toContain('Continue the unfinished task')
   expect(task.responseId).toBe('response-2')
-  expect(task.contextUsage).toEqual({
+  expect(task.contextUsage).toStrictEqual({
     inputTokens: 120,
     modelId: 'gpt-5.4',
     outputTokens: 10,
   })
-  expect(getCompactionEvents(task)).toEqual([
+  expect(getCompactionEvents(task)).toStrictEqual([
     expect.objectContaining({ status: 'running' }),
     expect.objectContaining({
       detail: 'Summarized about 950 tokens of earlier conversation.',
@@ -163,7 +163,7 @@ test('does not change requests below the compaction threshold', async () => {
     ],
     previousResponseId: 'response-1',
   })
-  expect(getCompactionEvents(task)).toEqual([])
+  expect(getCompactionEvents(task)).toStrictEqual([])
 })
 
 test('keeps the full history when the summary request fails', async () => {
@@ -388,16 +388,16 @@ test('replays a compacted Claude history without orphaned tool items', async () 
   expect(task.status).toBe('completed')
   expect(bodies).toHaveLength(3)
   const summaryInput = bodies[1].input as readonly Record<string, unknown>[]
-  expect(summaryInput.map((item) => item.type || item.role)).toEqual(['user', 'reasoning', 'function_call', 'function_call_output', 'user'])
-  expect(bodies[1].tools).toEqual([])
+  expect(summaryInput.map((item) => item.type || item.role)).toStrictEqual(['user', 'reasoning', 'function_call', 'function_call_output', 'user'])
+  expect(bodies[1].tools).toStrictEqual([])
   const compactedInput = bodies[2].input as readonly Record<string, unknown>[]
   expect(compactedInput).toHaveLength(1)
   expect(compactedInput[0]).toMatchObject({ role: 'user' })
   expect(JSON.stringify(compactedInput)).toContain('Summary: a.ts was read.')
   expect(JSON.stringify(compactedInput)).not.toContain('function_call')
   expect(bodies[2].previous_response_id).toBeUndefined()
-  expect(task.responseHistory?.map((item) => item.type || item.role)).toEqual(['user', 'message'])
-  expect(task.contextUsage).toEqual({
+  expect(task.responseHistory?.map((item) => item.type || item.role)).toStrictEqual(['user', 'message'])
+  expect(task.contextUsage).toStrictEqual({
     inputTokens: 400,
     modelId: 'claude/claude-sonnet-4-5',
     outputTokens: 5,

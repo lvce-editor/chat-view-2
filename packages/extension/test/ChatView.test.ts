@@ -455,7 +455,7 @@ test('refreshes changed tasks from another tab without replacing the draft', asy
 
     for (const viewInstance of [instance, secondInstance]) {
       expect(viewInstance.getState().selectedTask?.title).toBe('Updated in another tab')
-      expect(viewInstance.getState().tasks).toEqual(expect.arrayContaining([expect.objectContaining({ id: createdTask.id })]))
+      expect(viewInstance.getState().tasks).toStrictEqual(expect.arrayContaining([expect.objectContaining({ id: createdTask.id })]))
       expect(viewInstance.getState().draft).toBe('keep this draft')
     }
 
@@ -465,7 +465,7 @@ test('refreshes changed tasks from another tab without replacing the draft', asy
 
     for (const viewInstance of [instance, secondInstance]) {
       expect(viewInstance.getState().selectedTask).toBeUndefined()
-      expect(viewInstance.getState().tasks).toEqual([expect.objectContaining({ id: createdTask.id })])
+      expect(viewInstance.getState().tasks).toStrictEqual([expect.objectContaining({ id: createdTask.id })])
       expect(viewInstance.getState().draft).toBe('keep this draft')
     }
   } finally {
@@ -485,7 +485,7 @@ test('renders a focused task list, model control, and composer', async () => {
 
   expect(getNodesByClass(dom, 'ChatTaskButton')).toHaveLength(20)
   expect(getNodesByClass(dom, 'ChatTaskArchiveButton')).toHaveLength(20)
-  expect(getNodesByClass(dom, 'ChatTaskList')[0]).toEqual(
+  expect(getNodesByClass(dom, 'ChatTaskList')[0]).toStrictEqual(
     expect.objectContaining({
       'aria-activedescendant': 'chat-task-mock-task-1',
       ariaLabel: 'Tasks',
@@ -494,7 +494,7 @@ test('renders a focused task list, model control, and composer', async () => {
       tabIndex: 0,
     }),
   )
-  expect(getNodesByClass(dom, 'ChatTaskButton')[0]).toEqual(expect.objectContaining({ id: 'chat-task-mock-task-1', tabIndex: -1 }))
+  expect(getNodesByClass(dom, 'ChatTaskButton')[0]).toStrictEqual(expect.objectContaining({ id: 'chat-task-mock-task-1', tabIndex: -1 }))
   expect(getNodesByClass(dom, 'ChatTaskArchiveButton')[0].tabIndex).toBe(0)
   expect(getNodesByClass(dom, 'ChatTaskArchiveButton')[1].tabIndex).toBe(-1)
   expect(dom).toContainEqual(
@@ -514,14 +514,14 @@ test('renders a focused task list, model control, and composer', async () => {
     }),
   )
   const inputContainerIndex = dom.findIndex((node) => node.className === 'ChatComposerInputContainer')
-  expect(dom[inputContainerIndex]).toEqual(
+  expect(dom[inputContainerIndex]).toStrictEqual(
     expect.objectContaining({
       childCount: 1,
       className: 'ChatComposerInputContainer',
       type: VirtualDomElements.Div,
     }),
   )
-  expect(dom[inputContainerIndex + 1]).toEqual(expect.objectContaining({ className: 'ChatComposerInput' }))
+  expect(dom[inputContainerIndex + 1]).toStrictEqual(expect.objectContaining({ className: 'ChatComposerInput' }))
   expect(dom).toContainEqual(
     expect.objectContaining({
       className: 'ChatModelButton',
@@ -581,7 +581,7 @@ test('moves the active task through the task list with arrow keys', async () => 
 
   instance.handleKeyDown('ArrowDown', false, false, false, 'task-list')
   expect(instance.getState().focusedTaskId).toBe('mock-task-2')
-  expect(getNodesByClass(instance.render(), 'ChatTaskList')[0]).toEqual(
+  expect(getNodesByClass(instance.render(), 'ChatTaskList')[0]).toStrictEqual(
     expect.objectContaining({
       'aria-activedescendant': 'chat-task-mock-task-2',
     }),
@@ -598,7 +598,7 @@ test('opens a task on primary mousedown by default', async () => {
   const taskButton = instance.render().find((node) => node.name === 'task:mock-task-1')
 
   try {
-    expect(taskButton).toEqual(expect.objectContaining({ onMouseDown: 'handleTaskMouseDown' }))
+    expect(taskButton).toStrictEqual(expect.objectContaining({ onMouseDown: 'handleTaskMouseDown' }))
     expect(view.eventListeners).toContainEqual(
       expect.objectContaining({
         name: 'handleTaskClick',
@@ -613,7 +613,7 @@ test('opens a task on primary mousedown by default', async () => {
     )
     await instance.toggleFocusMode()
     const focusModeTaskButton = instance.render().find((node) => node.name === 'task:mock-task-1')
-    expect(focusModeTaskButton).toEqual(expect.objectContaining({ onMouseDown: 'handleTaskMouseDown' }))
+    expect(focusModeTaskButton).toStrictEqual(expect.objectContaining({ onMouseDown: 'handleTaskMouseDown' }))
 
     await instance.handleTaskMouseDown('task:mock-task-1', 1)
     expect(instance.getState().selectedTask).toBeUndefined()
@@ -701,7 +701,7 @@ test('renames the selected chat from its title context menu', async () => {
 
   try {
     const titleNode = instance.render().find((node) => node.className?.split(' ').includes('ChatDetailTitle'))
-    expect(titleNode).toEqual(
+    expect(titleNode).toStrictEqual(
       expect.objectContaining({
         name: 'chat-title',
         onContextMenu: 'handleContextMenu',
@@ -709,7 +709,7 @@ test('renames the selected chat from its title context menu', async () => {
     )
 
     const titleMenuButton = instance.render().find((node) => node.className?.split(' ').includes('ChatTitleMenuButton'))
-    expect(titleMenuButton).toEqual(
+    expect(titleMenuButton).toStrictEqual(
       expect.objectContaining({
         ariaLabel: 'Open chat menu',
         name: 'title-menu',
@@ -719,11 +719,11 @@ test('renames the selected chat from its title context menu', async () => {
 
     await instance.handleTitleMenuClick(15, 25)
     expect(showContextMenu).toHaveBeenLastCalledWith('chat2.title', 15, 25)
-    expect(instance.getMenuEntries('chat2.title')).toEqual([expect.objectContaining({ id: 'rename-chat', label: 'Rename' })])
+    expect(instance.getMenuEntries('chat2.title')).toStrictEqual([expect.objectContaining({ id: 'rename-chat', label: 'Rename' })])
 
     await dispatchTitleContextMenu(instance)
     expect(showContextMenu).toHaveBeenLastCalledWith('chat2.title', 10, 20)
-    expect(instance.getMenuEntries('chat2.title')).toEqual([expect.objectContaining({ id: 'rename-chat', label: 'Rename' })])
+    expect(instance.getMenuEntries('chat2.title')).toStrictEqual([expect.objectContaining({ id: 'rename-chat', label: 'Rename' })])
 
     instance.handleRenameTask()
     await flushPromises()
@@ -874,7 +874,7 @@ test('renders a Sessions sash and resizes the panel with bounded pointer movemen
   instance.setState({ ...instance.getState(), focusMode: true })
   const sash = getNodesByClass(instance.render(), 'ChatSessionsSash')[0]
 
-  expect(sash).toEqual(
+  expect(sash).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Resize sessions panel',
       ariaOrientation: 'vertical',
@@ -883,7 +883,7 @@ test('renders a Sessions sash and resizes the panel with bounded pointer movemen
       role: 'separator',
     }),
   )
-  expect(view.eventListeners).toEqual(
+  expect(view.eventListeners).toStrictEqual(
     expect.arrayContaining([
       expect.objectContaining({
         name: 'handleSessionsSashDoubleClick',
@@ -932,7 +932,7 @@ test('shows a session selector toggle in focus mode', async () => {
   instance.setState({ ...instance.getState(), focusMode: true })
 
   const toggle = getNodesByClass(instance.render(), 'ChatSessionsToggleButton')[0]
-  expect(toggle).toEqual(
+  expect(toggle).toStrictEqual(
     expect.objectContaining({
       ariaExpanded: false,
       name: 'toggle-sessions',
@@ -942,7 +942,7 @@ test('shows a session selector toggle in focus mode', async () => {
   await instance.handleEvent({ name: 'toggle-sessions', type: 'click' })
 
   expect(instance.getState().sessionsVisible).toBe(true)
-  expect(instance.render()[0]).toEqual(
+  expect(instance.render()[0]).toStrictEqual(
     expect.objectContaining({
       className: expect.stringContaining('ChatSessionsVisible'),
     }),
@@ -978,7 +978,7 @@ test('toggles the AI-native sessions list without resetting its width or active 
 test('keeps scrolling to the bottom for the ordinary chat layout', async () => {
   const instance = await createTestInstance()
 
-  expect(instance.renderScrollPosition()).toEqual(['.ChatMessages', 9_999_999])
+  expect(instance.renderScrollPosition()).toStrictEqual(['.ChatMessages', 9_999_999])
 })
 
 test('focuses the message list so selected text can be copied natively', async () => {
@@ -997,14 +997,14 @@ test('scrolls to the latest AI-native turn once after each submission', async ()
   await instance.submit()
 
   expect(getNodesByClass(instance.render(), 'ChatTurnLatest')).toHaveLength(1)
-  expect(instance.renderScrollPosition()).toEqual(['.ChatMessages', 9_999_999])
-  expect(instance.renderScrollPosition()).toEqual([])
+  expect(instance.renderScrollPosition()).toStrictEqual(['.ChatMessages', 9_999_999])
+  expect(instance.renderScrollPosition()).toStrictEqual([])
 
   instance.setState({ ...instance.getState(), draft: 'Follow-up' })
   await instance.submit()
 
-  expect(instance.renderScrollPosition()).toEqual(['.ChatMessages', 9_999_999])
-  expect(instance.renderScrollPosition()).toEqual([])
+  expect(instance.renderScrollPosition()).toStrictEqual(['.ChatMessages', 9_999_999])
+  expect(instance.renderScrollPosition()).toStrictEqual([])
 })
 
 test('shows loading feedback and blocks submission until images finish loading', async () => {
@@ -1177,7 +1177,7 @@ test('loads pasted image files once and submits the decoded image bytes', async 
     throw new Error('Expected a user message with the pasted image')
   }
   expect(submittedMessage.attachments?.[0]?.objectUrl).toContain('blob:')
-  expect(submittedMessage).toEqual(
+  expect(submittedMessage).toStrictEqual(
     expect.objectContaining({
       attachments: [
         expect.objectContaining({
@@ -1282,7 +1282,7 @@ test('reads dropped image data and releases its drop session', async () => {
 
   expect(getDroppedFiles).toHaveBeenCalledWith(42)
   expect(discardDrop).toHaveBeenCalledWith(42)
-  expect(instance.getState().composerImages[0]).toEqual(
+  expect(instance.getState().composerImages[0]).toStrictEqual(
     expect.objectContaining({
       attachment: expect.objectContaining({
         dataUrl: 'data:image/png;base64,ZHJvcA==',
@@ -1463,7 +1463,7 @@ test('desktop layout changes preserve the served path and encode the selected co
 
 test('exposes and applies live component state without replacing the chat instance', async () => {
   const instance = await createTestInstance()
-  expect(view).toEqual(
+  expect(view).toStrictEqual(
     expect.objectContaining({
       getComponentState: expect.any(Function),
       setComponentState: expect.any(Function),
@@ -1474,7 +1474,7 @@ test('exposes and applies live component state without replacing the chat instan
 
   instance.setState(newState)
 
-  expect(instance.getState()).toEqual(expect.objectContaining({ draft: 'Edit the live state' }))
+  expect(instance.getState()).toStrictEqual(expect.objectContaining({ draft: 'Edit the live state' }))
   expect(instance.render()).toContainEqual(
     expect.objectContaining({
       className: 'ChatComposerInput',
@@ -1491,7 +1491,8 @@ test('copies the current component state as readable JSON without changing it', 
   await copyChatViewComponentState(instance, writeClipboardText)
 
   expect(writeClipboardText).toHaveBeenLastCalledWith(`${JSON.stringify(instance.getState(), null, 2)}\n`)
-  expect(JSON.parse(writeClipboardText.mock.calls[0][0])).toEqual(instance.getState())
+  const definedState = Object.fromEntries(Object.entries(instance.getState()).filter((entry: readonly [string, unknown]) => entry[1] !== undefined))
+  expect(JSON.parse(writeClipboardText.mock.calls[0][0])).toStrictEqual(definedState)
   expect(instance.getState().draft).toBe('First draft')
 
   instance.setState({ ...instance.getState(), draft: 'Updated draft' })
@@ -1576,7 +1577,7 @@ test('keeps failed token refreshes in the login state without unauthenticated re
   })
 
   try {
-    expect(instance.getState()).toEqual(
+    expect(instance.getState()).toStrictEqual(
       expect.objectContaining({
         errorMessage: '',
         loginRequired: true,
@@ -1629,7 +1630,7 @@ test('reloads models when authentication changes after the view loads', async ()
   try {
     instance = await createInstance(context, undefined, undefined, undefined, defaultApiHost)
     expect(instance.getState().errorMessage).toBe('Log in to access the chat.')
-    expect(instance.getState().models).toEqual([])
+    expect(instance.getState().models).toStrictEqual([])
 
     configuration = {
       ...configuration,
@@ -1649,7 +1650,7 @@ test('reloads models when authentication changes after the view loads', async ()
     await jest.advanceTimersByTimeAsync(500)
 
     expect(instance.getState().errorMessage).toBe('Log in to access the chat.')
-    expect(instance.getState().models).toEqual([])
+    expect(instance.getState().models).toStrictEqual([])
     expect(instance.getState().selectedModelId).toBe('')
     expect(requestRerender).toHaveBeenCalledTimes(2)
   } finally {
@@ -1689,7 +1690,7 @@ test('renders the experimental focus mode control when enabled', async () => {
 
   state.focusMode = true
   const focusedDom = instance.render()
-  expect(focusedDom[0]).toEqual(
+  expect(focusedDom[0]).toStrictEqual(
     expect.objectContaining({
       className: 'ChatView ChatAiNativeLayout ChatTheme-default',
     }),
@@ -1714,7 +1715,7 @@ test('keeps the AI-native composer in place after the first message', async () =
   await instance.submit()
 
   const submittedPath = getComposerPath(instance.render())
-  expect(submittedPath).toEqual(emptyPath)
+  expect(submittedPath).toStrictEqual(emptyPath)
   expect(instance.getContext()['chat2.composerFocus']).toBe(true)
 })
 
@@ -1885,7 +1886,7 @@ test('renders explicit native file citations as workspace links without activati
   await instance.submit()
   const dom = instance.render()
   const links = getNodesByClass(dom, 'ChatFileLink')
-  expect(links.map((node) => node.name)).toEqual([
+  expect(links.map((node) => node.name)).toStrictEqual([
     `open-file:${encodeURIComponent('file:///workspace/src/auth.ts#L1-L2')}`,
     `open-file:${encodeURIComponent('memfs:///workspace/README.md#L1')}`,
   ])
@@ -2017,7 +2018,7 @@ test('renders Markdown headings in saved and streaming messages', async () => {
   try {
     const dom = instance.render()
     const headings = dom.filter((node) => node.className?.split(' ').includes('ChatMessageHeading'))
-    expect(headings.map((node) => node.type)).toEqual([
+    expect(headings.map((node) => node.type)).toStrictEqual([
       VirtualDomElements.H1,
       VirtualDomElements.H2,
       VirtualDomElements.H3,
@@ -2026,7 +2027,7 @@ test('renders Markdown headings in saved and streaming messages', async () => {
       VirtualDomElements.H6,
       VirtualDomElements.H3,
     ])
-    expect(headings.map((node) => node.className)).toEqual([
+    expect(headings.map((node) => node.className)).toStrictEqual([
       'ChatMessageHeading ChatMessageHeading-1',
       'ChatMessageHeading ChatMessageHeading-2',
       'ChatMessageHeading ChatMessageHeading-3',
@@ -2125,7 +2126,7 @@ test('copies only the selected code block, including unfinished streaming code',
     const dom = instance.render()
     const codeButtons = getNodesByClass(dom, 'ChatCodeCopyButton')
     expect(codeButtons).toHaveLength(3)
-    expect(codeButtons[0]).toEqual(expect.objectContaining({ ariaLabel: 'Copy code', title: 'Copy code' }))
+    expect(codeButtons[0]).toStrictEqual(expect.objectContaining({ ariaLabel: 'Copy code', title: 'Copy code' }))
     await dispatch(instance, {
       name: `copy-code:${assistantMessage.id}:1`,
       type: 'click',
@@ -2191,7 +2192,7 @@ test('renders message actions for both roles and shows feedback after copying', 
   expect(getNodesByClass(dom, 'ChatMessageCopyButton')).toHaveLength(2)
   const copyButton = getNodesByClass(dom, 'ChatMessageCopyButton').find((button) => button.name === `copy-message:${userMessage.id}`)
   expect(copyButton).toBeDefined()
-  expect(copyButton).toEqual(
+  expect(copyButton).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Copy message',
       title: 'Copy message',
@@ -2204,7 +2205,7 @@ test('renders message actions for both roles and shows feedback after copying', 
   const copiedUserButton = getNodesByClass(instance.render(), 'ChatMessageCopyButton').find(
     (button) => button.name === `copy-message:${userMessage.id}`,
   )
-  expect(copiedUserButton).toEqual(
+  expect(copiedUserButton).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Copied',
       className: 'ChatMessageCopyButton ChatMessageCopyButtonCopied',
@@ -2221,7 +2222,7 @@ test('renders message actions for both roles and shows feedback after copying', 
   const copiedAssistantButton = getNodesByClass(instance.render(), 'ChatMessageCopyButton').find(
     (button) => button.name === `copy-message:${assistantMessage.id}`,
   )
-  expect(copiedAssistantButton).toEqual(
+  expect(copiedAssistantButton).toStrictEqual(
     expect.objectContaining({
       ariaLabel: 'Copied',
       className: 'ChatMessageCopyButton ChatMessageCopyButtonCopied',
@@ -2250,7 +2251,7 @@ test('opens the model picker without adding model controls to the header', async
   const closedDom = instance.render()
   expect(getNodesByClass(closedDom, 'Chat2ModelPicker')).toHaveLength(0)
   expect(getNodesByClass(closedDom, 'ChatModelPickerHidden')).toHaveLength(0)
-  expect(getNodesByClass(closedDom, 'ChatModelButton')[0]).toEqual(expect.objectContaining({ ariaExpanded: false }))
+  expect(getNodesByClass(closedDom, 'ChatModelButton')[0]).toStrictEqual(expect.objectContaining({ ariaExpanded: false }))
 
   await dispatch(instance, { name: 'model-picker', type: 'click' })
 
@@ -2377,7 +2378,7 @@ test('registers model picker keydown handling on the view root', async () => {
     name: 'handleKeyDown',
     params: ['handleKeyDown', 'event.key', 'event.ctrlKey', 'event.metaKey', 'event.shiftKey', 'event.target.name'],
   })
-  expect(instance.render()[0]).toEqual(expect.objectContaining({ onKeyDown: 'handleKeyDown' }))
+  expect(instance.render()[0]).toStrictEqual(expect.objectContaining({ onKeyDown: 'handleKeyDown' }))
   instance.dispose?.()
 })
 
@@ -2622,7 +2623,7 @@ test('opens a new chat from the active task', async () => {
 
   await instance.newChat()
 
-  expect(instance.getState()).toEqual(
+  expect(instance.getState()).toStrictEqual(
     expect.objectContaining({
       activityExpanded: false,
       changesExpanded: false,
@@ -2721,7 +2722,7 @@ test('renders only the login screen and replaces it after login, then hides chat
     expect(getNodesByClass(dom, 'ChatTaskList')).toHaveLength(0)
     expect(getNodesByClass(dom, 'ChatModelButton')).toHaveLength(0)
     expect(getText(dom)).toContain('Log in to Chat 2')
-    expect(getNodesByClass(dom, 'ChatLoginTitle')[0]).toEqual(expect.objectContaining({ type: VirtualDomElements.H1 }))
+    expect(getNodesByClass(dom, 'ChatLoginTitle')[0]).toStrictEqual(expect.objectContaining({ type: VirtualDomElements.H1 }))
     expect(getText(dom)).toContain('Log in')
     expect(getNodesByClass(dom, 'ChatLoginContent')).toHaveLength(1)
     expect(listModels).not.toHaveBeenCalled()
@@ -2774,7 +2775,7 @@ test('keeps login available after a failed or cancelled login', async () => {
     await dispatch(instance, { name: 'login', type: 'click' })
     await loginFinished.promise
     expect(getText(instance.render())).toContain('Login cancelled')
-    expect(getNodesByClass(instance.render(), 'ChatLoginError')[0]).toEqual(expect.objectContaining({ role: 'alert' }))
+    expect(getNodesByClass(instance.render(), 'ChatLoginError')[0]).toStrictEqual(expect.objectContaining({ role: 'alert' }))
     expect(instance.getState().loginPending).toBe(false)
     expect(instance.getState().loginRequired).toBe(true)
     expect(getNodesByClass(instance.render(), 'ChatComposerInput')).toHaveLength(0)
@@ -2821,7 +2822,7 @@ test('starts login without awaiting a rerender queued behind the click event', a
     expect(execute).toHaveBeenCalledWith('Layout.signIn')
     expect(instance.getState().loginPending).toBe(true)
     expect(getText(instance.render())).toContain('Logging in…')
-    expect(getNodesByClass(instance.render(), 'ChatLoginButton')[0]).toEqual(expect.objectContaining({ disabled: true }))
+    expect(getNodesByClass(instance.render(), 'ChatLoginButton')[0]).toStrictEqual(expect.objectContaining({ disabled: true }))
 
     await dispatch(instance, { name: 'login', type: 'click' })
     expect(execute.mock.calls.flat().filter((id) => id === 'Layout.signIn')).toHaveLength(1)
@@ -3069,7 +3070,7 @@ test('focus layout classes track new conversations and place one fade above chan
   expect(getNodesByClass(activeDom, 'ChatConversationBodyEmpty')).toHaveLength(0)
   expect(getNodesByClass(activeDom, 'ChatMessagesActive')).toHaveLength(1)
   expect(getNodesByClass(activeDom, 'ChatComposerAreaActive')).toHaveLength(1)
-  expect(getNodesByClass(activeDom, 'ChatComposerFade')).toEqual(getNodesByClass(activeDom, 'ChatChanges'))
+  expect(getNodesByClass(activeDom, 'ChatComposerFade')).toStrictEqual(getNodesByClass(activeDom, 'ChatChanges'))
 
   const submittedState = instance.getState()
   const task = submittedState.selectedTask!
@@ -3081,7 +3082,7 @@ test('focus layout classes track new conversations and place one fade above chan
     },
   })
   const withoutChanges = instance.render()
-  expect(getNodesByClass(withoutChanges, 'ChatComposerFade')).toEqual(getNodesByClass(withoutChanges, 'ChatComposerArea'))
+  expect(getNodesByClass(withoutChanges, 'ChatComposerFade')).toStrictEqual(getNodesByClass(withoutChanges, 'ChatComposerArea'))
 
   instance.setState({ ...instance.getState(), selectedTask: undefined })
   const newConversation = instance.render()
@@ -3101,7 +3102,7 @@ test('/status opens above the composer without creating a turn and closes with E
   })
   await instance.submit()
   expect(createTask).not.toHaveBeenCalled()
-  expect(instance.getState().tasks).toEqual(initialTasks)
+  expect(instance.getState().tasks).toStrictEqual(initialTasks)
   expect(instance.getState().draft).toBe('')
   const dom = instance.render()
   expect(getText(dom)).toContain('No session yet')

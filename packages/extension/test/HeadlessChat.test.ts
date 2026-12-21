@@ -108,7 +108,7 @@ test('returns a complete prompt result with collected trace messages', async () 
 
   const result = await commands.runPrompt('Fix the tests', 'test-model')
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     sessionId: expect.stringMatching(sessionIdRegex),
     status: 'completed',
     task,
@@ -170,7 +170,7 @@ test('fails closed for an unsupported file system sandbox root', async () => {
     root: '/tmp',
   })
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     error: 'fileSystemAccess must specify root "." and boolean allowRead/allowWrite values',
     errorCode: 'E_UNKNOWN',
     sessionId: '',
@@ -211,7 +211,7 @@ test('returns failed prompt details instead of losing the task', async () => {
 
   const result = await commands.runPrompt('Fix the tests')
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     error: 'Model request failed',
     errorCode: 'E_UNKNOWN',
     sessionId: expect.stringMatching(sessionIdRegex),
@@ -234,7 +234,7 @@ test('returns machine-readable backend error codes', async () => {
 
   const result = await commands.runPrompt('Fix the tests')
 
-  expect(result).toEqual({
+  expect(result).toStrictEqual({
     error: 'You must log in to continue.',
     errorCode: 'E_NO_ACCESS_TOKEN_PROVIDED',
     sessionId: '',
@@ -278,7 +278,7 @@ test('delivers trace messages before the headless task finishes', async () => {
   const result = await commands.runPrompt('Inspect the control curve', 'test-model', undefined, undefined, onTrace)
 
   expect(result.status).toBe('completed')
-  expect(result.trace).toEqual([traceMessage])
+  expect(result.trace).toStrictEqual([traceMessage])
 })
 
 test('identifies an unavailable connected Claude model', async () => {

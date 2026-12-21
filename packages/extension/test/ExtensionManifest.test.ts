@@ -99,7 +99,7 @@ test('makes AI-native layout switching available by default', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  expect(manifest.configuration['chat2.experimentalFocusMode']).toEqual(
+  expect(manifest.configuration['chat2.experimentalFocusMode']).toStrictEqual(
     expect.objectContaining({
       default: true,
       type: 'boolean',
@@ -133,7 +133,7 @@ test('contributes selectable AI-native theme presets', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  expect(manifest.configuration['chat2.aiNativeTheme']).toEqual({
+  expect(manifest.configuration['chat2.aiNativeTheme']).toStrictEqual({
     default: 'default',
     description: 'Color and typography preset for the AI-native Chat 2 layout.',
     enum: ['default', 'openai', 'claude'],
@@ -145,7 +145,7 @@ test('contributes the response method preference with an HTTP default', async ()
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  expect(manifest.configuration['chat2.responseMethod']).toEqual(
+  expect(manifest.configuration['chat2.responseMethod']).toStrictEqual(
     expect.objectContaining({
       default: 'default',
       description:
@@ -160,7 +160,7 @@ test('opens sidebar chats on mousedown by default', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  expect(manifest.configuration['chat2.taskOpenMode']).toEqual({
+  expect(manifest.configuration['chat2.taskOpenMode']).toStrictEqual({
     default: 'mousedown',
     description: 'Open a chat when pressing a sidebar item or after clicking it.',
     enum: ['mousedown', 'click'],
@@ -172,7 +172,7 @@ test('contributes every preference read by Chat 2', async () => {
   const manifestUrl = new URL('../extension.json', import.meta.url)
   const manifest = JSON.parse(await readFile(manifestUrl, 'utf8'))
 
-  expect(Object.keys(manifest.configuration).toSorted((a, b) => a.localeCompare(b))).toEqual(
+  expect(Object.keys(manifest.configuration).toSorted((a, b) => a.localeCompare(b))).toStrictEqual(
     [
       'chat2.backendUrl',
       'chat2.aiNativeTheme',

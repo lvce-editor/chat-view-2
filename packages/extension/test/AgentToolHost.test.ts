@@ -15,7 +15,7 @@ test.each([
   ['unchanged\nbefore\ncontext', 'unchanged\nafter\ncontext', { additions: 1, deletions: 1 }],
   ['first\nsecond', 'first\ninserted\nsecond', { additions: 1, deletions: 0 }],
 ])('counts changed lines in an applied patch', (oldText, newText, expected: Readonly<{ additions: number; deletions: number }>) => {
-  expect(getLineChanges(oldText, newText)).toEqual(expected)
+  expect(getLineChanges(oldText, newText)).toStrictEqual(expected)
 })
 
 test('gets a portable workspace-relative display path from a file uri', () => {
@@ -42,18 +42,18 @@ test('uses uri arguments for file tools', async () => {
   const readFile = definitions.find(({ name }) => name === 'read_file')
   const applyPatch = definitions.find(({ name }) => name === 'apply_patch')
 
-  expect(readFile?.inputSchema).toEqual(
+  expect(readFile?.inputSchema).toStrictEqual(
     expect.objectContaining({
       properties: expect.objectContaining({ uri: expect.any(Object) }),
       required: ['uri'],
     }),
   )
-  expect(readFile?.inputSchema).not.toEqual(
+  expect(readFile?.inputSchema).not.toStrictEqual(
     expect.objectContaining({
       properties: expect.objectContaining({ path: expect.anything() }),
     }),
   )
-  expect(applyPatch?.inputSchema).toEqual(
+  expect(applyPatch?.inputSchema).toStrictEqual(
     expect.objectContaining({
       properties: expect.objectContaining({ uri: expect.any(Object) }),
       required: ['uri', 'oldText', 'newText'],
@@ -71,7 +71,7 @@ test('get_workspace_uri returns the current workspace uri', async () => {
       callId: 'call-1',
       name: 'get_workspace_uri',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: 'file:///workspace/',
     isError: false,
   })
@@ -95,7 +95,7 @@ test.each(['read_file', 'apply_patch'])('%s gives a workspace URI example when p
       callId: 'call-1',
       name,
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: expect.stringContaining('in the "uri" argument, for example "file:///home/user/my%20project/src/example.ts"'),
     isError: true,
   })
@@ -127,7 +127,7 @@ test('reports a clear error when a workspace tool is used without a workspace', 
       callId: 'call-1',
       name: 'search_workspace',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: 'Workspace access is unavailable',
     isError: true,
   })
@@ -138,7 +138,7 @@ test('removes commands and diagnostics from the catalog when their secure hosts 
 
   expect(names).not.toContain('run_command')
   expect(names).not.toContain('get_diagnostics')
-  expect(names).toEqual(expect.arrayContaining(['get_workspace_uri', 'search_workspace', 'read_file', 'apply_patch']))
+  expect(names).toStrictEqual(expect.arrayContaining(['get_workspace_uri', 'search_workspace', 'read_file', 'apply_patch']))
 })
 
 test('exposes read tools but not write tools in a read-only workspace sandbox', async () => {
@@ -151,7 +151,7 @@ test('exposes read tools but not write tools in a read-only workspace sandbox', 
   })
   const names = (await host.getDefinitions()).map((definition) => definition.name)
 
-  expect(names).toEqual(expect.arrayContaining(['get_workspace_uri', 'search_workspace', 'read_file']))
+  expect(names).toStrictEqual(expect.arrayContaining(['get_workspace_uri', 'search_workspace', 'read_file']))
   expect(names).not.toContain('apply_patch')
   await expect(
     host.execute({
@@ -163,7 +163,7 @@ test('exposes read tools but not write tools in a read-only workspace sandbox', 
       callId: 'call-1',
       name: 'apply_patch',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: 'Tool apply_patch is disabled by the file system sandbox',
     isError: true,
   })
@@ -180,7 +180,7 @@ test('write access implies workspace read access', async () => {
     }).getDefinitions()
   ).map((definition) => definition.name)
 
-  expect(names).toEqual(expect.arrayContaining(['get_workspace_uri', 'search_workspace', 'read_file', 'apply_patch']))
+  expect(names).toStrictEqual(expect.arrayContaining(['get_workspace_uri', 'search_workspace', 'read_file', 'apply_patch']))
 })
 
 test('rejects unsupported sandbox roots', () => {
@@ -209,7 +209,7 @@ test('exposes the TypeScript execution tool and returns its result', async () =>
       callId: 'call-1',
       name: 'execute_typescript',
     }),
-  ).resolves.toEqual({ content: '3', isError: false })
+  ).resolves.toStrictEqual({ content: '3', isError: false })
   expect(typeScriptExecutor).toHaveBeenCalledWith('export const main = () => 1')
 })
 
@@ -227,7 +227,7 @@ test('returns TypeScript execution errors as tool errors', async () => {
       callId: 'call-1',
       name: 'execute_typescript',
     }),
-  ).resolves.toEqual({ content: 'main failed', isError: true })
+  ).resolves.toStrictEqual({ content: 'main failed', isError: true })
 })
 
 const typeError = {
@@ -261,7 +261,7 @@ test('get_diagnostics returns formatted diagnostics from the diagnostics provide
       callId: 'call-1',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: "src/a.ts:3:7 error Type 'string' is not assignable to type 'number'. (ts)\nsrc/b.ts:1:1 warning Unused variable",
     isError: false,
   })
@@ -281,7 +281,7 @@ test('get_diagnostics scopes diagnostics to a requested workspace uri', async ()
       callId: 'call-1',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: "src/a.ts:3:7 error Type 'string' is not assignable to type 'number'. (ts)",
     isError: false,
   })
@@ -294,7 +294,7 @@ test('get_diagnostics scopes diagnostics to a requested workspace uri', async ()
       callId: 'call-2',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: 'No diagnostics for src/clean.ts',
     isError: false,
   })
@@ -351,12 +351,12 @@ test('get_diagnostics describes the uri argument when a diagnostics provider is 
   const legacyDefinition = (await editorOnly.getDefinitions()).find(({ name }) => name === 'get_diagnostics')
 
   expect(definition?.description).not.toContain('unavailable')
-  expect(definition?.inputSchema).toEqual(
+  expect(definition?.inputSchema).toStrictEqual(
     expect.objectContaining({
       properties: { uri: { type: 'string' } },
     }),
   )
-  expect(legacyDefinition?.inputSchema).toEqual(expect.objectContaining({ properties: {} }))
+  expect(legacyDefinition?.inputSchema).toStrictEqual(expect.objectContaining({ properties: {} }))
 })
 
 test('get_diagnostics keeps a clear unavailable message without a diagnostics provider', async () => {
@@ -366,7 +366,7 @@ test('get_diagnostics keeps a clear unavailable message without a diagnostics pr
       callId: 'call-1',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content: 'Diagnostics are unavailable',
     isError: true,
   })
@@ -383,14 +383,14 @@ test('get_diagnostics keeps a clear unavailable message without a diagnostics pr
       callId: 'call-2',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual({ content: 'a.ts:1:1: broken', isError: false })
+  ).resolves.toStrictEqual({ content: 'a.ts:1:1: broken', isError: false })
   await expect(
     editorOnly.execute({
       arguments: JSON.stringify({ uri: 'file:///workspace/a.ts' }),
       callId: 'call-3',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual({
+  ).resolves.toStrictEqual({
     content:
       'Diagnostics for a specific file are unavailable on this host. Call get_diagnostics without a uri to read the active editor diagnostics.',
     isError: true,
@@ -412,6 +412,6 @@ test('get_diagnostics does not read workspace diagnostics without read access', 
       callId: 'call-1',
       name: 'get_diagnostics',
     }),
-  ).resolves.toEqual(expect.objectContaining({ isError: true }))
+  ).resolves.toStrictEqual(expect.objectContaining({ isError: true }))
   expect(getDiagnostics).not.toHaveBeenCalled()
 })

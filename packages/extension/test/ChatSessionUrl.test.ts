@@ -16,47 +16,47 @@ test('creates a plain encoded chat task fragment', () => {
   const hash = getChatTaskHash('task/with spaces')
 
   expect(hash).toBe('#task%2Fwith%20spaces')
-  expect(parseChatTaskHash(`https://example.com/app/chat?workspace=project${hash}`)).toEqual({
+  expect(parseChatTaskHash(`https://example.com/app/chat?workspace=project${hash}`)).toStrictEqual({
     id: 'task/with spaces',
     type: 'task',
   })
 })
 
 test.each(['7d107d77-56d6-458f-b17f-27dce196bb8b', 'task-1791373265724-1'])('round-trips chat task ID %s', (id) => {
-  expect(parseChatTaskHash(`https://example.com/prefix/chat/${getChatTaskHash(id)}`)).toEqual({
+  expect(parseChatTaskHash(`https://example.com/prefix/chat/${getChatTaskHash(id)}`)).toStrictEqual({
     id,
     type: 'task',
   })
 })
 
 test('reads new-format IDs only on the chat route and keeps legacy links working', () => {
-  expect(parseChatTaskHash('https://example.com/#section')).toEqual({
+  expect(parseChatTaskHash('https://example.com/#section')).toStrictEqual({
     type: 'none',
   })
-  expect(parseChatTaskHash('https://example.com/#legacy-id')).toEqual({
+  expect(parseChatTaskHash('https://example.com/#legacy-id')).toStrictEqual({
     type: 'none',
   })
-  expect(parseChatTaskHash('https://example.com/#chat-old-id')).toEqual({
+  expect(parseChatTaskHash('https://example.com/#chat-old-id')).toStrictEqual({
     id: 'old-id',
     type: 'task',
   })
-  expect(parseChatTaskHash('https://example.com/prefix/chat#new-id')).toEqual({
+  expect(parseChatTaskHash('https://example.com/prefix/chat#new-id')).toStrictEqual({
     id: 'new-id',
     type: 'task',
   })
-  expect(parseChatTaskHash('https://example.com/prefix/chat')).toEqual({
+  expect(parseChatTaskHash('https://example.com/prefix/chat')).toStrictEqual({
     type: 'none',
   })
 })
 
 test('marks empty and malformed chat fragments invalid', () => {
-  expect(parseChatTaskHash('https://example.com/#chat-')).toEqual({
+  expect(parseChatTaskHash('https://example.com/#chat-')).toStrictEqual({
     type: 'invalid',
   })
-  expect(parseChatTaskHash('https://example.com/#chat-%E0%A4%A')).toEqual({
+  expect(parseChatTaskHash('https://example.com/#chat-%E0%A4%A')).toStrictEqual({
     type: 'invalid',
   })
-  expect(parseChatTaskHash('https://example.com/prefix/chat#%E0%A4%A')).toEqual({
+  expect(parseChatTaskHash('https://example.com/prefix/chat#%E0%A4%A')).toStrictEqual({
     type: 'invalid',
   })
 })
@@ -87,21 +87,21 @@ test('creates the boards route and preserves the board alias', () => {
 
 test('parses board hashes only on the board route', () => {
   expect(getBoardHash('5k8NLHLh')).toBe('#5k8NLHLh')
-  expect(parseBoardHash('https://example.com/board?workspace=one#5k8NLHLh')).toEqual({
+  expect(parseBoardHash('https://example.com/board?workspace=one#5k8NLHLh')).toStrictEqual({
     id: '5k8NLHLh',
     type: 'board',
   })
-  expect(parseBoardHash('https://example.com/prefix/boards#5k8NLHLh')).toEqual({
+  expect(parseBoardHash('https://example.com/prefix/boards#5k8NLHLh')).toStrictEqual({
     id: '5k8NLHLh',
     type: 'board',
   })
-  expect(parseBoardHash('https://example.com/chat#5k8NLHLh')).toEqual({
+  expect(parseBoardHash('https://example.com/chat#5k8NLHLh')).toStrictEqual({
     type: 'none',
   })
-  expect(parseBoardHash('https://example.com/board#%')).toEqual({
+  expect(parseBoardHash('https://example.com/board#%')).toStrictEqual({
     type: 'invalid',
   })
-  expect(parseBoardHash('https://example.com/board#')).toEqual({
+  expect(parseBoardHash('https://example.com/board#')).toStrictEqual({
     type: 'none',
   })
 })

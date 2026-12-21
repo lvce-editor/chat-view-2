@@ -54,7 +54,7 @@ test('summary input answers pending tool calls before asking for a summary', () 
   const { output } = summaryInput[0] as { readonly output: string }
   expect(output.length).toBeLessThan(longOutput.length)
   expect(output).toContain('[Tool output truncated from 20000 characters')
-  expect(summaryInput[1]).toEqual({
+  expect(summaryInput[1]).toStrictEqual({
     content: summaryInstructions,
     role: 'user',
   })

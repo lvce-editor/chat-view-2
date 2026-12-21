@@ -55,7 +55,7 @@ test.each(['ai-native', 'ide'] as const)('%s preserves the previous layout when 
       },
     }),
   ).rejects.toThrow('Chat could not load')
-  expect(calls).toEqual(['SideBar.show'])
+  expect(calls).toStrictEqual(['SideBar.show'])
 })
 
 test('switching from Boards to IDE restores Explorer without loading Chat', async () => {
@@ -82,5 +82,5 @@ test('switching from Boards to IDE restores Explorer without loading Chat', asyn
       calls.push(['toggle'])
     },
   })
-  expect(calls).toEqual([['url', 'ide'], ['SideBar.show', 'Explorer', true], ['Layout.leaveSideBarFocusMode']])
+  expect(calls).toStrictEqual([['url', 'ide'], ['SideBar.show', 'Explorer', true], ['Layout.leaveSideBarFocusMode']])
 })

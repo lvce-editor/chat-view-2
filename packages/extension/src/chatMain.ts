@@ -5,5 +5,4 @@ const main = async (): Promise<void> => {
   await activate()
 }
 
-// eslint-disable-next-line unicorn/prefer-top-level-await -- Start activation without blocking module evaluation.
 main()

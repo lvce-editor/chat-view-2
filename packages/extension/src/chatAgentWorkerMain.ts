@@ -4,6 +4,17 @@ import type { SubagentRequest, SubagentResult, WorkerStep } from './parts/Subage
 import { createAgentChatApi } from './parts/AgentChatApi/AgentChatApi.ts'
 import { createMemoryTaskStore } from './parts/TaskStore/TaskStore.ts'
 
+type Rpc = Awaited<ReturnType<typeof WebWorkerRpcClient.create>>
+
+const host: { rpc?: Rpc } = {}
+
+const getRpc = (): Rpc => {
+  if (!host.rpc) {
+    throw new Error('Chat agent worker RPC is not ready')
+  }
+  return host.rpc
+}
+
 const run = async (request: SubagentRequest): Promise<SubagentResult> => {
   const api = createAgentChatApi({
     backend: {
@@ -22,14 +33,14 @@ const run = async (request: SubagentRequest): Promise<SubagentResult> => {
             responseHistory: options.responseHistory,
           }),
         }
-        return rpc.invoke('ChatAgentHost.runStep', request.id, step)
+        return getRpc().invoke('ChatAgentHost.runStep', request.id, step)
       },
     },
     store: createMemoryTaskStore(),
     toolHost: {
       beginTurn() {},
       execute(call) {
-        return rpc.invoke('ChatAgentHost.executeTool', request.id, call)
+        return getRpc().invoke('ChatAgentHost.executeTool', request.id, call)
       },
       getChangedFiles() {
         return []
@@ -47,7 +58,7 @@ const run = async (request: SubagentRequest): Promise<SubagentResult> => {
   })
   const task = await api.createTask(request.prompt, request.modelId, {
     async onTrace(event) {
-      await rpc.invoke('ChatAgentHost.trace', request.id, event)
+      await getRpc().invoke('ChatAgentHost.trace', request.id, event)
     },
   })
   const answer = task.events.findLast((event) => event.type === 'assistant-message')?.text
@@ -61,11 +72,15 @@ const run = async (request: SubagentRequest): Promise<SubagentResult> => {
   }
 }
 
-const rpc = await WebWorkerRpcClient.create({
-  commandMap: {
-    'ChatAgent.close'() {
-      globalThis.close()
+const main = async (): Promise<void> => {
+  host.rpc = await WebWorkerRpcClient.create({
+    commandMap: {
+      'ChatAgent.close'() {
+        globalThis.close()
+      },
+      'ChatAgent.run': run,
     },
-    'ChatAgent.run': run,
-  },
-})
+  })
+}
+
+main()

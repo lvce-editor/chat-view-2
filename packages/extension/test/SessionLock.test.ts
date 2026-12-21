@@ -48,7 +48,7 @@ test('a session open in one window is reported as open elsewhere in another wind
   await expect(secondWindow.acquire('task-1', {}, jest.fn())).resolves.toBe(false)
   await expect(secondWindow.acquire('task-2', {}, jest.fn())).resolves.toBe(true)
   expect(onLost).not.toHaveBeenCalled()
-  expect(lockManager.held).toEqual(new Set([sessionLockName('task-1'), sessionLockName('task-2')]))
+  expect(lockManager.held).toStrictEqual(new Set([sessionLockName('task-1'), sessionLockName('task-2')]))
 })
 
 test('views in the same window share a session without warning each other', async () => {
@@ -58,15 +58,15 @@ test('views in the same window share a session without warning each other', asyn
   const second = {}
 
   const results = await Promise.all([window.acquire('task-1', first, jest.fn()), window.acquire('task-1', second, jest.fn())])
-  expect(results).toEqual([true, true])
+  expect(results).toStrictEqual([true, true])
 
   window.release('task-1', first)
   await flush()
-  expect(lockManager.held).toEqual(new Set([sessionLockName('task-1')]))
+  expect(lockManager.held).toStrictEqual(new Set([sessionLockName('task-1')]))
 
   window.release('task-1', second)
   await flush()
-  expect(lockManager.held).toEqual(new Set())
+  expect(lockManager.held).toStrictEqual(new Set())
 })
 
 test('closing a session in one window lets another window open it', async () => {

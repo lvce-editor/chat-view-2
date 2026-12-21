@@ -8,7 +8,7 @@ test('encodes image bytes as a MIME-aware data URL', async () => {
     type: 'image/png',
   }
 
-  await expect(loadImageAttachment(file)).resolves.toEqual({
+  await expect(loadImageAttachment(file)).resolves.toStrictEqual({
     dataUrl: 'data:image/png;base64,aGVsbG8=',
     mimeType: 'image/png',
     name: 'hello.png',
