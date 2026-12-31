@@ -407,6 +407,10 @@
   }
 }
 
+.ChatImagePreviewContainer {
+  display: contents;
+}
+
 .ChatImagePreviewOverlay {
   position: fixed;
   z-index: 1000;

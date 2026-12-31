@@ -102,6 +102,7 @@ export interface ActiveChatViewInstance extends VirtualDomViewInstance {
   readonly handleEvent: (event: Readonly<ViewEvent>) => Promise<void>
   readonly handleImageDrop: (dropId: unknown) => Promise<void>
   readonly handleImagePaste: (fileIds: unknown, text?: unknown, selectionStart?: unknown, selectionEnd?: unknown) => Promise<void>
+  readonly handleImagePreviewOverlayClick: (name: unknown) => void
   readonly handleKeyDown: (key: unknown, ctrlKey?: unknown, metaKey?: unknown, shiftKey?: unknown, targetName?: unknown) => void
   readonly handleModelPickerOutsideClick: (name: unknown, value: unknown) => void
   readonly handleRenameTask: () => void
@@ -1346,14 +1347,14 @@ export const createInstance = async (
           image = message.images?.[index]
         }
         if (image) {
+          // The host renders after this event returns. Waiting for another
+          // render here would queue it behind this event and freeze the view.
           state.imagePreview = image
-          await context?.requestRerender()
         }
         return
       }
-      if (event.type === 'click' && (event.name === 'close-image-preview' || event.name === 'image-preview-overlay')) {
+      if (event.type === 'click' && event.name === 'close-image-preview') {
         state.imagePreview = undefined
-        await context?.requestRerender()
         return
       }
       if (state.loginRequired) {
@@ -1649,6 +1650,11 @@ export const createInstance = async (
       state.errorMessage = ''
       // The host renders after this event returns. Waiting for another render
       // here would queue it behind this handler and deadlock the view.
+    },
+    handleImagePreviewOverlayClick(name: unknown): void {
+      if (name === 'image-preview-overlay') {
+        state.imagePreview = undefined
+      }
     },
     handleKeyDown(key: unknown, ctrlKey?: unknown, metaKey?: unknown, shiftKey?: unknown, targetName?: unknown): void {
       if (targetName === 'task-list' && key === 'Tab' && !shiftKey) {

@@ -45,6 +45,10 @@ export const view: View<ActiveChatViewInstance, ChatViewState> = {
       params: ['handleSessionsSashPointerUp'],
     },
     {
+      name: 'handleImagePreviewOverlayClick',
+      params: ['handleImagePreviewOverlayClick', 'event.target.name'],
+    },
+    {
       name: 'handleImagePaste',
       params: [
         'handleImagePaste',
