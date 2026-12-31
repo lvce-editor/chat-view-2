@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/prefer-readonly-parameter-types */
 import type { AgentBackend, AgentInput, AgentInputMessage } from '../AgentBackend/AgentBackend.ts'
 import type { ChatTaskEvent, ChatTokenUsage } from '../ChatApi/ChatApi.ts'
+import { requestsImage } from '../ImageRequest/ImageRequest.ts'
 
 // Compact once the next request is expected to use this share of the window,
 // leaving room for the summary request and the model's reply.
@@ -144,6 +145,8 @@ export const getCompactedInput = ({ events, input, summary, workspaceContext }: 
     {
       ...(attachments.length > 0 && { attachments }),
       content,
+      // The summary may mention images from earlier turns.
+      requestsImage: requestsImage(pendingMessages),
       role: 'user',
     },
   ]

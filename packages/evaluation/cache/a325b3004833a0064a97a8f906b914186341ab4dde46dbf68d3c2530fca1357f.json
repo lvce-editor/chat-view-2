@@ -1,0 +1,7 @@
+{
+  "body": "data: {\"type\":\"response.created\",\"response\":{\"id\":\"response-image-capability\",\"status\":\"in_progress\",\"output\":[]}}\n\ndata: {\"type\":\"response.output_text.delta\",\"item_id\":\"message-image-capability\",\"output_index\":0,\"content_index\":0,\"delta\":\"Yes, I can create images and show them here. What would you like to see?\"}\n\ndata: {\"type\":\"response.output_item.done\",\"output_index\":0,\"item\":{\"id\":\"message-image-capability\",\"type\":\"message\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"Yes, I can create images and show them here. What would you like to see?\"}]}}\n\ndata: {\"type\":\"response.completed\",\"response\":{\"id\":\"response-image-capability\",\"status\":\"completed\",\"output\":[{\"id\":\"message-image-capability\",\"type\":\"message\",\"role\":\"assistant\",\"status\":\"completed\",\"content\":[{\"type\":\"output_text\",\"text\":\"Yes, I can create images and show them here. What would you like to see?\"}]}]}}\n\n",
+  "headers": {
+    "content-type": "text/event-stream; charset=utf-8"
+  },
+  "status": 200
+}

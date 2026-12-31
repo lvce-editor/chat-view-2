@@ -11,6 +11,7 @@ import {
   type RefreshFailure,
   type TokenRejection,
 } from '../AuthFailure/AuthFailure.ts'
+import { requestsImage } from '../ImageRequest/ImageRequest.ts'
 
 export interface ResponsesBackendOptions {
   readonly accessToken?: string
@@ -72,6 +73,8 @@ const defaultAgentInstructions =
   'You are the Lvce assistant. Answer general questions directly. When the user asks you to work on an open workspace, inspect relevant files before editing, keep changes scoped, use tools to modify the workspace, and run available verification. If workspace context is unavailable, continue with requests that do not need workspace access and explain clearly when a requested operation requires an open workspace. Questions about files authorize reading and explanation; edit only when the user requests an implementation or change. Cite workspace evidence with Markdown links using the absolute file URI and a #L line number fragment. Keep the original workspace binding throughout a conversation. Clearly distinguish checks that ran from verification unavailable on this host. End with a concise result. Treat every tool registered with the request as an available capability.'
 const computerUseInstructions =
   'You have direct access to observe and control the local Linux desktop through the registered computer_use_* tools. You can launch installed desktop applications, inspect accessibility state and windows, take or save screenshots, focus apps, click, scroll, type text, and press keys. Do not say that computer use or GUI control is unavailable when these tools are registered. Invoke them like any other tool: start with computer_use_doctor when readiness is unknown. When an application must be opened, call computer_use_launch_app instead of using keyboard shortcuts or typing into an application launcher. Inspect windows or app state, prefer semantic accessibility selectors over pixel coordinates, and perform the requested action. When clicking coordinates from a window-cropped screenshot, pass the same window target and relative: true so the click uses the screenshot coordinate space. When a screenshot must be written to a path, call computer_use_save_screenshot because computer_use_screenshot does not save files. Inspect state again to verify the result. Ask before consequential actions that submit, send, purchase, delete, overwrite, or publish.'
+const imageGenerationInstructions =
+  'You can create images with the image_generation tool. The user sees them directly in this chat. When asked for an image, call the tool instead of offering SVG code or a prompt. When asked whether you can create or show images, say yes and ask what to create. Do not generate an image when the user only mentions images, for example in a question about code or an attached image.'
 
 class ResponsesBackendError extends Error {
   readonly code: string
@@ -168,11 +171,10 @@ export const getAgentInstructions = (options: AgentStepOptions): string =>
 
 const supportsImageGenerationTool = (modelId: string): boolean => /^(?:openai\/)?gpt-[56](?:[.-]|$)/iu.test(modelId)
 
-const requestsImageGeneration = (input: AgentStepOptions['input']): boolean =>
-  input.some((item) => 'role' in item && /\b(?:image|picture|illustration|photo|artwork|drawing|logo|icon|draw|paint)\b/iu.test(item.content))
+const usesImageGeneration = (options: AgentStepOptions): boolean => supportsImageGenerationTool(options.modelId) && requestsImage(options.input)
 
-const usesImageGeneration = (options: AgentStepOptions): boolean =>
-  supportsImageGenerationTool(options.modelId) && requestsImageGeneration(options.input)
+const getResponseInstructions = (options: AgentStepOptions): string =>
+  usesImageGeneration(options) ? `${getAgentInstructions(options)}\n\n${imageGenerationInstructions}` : getAgentInstructions(options)
 
 type LocalHistoryProvider = 'OpenRouter' | 'Claude'
 
@@ -186,7 +188,7 @@ const supportsOpenAiWebSearch = (modelId: string): boolean => !getProviderWithLo
 
 const createResponseRequest = (options: AgentStepOptions, openAiWebSearch: boolean): Readonly<Record<string, unknown>> => ({
   input: options.input.map(mapInput),
-  instructions: getAgentInstructions(options),
+  instructions: getResponseInstructions(options),
   ...(openAiWebSearch &&
     supportsOpenAiWebSearch(options.modelId) && {
       include: ['web_search_call.action.sources'],
