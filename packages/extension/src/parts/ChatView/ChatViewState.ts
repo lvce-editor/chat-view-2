@@ -11,6 +11,7 @@ export interface ChatComposerImage {
 
 export interface ChatStatusPopup {
   readonly allowance?: ChatAllowance | undefined
+  readonly kind?: 'status' | 'usage' | undefined
   readonly modelId: string
   readonly phase: 'loading' | 'ready' | 'error'
   readonly taskId?: string | undefined

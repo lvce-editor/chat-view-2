@@ -3461,3 +3461,132 @@ test('starting a new chat clears the notice for the previous session', async () 
     otherWindow.close()
   }
 })
+
+test('/usage opens a usage popup with each reported window without creating a turn', async () => {
+  const api = createMockChatApi(0)
+  const createTask = jest.fn(api.createTask)
+  const sendMessage = jest.fn(api.sendMessage)
+  const getAllowance = jest.fn(async () => ({
+    windows: [
+      {
+        label: 'Five-hour limit',
+        limit: 1000,
+        remaining: 250,
+        resetAt: '2026-11-12T05:00:00Z',
+      },
+      {
+        label: 'Weekly limit',
+        limit: 1000,
+        remaining: 650,
+        resetAt: '2026-11-12T00:00:00Z',
+      },
+    ],
+  }))
+  const instance = await createInstance(undefined, { ...api, createTask, getAllowance, sendMessage })
+  const initialTasks = instance.getState().tasks
+  await dispatch(instance, { name: 'composer', type: 'input', value: ' /usage ' })
+  await instance.submit()
+  expect(createTask).not.toHaveBeenCalled()
+  expect(sendMessage).not.toHaveBeenCalled()
+  expect(instance.getState().tasks).toStrictEqual(initialTasks)
+  expect(instance.getState().draft).toBe('')
+  const dom = instance.render()
+  const popups = getNodesByClass(dom, 'ChatUsagePopup')
+  expect(popups).toHaveLength(1)
+  expect(getNodesByClass(dom, 'ChatStatusPopup')).toHaveLength(1)
+  expect(getText(dom)).toContain('Five-hour limit')
+  expect(getText(dom)).toContain('25% left')
+  expect(getText(dom)).toContain('Weekly limit')
+  expect(getText(dom)).toContain('65% left')
+  expect(getText(dom)).not.toContain('Context')
+  expect(getNodesByClass(dom, 'ChatUsageBarFill-65')).toHaveLength(1)
+  expect(getNodesByClass(dom, 'ChatUsageBarFill-25')).toHaveLength(1)
+  expect(dom.findIndex((node) => node.className === 'ChatStatusPopup ChatUsagePopup')).toBeLessThan(
+    dom.findIndex((node) => node.className === 'ChatComposer'),
+  )
+  await dispatch(instance, { name: 'close-status', type: 'click' })
+  expect(getNodesByClass(instance.render(), 'ChatUsagePopup')).toHaveLength(0)
+  instance.dispose?.()
+})
+
+test('/usage closes with Escape', async () => {
+  const api = createMockChatApi(0)
+  const instance = await createInstance(undefined, {
+    ...api,
+    getAllowance: async () => ({ windows: [] }),
+  })
+  await dispatch(instance, { name: 'composer', type: 'input', value: '/usage' })
+  await instance.submit()
+  expect(getNodesByClass(instance.render(), 'ChatUsagePopup')).toHaveLength(1)
+  instance.handleKeyDown('Escape')
+  expect(getNodesByClass(instance.render(), 'ChatUsagePopup')).toHaveLength(0)
+  instance.dispose?.()
+})
+
+test('/usage works without a selected model and asks the backend for account-wide windows', async () => {
+  const api = createMockChatApi(0)
+  const getAllowance = jest.fn(async (_modelId: string) => ({
+    windows: [
+      {
+        label: 'Weekly limit',
+        limit: 1000,
+        remaining: 500,
+        resetAt: '2026-11-12T00:00:00Z',
+      },
+    ],
+  }))
+  const sendMessage = jest.fn(api.sendMessage)
+  const instance = await createInstance(undefined, { ...api, getAllowance, sendMessage })
+  instance.setState({ ...instance.getState(), selectedModelId: '' })
+  await dispatch(instance, { name: 'composer', type: 'input', value: '/usage' })
+  const submitNode = instance.render().find((node) => node.name === 'submit')
+  expect(submitNode?.disabled).toBeFalsy()
+  await instance.submit()
+  expect(getAllowance).toHaveBeenCalledWith('')
+  expect(sendMessage).not.toHaveBeenCalled()
+  expect(getText(instance.render())).toContain('50% left')
+  instance.dispose?.()
+})
+
+test('/usage shows loading, error with retry, and unreported-allowance states', async () => {
+  const api = createMockChatApi(0)
+  const pending = Promise.withResolvers<undefined>()
+  const loading = await createInstance(undefined, { ...api, getAllowance: () => pending.promise })
+  await dispatch(loading, { name: 'composer', type: 'input', value: '/usage' })
+  const loadingSubmission = loading.submit()
+  await flushPromises()
+  expect(getText(loading.render())).toContain('Loading usage')
+  pending.resolve(undefined)
+  await loadingSubmission
+  loading.dispose?.()
+
+  const failing = await createInstance(undefined, {
+    ...api,
+    getAllowance: jest.fn<NonNullable<typeof api.getAllowance>>().mockRejectedValue(new Error('Offline')),
+  })
+  await dispatch(failing, { name: 'composer', type: 'input', value: '/usage' })
+  await failing.submit()
+  expect(getText(failing.render())).toContain('Run /usage to retry')
+  failing.dispose?.()
+
+  const unreported = await createInstance(undefined, { ...api, getAllowance: async () => undefined })
+  await dispatch(unreported, { name: 'composer', type: 'input', value: '/usage' })
+  await unreported.submit()
+  expect(getText(unreported.render())).toContain('Unavailable')
+  expect(getNodesByClass(unreported.render(), 'ChatUsageBar')).toHaveLength(0)
+  unreported.dispose?.()
+})
+
+test('late usage results cannot reopen a dismissed usage popup', async () => {
+  const api = createMockChatApi(0)
+  const pending = Promise.withResolvers<{ windows: readonly [] }>()
+  const instance = await createInstance(undefined, { ...api, getAllowance: () => pending.promise })
+  await dispatch(instance, { name: 'composer', type: 'input', value: '/usage' })
+  const submission = instance.submit()
+  await flushPromises()
+  await dispatch(instance, { name: 'close-status', type: 'click' })
+  pending.resolve({ windows: [] })
+  await submission
+  expect(instance.getState().statusPopup).toBeUndefined()
+  instance.dispose?.()
+})
