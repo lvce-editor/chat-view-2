@@ -48,18 +48,15 @@ const getComposerPath = (dom: readonly VirtualDomNode[]): readonly number[] | un
   return visit([])
 }
 
-test('board hashes do not become chat task hashes during layout transitions', async () => {
+test('hashes of other pages do not become chat task hashes when chat opens', async () => {
   const execute = jest.fn(async (command: string) => {
-    if (command === 'Layout.getHref') return 'https://example.com/board?workspace=one#22222222'
+    if (command === 'Layout.getHref') return 'https://example.com/other?workspace=one#22222222'
     if (command === 'Layout.getAssetDir') return '/assets'
     return undefined
   }) as unknown as Parameters<typeof setWorkbenchLayoutUrl>[0]
 
   await setWorkbenchLayoutUrl(execute, 'ai-native')
   expect(execute).toHaveBeenCalledWith('Layout.setPathName', '/chat?workspace=one')
-
-  await setWorkbenchLayoutUrl(execute, 'ide')
-  expect(execute).toHaveBeenCalledWith('Layout.setPathName', '/?workspace=one')
 })
 
 const dispatch = async (instance: Awaited<ReturnType<typeof createInstance>>, event: ViewEvent): Promise<void> => {

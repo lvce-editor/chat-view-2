@@ -1,11 +1,8 @@
 const legacyChatTaskHashPrefix = '#chat-'
 const chatPathRegex = /(?:^|\/)chat\/?$/
-const boardPathRegex = /(?:^|\/)(?:boards|board)\/?$/
-const layoutPathSuffixRegex = /\/(?:chat|boards|board)\/?$/
+const chatPathSuffixRegex = /\/chat\/?$/
 
 export type ChatTaskHash = { readonly id: string; readonly type: 'task' } | { readonly type: 'invalid' | 'none' }
-
-export type BoardHash = { readonly id: string; readonly type: 'board' } | { readonly type: 'invalid' | 'none' }
 
 export const getUrl = (href: string): URL | undefined => {
   if (!URL.canParse(href)) {
@@ -18,39 +15,32 @@ export const getChatTaskHash = (id: string): string => {
   return `#${encodeURIComponent(id)}`
 }
 
-export const getBoardHash = (id: string): string => {
-  return `#${encodeURIComponent(id)}`
-}
-
 export const isChatPath = (pathname: string): boolean => {
   return chatPathRegex.test(pathname)
 }
 
-export const isBoardPath = (pathname: string): boolean => {
-  return boardPathRegex.test(pathname)
+const getPathPrefix = (href: string, assetDir: string): string => {
+  const assetPath = new URL(assetDir, href).pathname
+  return assetPath.slice(0, assetPath.lastIndexOf('/'))
 }
 
 export const getChatPath = (href: string, assetDir: string): string => {
-  const currentUrl = new URL(href)
-  const assetPath = new URL(assetDir, currentUrl).pathname
-  const pathPrefix = assetPath.slice(0, assetPath.lastIndexOf('/'))
-  return pathPrefix ? `${pathPrefix}/chat` : '/chat'
+  return `${getPathPrefix(href, assetDir)}/chat`
 }
 
-export const getBoardPath = (href: string, assetDir: string): string => {
-  const currentUrl = new URL(href)
-  const assetPath = new URL(assetDir, currentUrl).pathname
-  const pathPrefix = assetPath.slice(0, assetPath.lastIndexOf('/'))
-  return pathPrefix ? `${pathPrefix}/boards` : '/boards'
+// The hash of any other page belongs to the view which is shown there.
+export const ownsHash = (href: string, assetDir: string): boolean => {
+  const { pathname } = new URL(href)
+  return isChatPath(pathname) || pathname === `${getPathPrefix(href, assetDir)}/`
 }
 
 export const getIdePath = (href: string): string => {
   const currentUrl = new URL(href)
   const path = currentUrl.pathname
-  if (!isChatPath(path) && !isBoardPath(path)) {
+  if (!isChatPath(path)) {
     return path
   }
-  const withoutLayout = path.replace(layoutPathSuffixRegex, '')
+  const withoutLayout = path.replace(chatPathSuffixRegex, '')
   return withoutLayout ? `${withoutLayout}/` : '/'
 }
 
@@ -70,22 +60,6 @@ export const parseChatTaskHash = (href: string): ChatTaskHash => {
   try {
     const id = decodeURIComponent(encodedId)
     return id ? { id, type: 'task' } : { type: 'invalid' }
-  } catch {
-    return { type: 'invalid' }
-  }
-}
-
-export const parseBoardHash = (href: string): BoardHash => {
-  if (!URL.canParse(href)) {
-    return { type: 'none' }
-  }
-  const { hash, pathname } = new URL(href)
-  if (!hash || !isBoardPath(pathname)) {
-    return { type: 'none' }
-  }
-  try {
-    const id = decodeURIComponent(hash.slice(1))
-    return id ? { id, type: 'board' } : { type: 'invalid' }
   } catch {
     return { type: 'invalid' }
   }

@@ -1,5 +1,6 @@
 import { activate as activateExtensionApi, executeCommand, registerCommand, registerView } from '@lvce-editor/api'
 import type { ChatTraceMessage } from '../ChatApi/ChatApi.ts'
+import { isOtherViewFocused } from '../ChatFocusMode/ChatFocusMode.ts'
 import { showChatLayout } from '../ChatLayout/ChatLayout.ts'
 import { getUrl, isChatPath, parseChatTaskHash } from '../ChatSessionUrl/ChatSessionUrl.ts'
 import { view, viewId } from '../ChatView/ChatView.ts'
@@ -94,7 +95,7 @@ const activateMain = async (): Promise<void> => {
   for (const id of ['chat2.toggleFocusMode', 'chat2.toggleAiNativeLayout']) {
     registerCommand({
       async execute() {
-        if (!(await executeCommand('Layout.getSideBarFocusMode')) || (await executeCommand('Layout.getActiveSideBarView')) === 'chat2.views.board') {
+        if (!(await executeCommand('Layout.getSideBarFocusMode')) || (await isOtherViewFocused())) {
           await executeCommand('SideBar.show', viewId, true)
         }
         await toggleActiveChatViewFocusMode()

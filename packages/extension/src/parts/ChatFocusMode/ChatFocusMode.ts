@@ -19,6 +19,17 @@ export const getFocusMode = async (execute: ExecuteCommand = executeCommand): Pr
   }
 }
 
+// Another view, for example of a different extension, can fill the window too.
+export const isOtherViewFocused = async (execute: ExecuteCommand = executeCommand): Promise<boolean> => {
+  try {
+    const viewId = await execute('Layout.getSideBarFocusModeView')
+    return typeof viewId === 'string' && viewId !== '' && viewId !== 'chat2.views.chat'
+  } catch {
+    // Older editor builds do not expose the view.
+    return false
+  }
+}
+
 // The host carries the requested layout alongside the next DOM render.
 export const toggleFocusMode = (state: Readonly<ChatViewState>): boolean => {
   return state.focusModeEnabled ? !state.focusMode : state.focusMode

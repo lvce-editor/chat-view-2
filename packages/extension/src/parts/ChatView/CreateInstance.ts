@@ -21,16 +21,7 @@ import { type BackendConfiguration, resolveBackendConfiguration } from '../Backe
 import { getFocusMode, getFocusModeEnabled, toggleFocusMode } from '../ChatFocusMode/ChatFocusMode.ts'
 import { isImageFile, loadImageAttachment } from '../ChatImageAttachments/ChatImageAttachments.ts'
 import { createChatImageCache } from '../ChatImageCache/ChatImageCache.ts'
-import {
-  getUrl,
-  getChatTaskHash,
-  getChatPath,
-  getBoardPath,
-  getIdePath,
-  isBoardPath,
-  isChatPath,
-  parseChatTaskHash,
-} from '../ChatSessionUrl/ChatSessionUrl.ts'
+import { getUrl, getChatTaskHash, getChatPath, getIdePath, isChatPath, ownsHash, parseChatTaskHash } from '../ChatSessionUrl/ChatSessionUrl.ts'
 import { createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 import { isSameCustomProviders } from '../CustomProviders/CustomProviders.ts'
 import { createDefaultChatApi, type DefaultChatApiOptions } from '../DefaultChatApi/DefaultChatApi.ts'
@@ -272,7 +263,7 @@ const setChatTaskHash = async (execute: ExecuteCommand, taskId?: string): Promis
   }
 }
 
-export const setWorkbenchLayoutUrl = async (execute: ExecuteCommand, layout: 'ide' | 'ai-native' | 'board', taskId?: string): Promise<void> => {
+export const setWorkbenchLayoutUrl = async (execute: ExecuteCommand, layout: 'ide' | 'ai-native', taskId?: string): Promise<void> => {
   try {
     const href = await getHref(execute)
     const url = getUrl(href)
@@ -284,25 +275,20 @@ export const setWorkbenchLayoutUrl = async (execute: ExecuteCommand, layout: 'id
       return
     }
     const wasChatPath = isChatPath(url.pathname)
-    const wasBoardPath = isBoardPath(url.pathname)
-    if (layout === 'ai-native' || layout === 'board') {
+    if (layout === 'ai-native') {
       const assetDir = await execute('Layout.getAssetDir')
       if (typeof assetDir !== 'string') {
         return
       }
-      url.pathname = layout === 'ai-native' ? getChatPath(href, assetDir) : getBoardPath(href, assetDir)
-      if (layout === 'ai-native') {
-        if (taskId) {
-          url.hash = getChatTaskHash(taskId)
-        } else if (parseChatTaskHash(href).type !== 'none' || (wasBoardPath && url.hash)) {
-          url.hash = ''
-        }
-      } else if (!wasBoardPath && parseChatTaskHash(href).type !== 'none') {
+      url.pathname = getChatPath(href, assetDir)
+      if (taskId) {
+        url.hash = getChatTaskHash(taskId)
+      } else if (parseChatTaskHash(href).type !== 'none' || !ownsHash(href, assetDir)) {
         url.hash = ''
       }
     } else {
       url.pathname = getIdePath(href)
-      if (wasBoardPath || (wasChatPath && parseChatTaskHash(href).type !== 'none')) {
+      if (wasChatPath && parseChatTaskHash(href).type !== 'none') {
         url.hash = ''
       }
     }

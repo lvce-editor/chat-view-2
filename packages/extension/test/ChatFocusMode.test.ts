@@ -1,6 +1,6 @@
 import { expect, test } from '@jest/globals'
 import type { ChatViewState } from '../src/parts/ChatView/ChatViewState.ts'
-import { toggleFocusMode } from '../src/parts/ChatFocusMode/ChatFocusMode.ts'
+import { isOtherViewFocused, toggleFocusMode } from '../src/parts/ChatFocusMode/ChatFocusMode.ts'
 
 const createState = (): ChatViewState => ({
   activityExpanded: false,
@@ -52,4 +52,20 @@ test('does nothing while experimental focus mode is disabled', async () => {
   const focusMode = toggleFocusMode(state)
 
   expect(focusMode).toBe(false)
+})
+
+test.each([
+  ['other.views.main', true],
+  ['chat2.views.chat', false],
+  ['', false],
+  [undefined, false],
+])('detects whether another view fills the window: %s', async (viewId, expected) => {
+  expect(await isOtherViewFocused(async () => viewId)).toBe(expected)
+})
+
+test('assumes that no other view fills the window in older editors', async () => {
+  const isFocused = await isOtherViewFocused(async () => {
+    throw new Error('command not found')
+  })
+  expect(isFocused).toBe(false)
 })

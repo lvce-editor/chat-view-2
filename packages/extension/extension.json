@@ -267,7 +267,8 @@
     },
     {
       "id": "chat2.showIdeLayout",
-      "label": "View: Open IDE Layout"
+      "label": "View: Open IDE Layout",
+      "paletteScope": "chat"
     },
     {
       "id": "chat2.setProviderApiKey",
