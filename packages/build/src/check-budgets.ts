@@ -4,8 +4,8 @@ import { root } from './root.ts'
 
 const outputDirectory = join(root, 'dist', 'dist')
 const bundleBudgets = new Map([
-  // Main measures 393,710 bytes. Retain roughly 2 KiB of headroom.
-  ['chatMain.js', 395_800],
+  // Main measures 395,842 bytes after the /usage popup (393,710 before, +2,132 bytes). Retain roughly 2 KiB of headroom.
+  ['chatMain.js', 397_900],
   ['chatAgentWorkerMain.js', 55_000],
   ['chatMathCssWorkerMain.js', 80_000],
   ['chatMathWorkerMain.js', 750_000],

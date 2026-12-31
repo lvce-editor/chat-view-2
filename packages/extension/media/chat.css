@@ -1630,6 +1630,130 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ChatUsageWindow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 12px;
+}
+
+.ChatUsageWindowHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.ChatUsageValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.ChatUsageBar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--ChatBorder);
+  overflow: hidden;
+}
+
+.ChatUsageBarFill {
+  height: 100%;
+  background: var(--ChatFocusBorder);
+}
+
+.ChatUsageBarFill-0 {
+  width: 0%;
+}
+
+.ChatUsageBarFill-5 {
+  width: 5%;
+}
+
+.ChatUsageBarFill-10 {
+  width: 10%;
+}
+
+.ChatUsageBarFill-15 {
+  width: 15%;
+}
+
+.ChatUsageBarFill-20 {
+  width: 20%;
+}
+
+.ChatUsageBarFill-25 {
+  width: 25%;
+}
+
+.ChatUsageBarFill-30 {
+  width: 30%;
+}
+
+.ChatUsageBarFill-35 {
+  width: 35%;
+}
+
+.ChatUsageBarFill-40 {
+  width: 40%;
+}
+
+.ChatUsageBarFill-45 {
+  width: 45%;
+}
+
+.ChatUsageBarFill-50 {
+  width: 50%;
+}
+
+.ChatUsageBarFill-55 {
+  width: 55%;
+}
+
+.ChatUsageBarFill-60 {
+  width: 60%;
+}
+
+.ChatUsageBarFill-65 {
+  width: 65%;
+}
+
+.ChatUsageBarFill-70 {
+  width: 70%;
+}
+
+.ChatUsageBarFill-75 {
+  width: 75%;
+}
+
+.ChatUsageBarFill-80 {
+  width: 80%;
+}
+
+.ChatUsageBarFill-85 {
+  width: 85%;
+}
+
+.ChatUsageBarFill-90 {
+  width: 90%;
+}
+
+.ChatUsageBarFill-95 {
+  width: 95%;
+}
+
+.ChatUsageBarFill-100 {
+  width: 100%;
+}
+
+.ChatUsageReset {
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.ChatUsageMessage {
+  margin-top: 12px;
+}
+
 .ChatQueuedMessage {
   display: flex;
   flex-direction: column;

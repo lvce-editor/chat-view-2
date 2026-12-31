@@ -1,6 +1,6 @@
 import { AriaRoles } from '@lvce-editor/virtual-dom-worker'
 import { mergeClassNames, VirtualDomElements, type VirtualDomNode } from '@lvce-editor/virtual-dom-worker'
-import type { ChatChangedFile, ChatModel, ChatTask, ChatTaskEvent } from '../ChatApi/ChatApi.ts'
+import type { ChatAllowanceWindow, ChatChangedFile, ChatModel, ChatTask, ChatTaskEvent } from '../ChatApi/ChatApi.ts'
 /* eslint-disable sonarjs/no-nested-conditional, unicorn/max-nested-calls, unicorn/prefer-iterator-to-array */
 import type { ChatViewState } from './ChatViewState.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
@@ -929,10 +929,73 @@ const getUnreportedAllowanceText = (modelId: string): string => {
   return 'Unavailable — this backend does not report an allowance'
 }
 
+// The bar is drawn with width classes, so the fill is rounded to the nearest 5%.
+const getUsageBarStep = (percent: number): number => Math.min(100, Math.max(0, Math.round(percent / 5) * 5))
+
+const renderUsageWindow = (window: ChatAllowanceWindow): Dom.Node => {
+  const percent = Math.floor((window.remaining / window.limit) * 100)
+  return Dom.div('ChatUsageWindow', [
+    Dom.div('ChatUsageWindowHeader', [
+      Dom.div('ChatUsageLabel', [Dom.textNode(window.label)]),
+      Dom.div('ChatUsageValue', [Dom.textNode(`${percent}% left`)]),
+    ]),
+    Dom.div('ChatUsageBar', [Dom.div(`ChatUsageBarFill ChatUsageBarFill-${getUsageBarStep(percent)}`, [])]),
+    Dom.div('ChatUsageReset', [
+      Dom.textNode(
+        `${formatStatusTokens(window.remaining)} / ${formatStatusTokens(window.limit)} virtual tokens · resets ${new Date(window.resetAt).toLocaleString()}`,
+      ),
+    ]),
+  ])
+}
+
+const usagePopupClassName = mergeClassNames('ChatStatusPopup', 'ChatUsagePopup')
+
+const renderUsagePopup = (state: Readonly<ChatViewState>, popup: NonNullable<ChatViewState['statusPopup']>): readonly Dom.Node[] => {
+  const { selectedModelId } = state
+  const windows = popup.allowance?.windows || []
+  const body =
+    popup.phase === 'loading'
+      ? [Dom.div('ChatUsageMessage', [Dom.textNode('Loading usage…')])]
+      : popup.phase === 'error'
+        ? [Dom.div('ChatUsageMessage', [Dom.textNode('Could not load usage. Run /usage to retry.')])]
+        : windows.length > 0
+          ? windows.map(renderUsageWindow)
+          : [
+              Dom.div('ChatUsageMessage', [
+                // An empty model id means no model is selected; the backend still reports account-wide windows.
+                Dom.textNode(selectedModelId ? getUnreportedAllowanceText(selectedModelId) : 'No usage limits reported'),
+              ]),
+            ]
+  const children = [
+    Dom.div('ChatStatusHeader', [
+      Dom.heading(2, 'ChatStatusTitle', 'Usage'),
+      Dom.button('close-status', 'Close', 'ChatStatusClose', {
+        ariaLabel: 'Close usage',
+      }),
+    ]),
+    ...body,
+  ]
+  return [
+    [
+      {
+        ariaLabel: UiStrings.usage,
+        childCount: children.length,
+        className: usagePopupClassName,
+        role: regionRole,
+        type: VirtualDomElements.Div,
+      },
+      ...children.flat(),
+    ],
+  ]
+}
+
 const renderStatusPopup = (state: Readonly<ChatViewState>): readonly Dom.Node[] => {
   const { selectedModelId, selectedTask: task, statusPopup: popup } = state
   if (!popup || popup.taskId !== task?.id || popup.modelId !== selectedModelId) {
     return []
+  }
+  if (popup.kind === 'usage') {
+    return renderUsagePopup(state, popup)
   }
   const usage = task?.contextUsage
   const contextText =
@@ -1079,7 +1142,7 @@ const renderComposer = (state: Readonly<ChatViewState>): Dom.Node => {
               disabled:
                 (!draft.trim() && composerImages.length === 0) ||
                 composerImages.some((image) => image.status !== 'ready') ||
-                (!selectedModelId && draft.trim() !== '/status'),
+                (!selectedModelId && draft.trim() !== '/status' && draft.trim() !== '/usage'),
               title: 'Send message',
             }),
       ]),

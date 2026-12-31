@@ -996,8 +996,9 @@ export const createInstance = async (
     })
   }
 
-  const showStatus = async (): Promise<void> => {
+  const showStatus = async (kind: 'status' | 'usage' = 'status'): Promise<void> => {
     const popup = {
+      kind,
       modelId: state.selectedModelId,
       phase: 'loading' as const,
       taskId: state.selectedTask?.id,
@@ -1022,8 +1023,8 @@ export const createInstance = async (
 
   const submit = async (requestRerender = false): Promise<void> => {
     const message = state.draft.trim()
-    if (message === '/status' && !state.loginRequired) {
-      await showStatus()
+    if ((message === '/status' || message === '/usage') && !state.loginRequired) {
+      await showStatus(message === '/usage' ? 'usage' : 'status')
       return
     }
     state.statusPopup = undefined
