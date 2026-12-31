@@ -45,7 +45,7 @@ test.each(['ai-native', 'ide'] as const)('%s preserves the previous layout when 
     showChatLayout(layout, {
       async executeCommand(id) {
         if (id === 'Layout.getSideBarFocusMode') return true
-        if (id === 'Layout.getActiveSideBarView') return 'chat2.views.chat'
+        if (id === 'Layout.getSideBarFocusModeView') return 'chat2.views.chat'
         calls.push(id)
         throw new Error('Chat could not load')
       },
@@ -58,21 +58,12 @@ test.each(['ai-native', 'ide'] as const)('%s preserves the previous layout when 
   expect(calls).toStrictEqual(['SideBar.show'])
 })
 
-test('switching from Boards to IDE restores Explorer without loading Chat', async () => {
+test('leaving another focused view for the IDE does not load Chat', async () => {
   const calls: unknown[][] = []
   await showChatLayout('ide', {
     async executeCommand(id, ...args) {
-      switch (id) {
-        case 'Layout.getActiveSideBarView':
-          return 'chat2.views.board'
-        case 'Layout.getSideBarFocusMode':
-          return true
-        default:
-          calls.push([id, ...args])
-      }
-      if (id === 'SideBar.show' && args[0] === 'chat2.views.chat') {
-        throw new Error('Chat backend is unavailable')
-      }
+      if (id === 'Layout.getSideBarFocusModeView') return 'other.views.main'
+      calls.push([id, ...args])
       return undefined
     },
     async setWorkbenchLayoutUrl(_execute, layout) {
@@ -82,5 +73,5 @@ test('switching from Boards to IDE restores Explorer without loading Chat', asyn
       calls.push(['toggle'])
     },
   })
-  expect(calls).toStrictEqual([['url', 'ide'], ['SideBar.show', 'Explorer', true], ['Layout.leaveSideBarFocusMode']])
+  expect(calls).toStrictEqual([['Layout.showIdeLayout']])
 })

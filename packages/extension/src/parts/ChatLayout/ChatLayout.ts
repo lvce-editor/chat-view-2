@@ -1,4 +1,5 @@
 import { executeCommand } from '@lvce-editor/api'
+import { isOtherViewFocused } from '../ChatFocusMode/ChatFocusMode.ts'
 import { setWorkbenchLayoutUrl, toggleActiveChatViewFocusMode } from '../ChatView/CreateInstance.ts'
 
 type ChatLayout = 'ide' | 'ai-native'
@@ -16,16 +17,12 @@ const defaultHost: ChatLayoutHost = {
 }
 
 export const showChatLayout = async (layout: ChatLayout, host: ChatLayoutHost = defaultHost): Promise<void> => {
-  await host.setWorkbenchLayoutUrl(host.executeCommand, layout)
-  if (
-    layout === 'ide' &&
-    (await host.executeCommand('Layout.getSideBarFocusMode')) &&
-    (await host.executeCommand('Layout.getActiveSideBarView')) === 'chat2.views.board'
-  ) {
-    await host.executeCommand('SideBar.show', 'Explorer', true)
-    await host.executeCommand('Layout.leaveSideBarFocusMode')
+  if (layout === 'ide' && (await isOtherViewFocused(host.executeCommand))) {
+    // The editor can leave the other view without loading chat.
+    await host.executeCommand('Layout.showIdeLayout')
     return
   }
+  await host.setWorkbenchLayoutUrl(host.executeCommand, layout)
   // Keep the previous layout intact until the new view has finished loading.
   await host.executeCommand('SideBar.show', 'chat2.views.chat', true)
   const focusMode = await host.executeCommand('Layout.getSideBarFocusMode')

@@ -1,16 +1,6 @@
 // cspell:ignore Fwith
 import { expect, test } from '@jest/globals'
-import {
-  getBoardHash,
-  getBoardPath,
-  getChatPath,
-  getChatTaskHash,
-  getIdePath,
-  isBoardPath,
-  isChatPath,
-  parseChatTaskHash,
-  parseBoardHash,
-} from '../src/parts/ChatSessionUrl/ChatSessionUrl.ts'
+import { getChatPath, getChatTaskHash, getIdePath, isChatPath, ownsHash, parseChatTaskHash } from '../src/parts/ChatSessionUrl/ChatSessionUrl.ts'
 
 test('creates a plain encoded chat task fragment', () => {
   const hash = getChatTaskHash('task/with spaces')
@@ -71,37 +61,11 @@ test('detects chat routes and preserves the deployment prefix', () => {
   expect(getIdePath('https://example.com/chat/')).toBe('/')
 })
 
-test('creates the boards route and preserves the board alias', () => {
-  expect(isBoardPath('/boards')).toBe(true)
-  expect(isBoardPath('/prefix/boards/')).toBe(true)
-  expect(isBoardPath('/board')).toBe(true)
-  expect(isBoardPath('/prefix/board/')).toBe(true)
-  expect(isBoardPath('/prefix/board/settings')).toBe(false)
-  expect(getBoardPath('https://example.com/prefix/?workspace=one', '/prefix/commit')).toBe('/prefix/boards')
-  expect(getBoardPath('https://example.com/?workspace=one', '/commit')).toBe('/boards')
-  expect(getBoardPath('https://example.com/?workspace=one', '')).toBe('/boards')
-  expect(getIdePath('https://example.com/prefix/board?workspace=one#workspace=x')).toBe('/prefix/')
-  expect(getIdePath('https://example.com/board/')).toBe('/')
-  expect(getIdePath('https://example.com/prefix/boards/')).toBe('/prefix/')
-})
-
-test('parses board hashes only on the board route', () => {
-  expect(getBoardHash('5k8NLHLh')).toBe('#5k8NLHLh')
-  expect(parseBoardHash('https://example.com/board?workspace=one#5k8NLHLh')).toStrictEqual({
-    id: '5k8NLHLh',
-    type: 'board',
-  })
-  expect(parseBoardHash('https://example.com/prefix/boards#5k8NLHLh')).toStrictEqual({
-    id: '5k8NLHLh',
-    type: 'board',
-  })
-  expect(parseBoardHash('https://example.com/chat#5k8NLHLh')).toStrictEqual({
-    type: 'none',
-  })
-  expect(parseBoardHash('https://example.com/board#%')).toStrictEqual({
-    type: 'invalid',
-  })
-  expect(parseBoardHash('https://example.com/board#')).toStrictEqual({
-    type: 'none',
-  })
+test('leaves the path and hash of other pages alone', () => {
+  expect(getIdePath('https://example.com/prefix/other?workspace=one')).toBe('/prefix/other')
+  expect(ownsHash('https://example.com/prefix/chat#id', '/prefix/commit')).toBe(true)
+  expect(ownsHash('https://example.com/prefix/#id', '/prefix/commit')).toBe(true)
+  expect(ownsHash('https://example.com/prefix/other#id', '/prefix/commit')).toBe(false)
+  expect(ownsHash('https://example.com/#id', '/commit')).toBe(true)
+  expect(ownsHash('https://example.com/other#id', '/commit')).toBe(false)
 })
