@@ -790,20 +790,32 @@ const renderMessage = (
   ])
 }
 
-const renderImagePreview = (image: NonNullable<ChatViewState['imagePreview']>): Dom.Node => [
-  chatImagePreviewOverlayNode,
-  ...Dom.button('close-image-preview', '×', 'ChatImagePreviewCloseButton', {
-    ariaLabel: 'Close image preview',
-    title: 'Close image preview',
-  }),
-  {
-    alt: image.name,
-    childCount: 0,
-    className: 'ChatImagePreview',
-    src: image.objectUrl || '',
-    type: VirtualDomElements.Img,
-  },
-]
+// Keep the container mounted. The host treats a diff which only adds one child
+// to the view root as a full render and would replace the chat with the preview.
+const renderImagePreview = (image: ChatViewState['imagePreview']): Dom.Node =>
+  Dom.div(
+    'ChatImagePreviewContainer',
+    image
+      ? [
+          [
+            chatImagePreviewOverlayNode,
+            ...Dom.button('close-image-preview', '×', 'ChatImagePreviewCloseButton', {
+              ariaLabel: 'Close image preview',
+              title: 'Close image preview',
+            }),
+            {
+              alt: image.name,
+              childCount: 0,
+              className: 'ChatImagePreview',
+              // Without its own name, a click on the image counts as a click on the overlay.
+              name: 'image-preview',
+              src: image.objectUrl || '',
+              type: VirtualDomElements.Img,
+            },
+          ],
+        ]
+      : [],
+  )
 
 // Saved sessions can contain the raw fetch message from different browsers.
 const fetchFailureMessages = ['Failed to fetch', 'NetworkError when attempting to fetch resource.', 'Load failed']
@@ -1293,7 +1305,7 @@ const renderDetailView = (state: Readonly<ChatViewState>, renderedMath: Rendered
   if (focusMode) {
     return Dom.div(
       getRootClassName(state, 'ChatDetailView'),
-      [header, Dom.div('ChatConversationBody', [messages, changes, composer]), ...(imagePreview ? [renderImagePreview(imagePreview)] : [])],
+      [header, Dom.div('ChatConversationBody', [messages, changes, composer]), renderImagePreview(imagePreview)],
       {
         onClick: 'handleModelPickerOutsideClick',
         onDragOver: 'handleDragOver',
@@ -1302,16 +1314,12 @@ const renderDetailView = (state: Readonly<ChatViewState>, renderedMath: Rendered
       },
     )
   }
-  return Dom.div(
-    getRootClassName(state, 'ChatDetailView'),
-    [header, messages, changes, composer, ...(imagePreview ? [renderImagePreview(imagePreview)] : [])],
-    {
-      onClick: 'handleModelPickerOutsideClick',
-      onDragOver: 'handleDragOver',
-      onDrop: 'handleImageDrop',
-      onKeyDown: 'handleKeyDown',
-    },
-  )
+  return Dom.div(getRootClassName(state, 'ChatDetailView'), [header, messages, changes, composer, renderImagePreview(imagePreview)], {
+    onClick: 'handleModelPickerOutsideClick',
+    onDragOver: 'handleDragOver',
+    onDrop: 'handleImageDrop',
+    onKeyDown: 'handleKeyDown',
+  })
 }
 
 const renderAiNativeSessions = (state: Readonly<ChatViewState>): readonly Dom.Node[] => {

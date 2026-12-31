@@ -1107,6 +1107,65 @@ test('renders generated assistant images and opens a dismissible image preview',
   expect(getNodesByClass(instance.render(), 'ChatImagePreviewOverlay')).toHaveLength(0)
 })
 
+test('opens and closes the image preview without waiting for a rerender', async () => {
+  // The host runs a requested rerender only after the current event returned.
+  const requestRerender = jest.fn(() => Promise.withResolvers<void>().promise)
+  const instance = await createInstance({ ...createViewContext(undefined), requestRerender }, createMockChatApi(0))
+  const message = createEvent({
+    images: [{ dataUrl: 'data:image/png;base64,aGVsbG8=', mimeType: 'image/png', name: 'cat.png' }],
+    text: '',
+    type: 'assistant-message',
+  })
+  instance.setState({
+    ...instance.getState(),
+    selectedTask: {
+      createdAt: '2026-01-01T00:00:00.000Z',
+      events: [message],
+      id: 'task-image-preview',
+      modelId: 'gpt-test',
+      status: 'completed',
+      title: 'Image',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  })
+
+  await dispatch(instance, { name: `open-image:${message.id}:0`, type: 'click' })
+  expect(getNodesByClass(instance.render(), 'ChatImagePreviewOverlay')).toHaveLength(1)
+
+  await dispatch(instance, { name: 'close-image-preview', type: 'click' })
+  expect(getNodesByClass(instance.render(), 'ChatImagePreviewOverlay')).toHaveLength(0)
+})
+
+test('closes the image preview only for clicks beside the image', async () => {
+  const instance = await createTestInstance()
+  const imagePreview = { dataUrl: 'data:image/png;base64,aGVsbG8=', mimeType: 'image/png', name: 'cat.png' }
+  instance.setState({
+    ...instance.getState(),
+    imagePreview,
+    selectedTask: {
+      createdAt: '2026-01-01T00:00:00.000Z',
+      events: [],
+      id: 'task-image-preview',
+      modelId: 'gpt-test',
+      status: 'completed',
+      title: 'Image',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+    },
+  })
+  const [overlay] = getNodesByClass(instance.render(), 'ChatImagePreviewOverlay')
+  const [image] = getNodesByClass(instance.render(), 'ChatImagePreview')
+  expect(view.eventListeners).toContainEqual({
+    name: overlay.onClick,
+    params: ['handleImagePreviewOverlayClick', 'event.target.name'],
+  })
+
+  instance.handleImagePreviewOverlayClick(image.name)
+  expect(getNodesByClass(instance.render(), 'ChatImagePreviewOverlay')).toHaveLength(1)
+
+  instance.handleImagePreviewOverlayClick(overlay.name)
+  expect(getNodesByClass(instance.render(), 'ChatImagePreviewOverlay')).toHaveLength(0)
+})
+
 test('renders an accessible image placeholder only while generation is running', async () => {
   const instance = await createTestInstance()
   const task: ChatTask = {
