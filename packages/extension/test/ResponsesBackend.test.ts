@@ -1605,6 +1605,32 @@ test('returns generated images from HTTP Responses and requests image generation
   expect(request).not.toHaveProperty('reasoning')
 })
 
+test.each([
+  { content: 'can you create images?', images: true, modelId: 'gpt-6.2-sol' },
+  { content: 'show image of a cat', images: true, modelId: 'gpt-6.2-sol' },
+  { content: 'what is 1 + 1?', images: false, modelId: 'gpt-6.2-sol' },
+  { content: 'can you create images?', images: false, modelId: 'gpt-4.1' },
+])('describes image generation only with the image tool for $modelId: $content', async ({ content, images, modelId }) => {
+  const fetchMock = jest.fn<typeof fetch>().mockResolvedValue(Response.json({ id: 'response-image-question', output: [] }))
+  const backend = createResponsesBackend({
+    baseUrl: 'https://backend.example.com',
+    fetch: fetchMock,
+  })
+  await backend.runStep({
+    input: [{ content, role: 'user' }],
+    modelId,
+    onTextDelta() {},
+    tools: [],
+  })
+  const body = fetchMock.mock.calls[0]?.[1]?.body
+  if (typeof body !== 'string') {
+    throw new TypeError('Expected a JSON request body')
+  }
+  const request = JSON.parse(body)
+  expect(request.tools.some((tool: { readonly type: string }) => tool.type === 'image_generation')).toBe(images)
+  expect(request.instructions.includes('You can create images with the image_generation tool.')).toBe(images)
+})
+
 test('reports failed image generation details from HTTP Responses', async () => {
   const backend = createResponsesBackend({
     baseUrl: 'https://backend.example.com',

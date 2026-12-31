@@ -5,6 +5,9 @@ import type { ChatAllowance, ChatImageAttachment, ChatModel, ChatTokenUsage } fr
 export interface AgentInputMessage {
   readonly attachments?: readonly ChatImageAttachment[]
   readonly content: string
+  // Set when the content also contains text the user did not write, such as the
+  // workspace context. Otherwise the content itself is checked.
+  readonly requestsImage?: boolean
   readonly role: 'user'
 }
 

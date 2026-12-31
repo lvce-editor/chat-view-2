@@ -7,6 +7,7 @@ import type { TaskStore } from '../TaskStore/TaskStore.ts'
 import { isConnectedClaudeModel } from '../AgentBackend/AgentBackend.ts'
 import { appendEvent, createEvent, setStatus } from '../ChatTask/ChatTask.ts'
 import { isCustomProviderModel } from '../CustomProviders/CustomProviders.ts'
+import { isImageTurn } from '../ImageRequest/ImageRequest.ts'
 import { isTaskExecuting, tryWithTaskExecution, withTaskExecution } from '../TaskExecution/TaskExecution.ts'
 
 export interface AgentChatApiOptions {
@@ -191,6 +192,7 @@ export const createAgentChatApi = ({
         const turnMessage: AgentInput = {
           content: `${workspaceContext}\n\n${conversationContext}User task:\n${message}`,
           ...(options?.attachments && { attachments: options.attachments }),
+          requestsImage: isImageTurn(message, task.events),
           role: 'user',
         }
         let input: readonly AgentInput[] = [turnMessage]
