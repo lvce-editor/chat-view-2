@@ -20,7 +20,7 @@ export const test: Test = async ({ Command, expect, KeyBoard, Locator, Main, Set
   await expect(popup).toBeVisible()
   await expect(popup).toHaveCSS('position', 'absolute')
   await expect(popup).toContainText('Usage')
-  await expect(popup).not.toContainText('Context')
+  await expect(popup).toContainText('Unavailable')
   await expect(composer).toHaveValue('')
   await expect(userMessages).toHaveCount(0)
   await expect(composer).toBeFocused()
